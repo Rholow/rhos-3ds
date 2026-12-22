@@ -1,0 +1,39 @@
+// Contas de tempo: quando rodar o próximo quadro, a que velocidade tocar o som e o FPS médio.
+// Tudo aqui é conta pura, testada no Linux.
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+
+#define TELA_HZ 59.8261f           // taxa real da tela do 3DS
+
+// --- Quadros ---
+typedef struct { double alvo; float passo; } Ritmo;
+
+// Um jogo de ~60 quadros roda um por atualização da tela; um PAL (50) roda no tempo certo.
+void ritmo_iniciar(Ritmo *r, float fps_jogo, uint32_t vblank);
+// Número de vblank a esperar antes do próximo quadro. Atraso de mais de 3 é perdoado.
+uint32_t ritmo_proximo(Ritmo *r, uint32_t vblank);
+float ritmo_fps_real(float fps_jogo);   // quadros por segundo que o jogo terá na tela
+
+// --- Som ---
+// Multiplicador da taxa, conforme quanto som há na fila. Perto do alvo, ajusta até 0,5%,
+// que não se ouve. Com a fila quase vazia (jogo lento), toca mais devagar em vez de estalar.
+float som_ajuste(float na_fila, float alvo);
+
+// --- FPS ---
+typedef struct {
+    double segundos, segundos_janela, ms_emulacao;
+    uint64_t quadros;
+    uint32_t quadros_janela;
+    float fps_janela;              // da última janela completa
+    float ms_pior;
+} Medidor;
+
+#define MEDIDOR_JANELA 10.0        // segundos
+
+void medidor_iniciar(Medidor *m);
+// `intervalo`: segundos desde o quadro anterior. `ms`: tempo gasto pelo núcleo.
+// Devolve true quando fecha uma janela.
+bool medidor_quadro(Medidor *m, double intervalo, float ms);
+float medidor_fps(const Medidor *m);
+float medidor_ms(const Medidor *m);
