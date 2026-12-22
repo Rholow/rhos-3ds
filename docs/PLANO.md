@@ -56,12 +56,14 @@ Prompt Luma 3 (menu da Rosalina), plano em luma/docs/menu-rh.md:
 - [x] 3. Conferência item a item com o menu original
 - [x] 4. Navegação e última seção lembrada
 - [x] 5. Memória da Rosalina
-- [ ] 6. Actions e pré-release
+- [x] 6. Actions verde (build 28). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 7. Seção "RH Luma: menu" em docs/teste-final.md
 
-Onde parou: Luma 2 concluído. Nada foi testado no console: compilado, conferido no Actions e com as telas desenhadas na sessão a partir do código.
+Onde parou: Luma 3 concluído. Nada foi testado no console: compilado, conferido no Actions e com a navegação e as telas do menu simuladas na sessão a partir do código.
 
-Próximo passo: prompt Luma 3. O texto dos prompts 3 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md.
+Próximo passo: prompt Luma 4, que preenche a seção Desempenho: troque o item "Em breve" de `desempenhoMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O Luma 5 faz o mesmo em `jogoAtualMenu`, e o Luma 6 em `redeMenu`. O texto dos prompts 4 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md.
+
+Para o `emu/`: "Miscellaneous options" > "Dump DSP firmware" agora é Ferramentas > Diversos > "Salvar o firmware do DSP no microSD". O caminho antigo ainda aparece em `emu/app/ctr/main.c`, em `emu/docs/estudo.md` e na seção do emulador em docs/teste-final.md.
 
 Para o fechamento: o zip oficial do Luma3DS também traz `boot.3dsx` (Homebrew Launcher) e `config/ssl/cacert.pem`, que o nosso pacote ainda não tem.
 
