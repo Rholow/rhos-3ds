@@ -10,6 +10,12 @@ Como quase nenhum núcleo libretro publica releases, a versão é o commit do ra
 
 O código do núcleo entra sem alteração. O submódulo guarda só o endereço e o commit: o `emu/preparar.sh` baixa os arquivos direto do repositório original.
 
+libctru, citro3d e citro2d (licença zlib) são ligadas no app. A versão é a mais nova no build: ver docs/origem.md da raiz.
+
+O programa em `emu/app/` é nosso, sob a licença MIT (`emu/app/LICENSE`). O ícone, o banner e o som do banner também são nossos, desenhados no build por `emu/app/arte/gerar.py`.
+
+O pacote leva as licenças e o commit do núcleo em `rhos-3ds/emu/licencas.txt`.
+
 O `libretro.h` usado pelo app e pelo executor é o que vem dentro do FCEUmm (`src/drivers/libretro/libretro-common/include/libretro.h`), sob licença MIT.
 
 ## Núcleos estudados no Emu 1
@@ -37,7 +43,7 @@ Os que ainda não estão em "Em uso" entram nas próximas etapas, a partir deste
 | Snes9x 2010 | https://github.com/libretro/snes9x2010 | 7ed573616f6d2048634d9408d73b201fe51c0cb7 | própria, não comercial | alternativa descartada |
 
 ## ROMs de teste
-Baixadas na hora do teste e nunca guardadas. A lista de arquivos com SHA-256 nasce no Emu 2.
+Baixadas na hora do teste e nunca guardadas. **Em uso:** só as de NES. A lista de arquivos, com SHA-256, está em `emu/testes/lista.txt`.
 
 | Projeto | Origem | Versão ou commit | Licença |
 |---|---|---|---|

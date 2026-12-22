@@ -65,3 +65,50 @@ O pacote é gratuito, então os núcleos não comerciais podem ir nele. Como há
 - Motivo do clock sempre alto no New: comportamento previsível. O preço é gastar mais bateria em sistemas leves, como o Game Boy. Se incomodar, o ajuste por jogo resolve depois.
 
 O modelo decide também o núcleo padrão e o pulo de quadros: automático no Old e desligado no New.
+
+## Emu 2 (22/12/2026)
+
+### Mudanças em relação ao Emu 1
+O prompt do Emu 2 pediu caminhos e núcleo diferentes dos planejados. Vale o prompt:
+- **Primeiro núcleo: FCEUmm**, e não Gambatte. O Gambatte passa para uma etapa seguinte.
+- **Jogos em `sdmc:/rhos-3ds/roms/<sistema>/`**, e não em `sdmc:/roms/`.
+- **Log em `sdmc:/rhos-3ds/emu/log.txt`**, e não em `log/emu.log`.
+- **Lista de jogos dentro do executável do núcleo**, porque o app de menu ainda não existe. Por isso o ícone do `rh-emu-fceumm` fica **visível** no HOME Menu até o app de menu chegar.
+
+### Núcleo
+- **Submódulo no commit fixo**, em vez de cópia. O git já guarda origem e commit, e são dez núcleos previstos: copiados, inchariam o repositório. O `preparar.sh` baixa, então o checkout do workflow não muda.
+- **Compilação fora do submódulo:** `nucleos/compilar.sh` exporta o commit para `emu/build/` e compila lá. O submódulo fica limpo, e a limpeza do `tools/compilar.sh` não estraga nada.
+- **Sem alterar o código do FCEUmm.** Só opções de compilação: sem filtro NTSC, sem pacotes HD, sem as traduções do menu do RetroArch e imagem em RGB565. São as mesmas no 3DS e no Linux.
+- **libretro-common junto na biblioteca.** Na versão estática, o núcleo espera achá-la no RetroArch. Sem ela, o app não liga.
+- **Som a 32 kHz.** O DSP toca a 32,7 kHz. Mais que isso gasta processador à toa.
+- **8 linhas cortadas em cima e embaixo** (256x224), que é o padrão do núcleo: são linhas que a TV escondia e onde muitos jogos mostram sujeira.
+
+### Vídeo
+- **citro3d para a imagem do jogo, citro2d para o texto e para desenhar o retângulo.** A citro2d é uma camada sobre a citro3d e vem na mesma imagem.
+- **O núcleo desenha direto na memória que a GPU lê**, sem cópia. São dois buffers alternados, para não escrever num que a GPU ainda usa.
+- **Escala inteira:** a maior que cabe. No NES é 1x, sem borrar.
+- **Ritmo pela tela** (59,83 Hz). Jogo de 60 roda um quadro por atualização. Jogo PAL roda a 50, no tempo certo. Um quadro atrasado é compensado pelos seguintes, até 3; mais que isso é esquecido.
+
+### Som
+- **Fila de 3 quadros (50 ms)** no ndsp. A taxa varia até 0,5% para a fila nem esvaziar nem crescer, o que não se ouve.
+- **Se o jogo não chega a 60, o som acompanha a velocidade dele** e fica mais grave, em vez de estalar. A primeira versão só olhava o tamanho da fila, e a simulação mostrou que ela esvaziava sem parar abaixo de 50 quadros por segundo. Agora a conta usa também a velocidade medida.
+- **Sem `dspfirm.cdc`, sem som por enquanto**, com aviso na tela de baixo e no log. O caminho pelo CSND fica para o Emu 8.
+
+### Saves
+- **Na saída, no HOME Menu e na tampa**, e só se mudou. Gravação em `.tmp` com troca de nome. Se a energia faltar no meio da troca, o `.tmp` inteiro é usado na abertura seguinte.
+- **Save que existe mas não abre impede o jogo de abrir.** Abrir com save vazio acabaria gravando por cima do progresso.
+
+### Controles
+A e X são o A do NES; B e Y são o B. Direções opostas ao mesmo tempo se anulam. **L + R + START** fecha o jogo.
+
+### .cia
+- **O mesmo `.cia` para Old e New.** O `.rsf` pede 804 MHz e cache L2, que o Old ignora.
+- **Logo de abertura "Homebrew"**, que vem no makerom e é livre.
+- **Só os serviços usados** no `.rsf`: tela, botões, microSD, DSP, configuração e clock.
+
+### Testes e workflow
+- **Conferência pelo texto da tela e pela imagem.** As ROMs de teste usam o código ASCII como número do bloco, então dá para ler "Passed" direto da memória de vídeo. É mais confiável que só o hash e explica a falha no log.
+- **Quatro falhas conhecidas** no FCEUmm: `apu_test` 4, `instr_test-v5` completo (uma instrução não oficial), `ppu_vbl_nmi` 1 e `sprite_ram`. São limites do núcleo, não nossos.
+- **Os testes rodam duas vezes:** no job `build`, para um núcleo quebrado não entrar no zip, e no job `emu`, que o prompt pediu. O custo é perto de um minuto.
+- **O job `emu` vem depois do `build`**, porque o `publicar.sh` apaga todos os arquivos da pré-release. Se corressem juntos, os do emulador poderiam sumir.
+- **Azahar na sessão**, como conferência manual. Foi ele que mostrou a imagem de cabeça para baixo na primeira versão. Ver testes.md.
