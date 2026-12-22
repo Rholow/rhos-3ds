@@ -13,7 +13,7 @@ Um programa pequeno em C, `emu/testes/executor/`, que carrega o núcleo (`.so`),
 - um trecho da memória do console emulado, quando o teste pedir;
 - o tamanho do state, e se salvar, carregar e continuar dá a mesma imagem.
 
-Um protótipo rodou nesta sessão com 6 núcleos e 24 combinações de núcleo e ROM, tudo em menos de 2 minutos. Ele era descartável: a versão definitiva é do Emu 2.
+Um protótipo rodou nesta sessão com 6 núcleos e 24 combinações de núcleo e ROM. Ele era descartável: a versão definitiva é do Emu 2.
 
 Como a imagem é comparada por hash, uma falha guarda também um PNG do quadro na pasta temporária do job, para conferência no log. O PNG de referência não é versionado, só o hash.
 
@@ -23,7 +23,9 @@ O arquivo `emu/testes/lista.txt` tem uma linha por teste: núcleo, ROM, quadros,
 A situação é `passa` ou `falha conhecida`. Núcleos rápidos falham de verdade em testes de precisão, então exigir tudo verde seria falso. O job falha se:
 - um teste `passa` deixar de passar;
 - uma `falha conhecida` mudar de resultado, para melhor ou para pior (aí alguém confere e atualiza a lista);
-- uma ROM não baixar ou vier com SHA-256 diferente.
+- uma ROM vier com SHA-256 diferente.
+
+Se uma ROM não baixar depois de várias tentativas, o teste dela é pulado com um aviso bem visível, para um site fora do ar não travar o pacote do grupo.
 
 O hash só entra na lista depois de alguém olhar a imagem.
 

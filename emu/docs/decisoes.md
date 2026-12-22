@@ -64,4 +64,4 @@ O pacote é gratuito, então os núcleos não comerciais podem ir nele. Como há
 - O modelo e o modo escolhido vão para o log na abertura.
 - Motivo do clock sempre alto no New: comportamento previsível. O preço é gastar mais bateria em sistemas leves, como o Game Boy. Se incomodar, o ajuste por jogo resolve depois.
 
-O modelo decide também o núcleo padrão, o modo de memória (64 ou 124 MB) e o pulo de quadros padrão: automático no Old e desligado no New.
+O modelo decide também o núcleo padrão e o pulo de quadros: automático no Old e desligado no New.

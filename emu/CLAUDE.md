@@ -24,5 +24,9 @@ Roda jogos de consoles antigos a partir do microSD, abertos por um ícone do HOM
 | Arquivo | O que tem |
 |---|---|
 | `docs/PLANO.md` | etapas, onde parou, riscos |
+| `docs/estudo.md` | RetroArch no 3DS e núcleos: licença, tamanho, desempenho |
+| `docs/contrato-abertura.md` | como um ícone do HOME Menu abre um jogo |
+| `docs/microsd.md` | pastas em `sdmc:/rhos-3ds/emu/` |
+| `docs/testes.md` | teste automático sem console |
 | `docs/decisoes.md` | decisões desta pasta |
 | `docs/origem.md` | código de terceiros: origem, versão, commit, licença |

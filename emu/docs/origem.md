@@ -1,3 +1,38 @@
 # Origem do código de terceiros
 
-Nada incorporado ainda.
+**Nada foi incorporado ainda.** Esta é a lista estudada e compilada no Emu 1. O Emu 2 parte destes commits. Como quase nenhum núcleo libretro publica releases, a versão é o commit do ramo principal.
+
+## Núcleos
+
+| Núcleo | Origem | Versão | Commit (22/12/2026) | Licença |
+|---|---|---|---|---|
+| FCEUmm | https://github.com/libretro/libretro-fceumm | sem número | fb919fb6fa881aaa6279b765d480220579e5c606 | GPLv2 |
+| QuickNES | https://github.com/libretro/QuickNES_Core | 1.0-WIP | 26bb785c9deddb66a17717b21bb4e328f03ade32 | GPLv2 |
+| Gambatte | https://github.com/libretro/gambatte-libretro | 0.5.0 | c0d68b5558324305da54bd5d1a31af66c4b0bf5a | GPLv2 |
+| Genesis Plus GX | https://github.com/libretro/Genesis-Plus-GX | sem número | 51348f65738b0c75f4b8b4488fbc67645e3769af | própria, não comercial |
+| PicoDrive | https://github.com/libretro/picodrive (com submódulos) | sem número | dbdec263599e9aed2a845899ee7e2c32ee74ef0c | própria, não comercial |
+| Beetle PCE Fast | https://github.com/libretro/beetle-pce-fast-libretro | sem número | 2e08e70fdb558ad865b738d48ffab5b03c4716e7 | GPLv2 |
+| Stella 2014 | https://github.com/libretro/stella2014-libretro | sem número | 7d1361e407e63f29e52892655069e5fb4096e691 | GPLv2 |
+| Snes9x 2002 | https://github.com/libretro/snes9x2002 | 7.2.0 | 42779d0fae5da7cb66a5fef21f504a079078d91a | própria, não comercial |
+| Snes9x 2005 | https://github.com/libretro/snes9x2005 | 1.36 | a79dfe9047e7fec58808aefe48ad2bf499c7af11 | própria, não comercial, com partes GPLv2 |
+| mGBA | https://github.com/libretro/mgba | 0.11 | 0756cfb071bf1031b60777cfa02efa360a015c32 | MPL 2.0 |
+
+## Só estudados, sem uso no app
+
+| Projeto | Origem | Commit | Licença | Para quê |
+|---|---|---|---|---|
+| RetroArch | https://github.com/libretro/RetroArch | 3daff15d728e8e59d02b876f1f73510b7b2bf3d5 | GPLv3 | port do 3DS. O `libretro.h` que vem nele é MIT e será usado |
+| gpSP | https://github.com/libretro/gpsp | 6d362f608b1ea758062c8a0720f921946229ecf6 | GPLv2 | alternativa descartada |
+| Snes9x 2010 | https://github.com/libretro/snes9x2010 | 7ed573616f6d2048634d9408d73b201fe51c0cb7 | própria, não comercial | alternativa descartada |
+
+## ROMs de teste
+Baixadas na hora do teste e nunca guardadas. A lista de arquivos com SHA-256 nasce no Emu 2.
+
+| Projeto | Origem | Versão ou commit | Licença |
+|---|---|---|---|
+| nes-test-roms | https://github.com/christopherpow/nes-test-roms | 95d8f621ae55cee0d09b91519a8989ae0e64753b | sem licença no repositório, distribuição livre pelos autores |
+| gb-test-roms (blargg) | https://github.com/retrio/gb-test-roms | c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15 | sem licença no repositório, distribuição livre pelo autor |
+| game-boy-test-roms (mooneye, acid2) | https://github.com/c-sp/game-boy-test-roms | v7.0 | conferir a de cada ROM no Emu 2 |
+| 240p-test-mini | https://github.com/pinobatch/240p-test-mini | v0.23 | conferir no Emu 2 |
+| gba-tests | https://github.com/jsmolka/gba-tests | a7113b67e63f83a9b321696ddd7042ccfad6c881 | MIT License |
+| SNES (CPUTest) | https://github.com/PeterLemon/SNES | 350b394e86ec5d62f600b5cbf64cdce3721bb6ef | sem licença no repositório, código aberto |
