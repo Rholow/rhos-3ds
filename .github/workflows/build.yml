@@ -51,19 +51,35 @@ jobs:
           [[ "$versao" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "::error::versão inválida"; exit 1; }
           echo "versao=$versao" >> "$GITHUB_OUTPUT"
 
-      - name: Ver o que falta baixar do devkitPro
-        id: dkp
-        run: echo "chave=$(tools/instalar-pacotes.sh --chave)" >> "$GITHUB_OUTPUT"
+      # Renova uma vez por semana ou quando a lista de pacotes de alguma pasta muda.
+      - name: Semana do cache
+        id: semana
+        run: echo "semana=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
 
       - name: Cache dos pacotes do devkitPro
-        if: steps.dkp.outputs.chave != ''
-        uses: actions/cache@v6
+        id: cache
+        uses: actions/cache/restore@v6
         with:
-          path: /opt/devkitpro/pacman/var/cache/pacman/pkg
-          key: dkp-${{ steps.dkp.outputs.chave }}
+          path: |
+            /opt/devkitpro/pacman/var/cache/pacman/pkg
+            /opt/devkitpro/pacman/var/lib/pacman/sync
+          key: dkp-${{ steps.semana.outputs.semana }}-${{ hashFiles('**/pacotes-dkp.txt') }}
+          restore-keys: dkp-
 
       - name: Instalar bibliotecas e ferramentas
+        id: pacotes
+        env:
+          DKP_CACHE: ${{ steps.cache.outputs.cache-hit }}
         run: tools/instalar-pacotes.sh
+
+      - name: Guardar o cache
+        if: steps.pacotes.outputs.sincronizado == 'sim' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            /opt/devkitpro/pacman/var/cache/pacman/pkg
+            /opt/devkitpro/pacman/var/lib/pacman/sync
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Compilar as pastas que têm código
         run: |

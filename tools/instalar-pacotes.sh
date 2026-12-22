@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # Instala o que o build precisa, dentro da imagem devkitpro/devkitarm.
 # Uso: tools/instalar-pacotes.sh [pasta...]   (sem pasta: todas as que têm código)
-#      tools/instalar-pacotes.sh --chave      (sincroniza e mostra a chave do cache)
+# No Actions, DKP_CACHE=true diz que o cache desta semana já tem tudo: nem fala com o servidor.
 set -euo pipefail
 . "$(dirname "$0")/comum.sh"
 cd "$RAIZ"
 
-modo=instalar
-[ "${1:-}" = "--chave" ] && { modo=chave; shift; }
 pastas=("$@")
 if [ ${#pastas[@]} -eq 0 ]; then
   for p in "${PASTAS_DE_CODIGO[@]}"; do if tem_codigo "$p"; then pastas+=("$p"); fi; done
@@ -19,28 +17,22 @@ for p in "${pastas[@]}"; do
 done
 mapfile -t pacotes < <(sed 's/#.*//' "${listas[@]}" | tr -s ' \t' '\n' | grep -v '^$' | sort -u)
 
-tentar() {
-  local i
-  for i in 1 2 3; do
-    "$@" && return 0
-    echo "tentativa $i falhou: $*" >&2
-    [ "$i" -eq 3 ] || sleep $((i * 5))
-  done
-  return 1
-}
+sincronizar() { dkp-pacman -Sy || { sleep 5; dkp-pacman -Sy; }; }
+instalar() { dkp-pacman -S --needed --noconfirm "${pacotes[@]}"; }
 
-if [ "$modo" = chave ]; then
-  # Vazio quer dizer que não há nada para baixar (a imagem já tem tudo em dia).
-  tentar dkp-pacman -Sy >&2 || exit 0
-  urls="$(dkp-pacman -Sp --needed "${pacotes[@]}" 2>/dev/null | grep -E '^(https?|file)://' | sort || true)"
-  [ -z "$urls" ] || sha256sum <<<"$urls" | cut -c1-16
-  exit 0
-fi
-
-if ! tentar dkp-pacman -Sy --needed --noconfirm "${pacotes[@]}"; then
+# O servidor do devkitPro recusa (403) parte das máquinas do Actions, então há dois planos B:
+# o último cache e, sem ele, as versões que já vêm na imagem.
+if [ "${DKP_CACHE:-}" = true ] && instalar; then
+  echo "Pacotes: cache desta semana."
+elif sincronizar && instalar; then
+  echo "Pacotes: em dia com o servidor."
+  [ -z "${GITHUB_OUTPUT:-}" ] || echo "sincronizado=sim" >> "$GITHUB_OUTPUT"
+elif instalar; then
+  echo "AVISO: servidor do devkitPro indisponível. Usei o último cache ou as versões da imagem."
+else
   faltando="$(dkp-pacman -T "${pacotes[@]}" || true)"
   [ -z "$faltando" ] || erro "não consegui instalar: $(tr '\n' ' ' <<<"$faltando")"
-  echo "AVISO: servidor do devkitPro fora do ar. Seguindo com as versões da imagem." >&2
+  echo "AVISO: servidor do devkitPro indisponível. Usei as versões da imagem."
 fi
 
 tools/instalar-ferramentas.sh

@@ -6,7 +6,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 
 | # | Prompt | Pasta | Situação |
 |---|---|---|---|
-| 0 | Prompt 0 base | raiz e pack/ | em andamento |
+| 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma | luma/ | a fazer |
 | 2 | 3ds-transfer | transfer/ | a fazer |
 | 3 | 3ds-emu | emu/ | a fazer |
@@ -24,9 +24,13 @@ Prompt 0:
 - [x] 5. build.yml e pack/montar.sh
 - [x] 6. .gitignore
 - [x] 7. docs/teste-final.md
-- [ ] 8. Workflow verde e pré-release rhos3ds-teste
+- [x] 8. Workflow verde e pré-release rhos3ds-teste
 
-Próximo passo: item 8.
+Onde parou: prompt 0 concluído, workflow verde e pré-release rhos3ds-teste publicada.
+
+Pendência do dono: a cota de artefatos da conta no GitHub está cheia, e o espaço está ocupado fora deste repositório. Enquanto isso, o zip sai só na release e o passo do artefato apenas avisa.
+
+Próximo passo: prompt 3ds-luma. Leia antes o docs/build.md.
 
 ## luma/
 
@@ -55,5 +59,5 @@ Próximo passo: prompt 3ds-conquistas.
 
 ## pack/
 
-Feito: nada ainda.
+Feito: montar.sh, checar.py e os testes dos dois (prompt 0).
 Próximo passo: prompt fechamento.

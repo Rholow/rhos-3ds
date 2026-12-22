@@ -31,3 +31,12 @@ A cada build, `compilar.sh` apaga `saida/`, as pastas `build/` e os `.3dsx`, `.c
 ## Já instalado
 - Pacotes de `tools/pacotes-dkp.txt`.
 - `makerom` e `bannertool`, por `tools/instalar-ferramentas.sh`.
+
+## Publicação
+- Push no main ou disparo manual sem versão: atualiza a pré-release `rhos3ds-teste`.
+- Tag `v*`, ou disparo manual no main com `versao=v0.1`: cria a release final. Exige `boot.firm`.
+- Disparar pela sessão: `gh api -X POST repos/Rholow/rhos-3ds/actions/workflows/build.yml/dispatches -f ref=main` (para dar a versão: `-f 'inputs[versao]=v0.1'`).
+
+## Se a checagem barrar algo nosso
+- `.cia` nosso: cadastre o nome e o title ID em `pack/cias-nossas.txt`.
+- Homebrew livre em formato de jogo (ex.: `.nds`): cadastre em `pack/excecoes.txt`, com o SHA-256.
