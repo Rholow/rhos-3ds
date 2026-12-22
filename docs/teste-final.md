@@ -36,6 +36,34 @@ Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md
 
 ### emu/
 
+#### Emulador
+Por enquanto, só o que será testado. O passo a passo entra a cada etapa. Use jogos seus ou homebrew livre: o pacote não traz nenhum.
+
+**Sistemas:** um jogo de cada, vendo se abre, se a imagem e o som estão certos, se os botões respondem e se a velocidade é boa.
+- [ ] NES
+- [ ] Game Boy
+- [ ] Game Boy Color
+- [ ] Master System
+- [ ] Game Gear
+- [ ] Mega Drive
+- [ ] PC Engine (cartão HuCard, sem CD)
+- [ ] Atari 2600
+- [ ] SNES
+- [ ] Game Boy Advance (no Old 3DS deve ficar lento; ali o caminho principal é o GBA nativo)
+
+**Modelo do console**
+- [ ] No Old 3DS, o log do emulador diz "Old 3DS" e 268 MHz.
+- [ ] No New 3DS, se houver um, o log diz "New 3DS" e 804 MHz.
+
+**Abertura pelo HOME Menu**
+- [ ] O ícone de um jogo abre direto nele, sem passar por menu.
+- [ ] Sair do jogo volta ao HOME Menu.
+- [ ] O ícone de um jogo que foi apagado do microSD mostra "Jogo não encontrado", sem travar.
+- [ ] Só o app de menu do emulador aparece no HOME Menu, sem um ícone para cada sistema.
+
+**Saves**
+- [ ] O save do jogo continua lá depois de desligar e ligar o console.
+
 ### scan/
 
 ### conquistas/

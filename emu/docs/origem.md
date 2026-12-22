@@ -30,9 +30,9 @@ Baixadas na hora do teste e nunca guardadas. A lista de arquivos com SHA-256 nas
 
 | Projeto | Origem | Versão ou commit | Licença |
 |---|---|---|---|
-| nes-test-roms | https://github.com/christopherpow/nes-test-roms | 95d8f621ae55cee0d09b91519a8989ae0e64753b | sem licença no repositório, distribuição livre pelos autores |
-| gb-test-roms (blargg) | https://github.com/retrio/gb-test-roms | c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15 | sem licença no repositório, distribuição livre pelo autor |
+| nes-test-roms | https://github.com/christopherpow/nes-test-roms | 95d8f621ae55cee0d09b91519a8989ae0e64753b | sem licença declarada: só baixar no teste, nunca redistribuir |
+| gb-test-roms (blargg) | https://github.com/retrio/gb-test-roms | c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15 | sem licença declarada: só baixar no teste, nunca redistribuir |
 | game-boy-test-roms (mooneye, acid2) | https://github.com/c-sp/game-boy-test-roms | v7.0 | conferir a de cada ROM no Emu 2 |
 | 240p-test-mini | https://github.com/pinobatch/240p-test-mini | v0.23 | conferir no Emu 2 |
 | gba-tests | https://github.com/jsmolka/gba-tests | a7113b67e63f83a9b321696ddd7042ccfad6c881 | MIT License |
-| SNES (CPUTest) | https://github.com/PeterLemon/SNES | 350b394e86ec5d62f600b5cbf64cdce3721bb6ef | sem licença no repositório, código aberto |
+| SNES (CPUTest) | https://github.com/PeterLemon/SNES | 350b394e86ec5d62f600b5cbf64cdce3721bb6ef | sem licença declarada: só baixar no teste, nunca redistribuir |

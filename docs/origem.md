@@ -28,6 +28,8 @@ Lista completa em [transfer/docs/origem.md](../transfer/docs/origem.md).
 
 ## emu/
 
+Nada incorporado ainda. Núcleos e ROMs de teste planejados, com commit e licença: [emu/docs/origem.md](../emu/docs/origem.md).
+
 ## scan/
 
 ## conquistas/

@@ -9,7 +9,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | em andamento: T1 feito, falta do T2 em diante |
-| 3 | 3ds-emu | emu/ | a fazer |
+| 3 | 3ds-emu | emu/ | em andamento: Emu 1 de 9 feito |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
 | 6 | fechamento com a release v0.1 | todas | a fazer |
@@ -68,8 +68,12 @@ Próximo passo: Prompt T2.
 
 ## emu/
 
-Feito: nada ainda.
-Próximo passo: prompt 3ds-emu.
+Feito: Emu 1 (estudo, regras, decisões, contrato de abertura e plano). Ainda sem código.
+Onde parou: nada pela metade.
+Próximo passo: Emu 2, a base do programa com o Gambatte e o teste sem tela. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
+
+Para o `scan/`: o ícone de cada jogo segue [emu/docs/contrato-abertura.md](../emu/docs/contrato-abertura.md). Os unique IDs de `0xFF3E0` a `0xFF3EF` são do emulador; os ícones precisam de outra faixa.
+Para o `transfer/`: a pasta sugerida para ROMs é `sdmc:/roms/<sistema>/`, com os nomes da tabela do contrato.
 
 ## scan/
 
