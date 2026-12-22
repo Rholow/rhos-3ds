@@ -2,3 +2,19 @@
 	path = emu/nucleos/fceumm
 	url = https://github.com/libretro/libretro-fceumm
 	shallow = true
+[submodule "emu/nucleos/gambatte"]
+	path = emu/nucleos/gambatte
+	url = https://github.com/libretro/gambatte-libretro
+	shallow = true
+[submodule "emu/nucleos/gpgx"]
+	path = emu/nucleos/gpgx
+	url = https://github.com/libretro/Genesis-Plus-GX
+	shallow = true
+[submodule "emu/nucleos/pce"]
+	path = emu/nucleos/pce
+	url = https://github.com/libretro/beetle-pce-fast-libretro
+	shallow = true
+[submodule "emu/nucleos/stella"]
+	path = emu/nucleos/stella
+	url = https://github.com/libretro/stella2014-libretro
+	shallow = true

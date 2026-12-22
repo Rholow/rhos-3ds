@@ -7,14 +7,18 @@ Como quase nenhum núcleo libretro publica releases, a versão é o commit do ra
 | Componente | Origem | Commit | Licença | Onde |
 |---|---|---|---|---|
 | FCEUmm | https://github.com/libretro/libretro-fceumm | fb919fb6fa881aaa6279b765d480220579e5c606 (22/11/2026) | GPLv2 (arquivo `Copying` do núcleo) | submódulo em `emu/nucleos/fceumm` |
+| Gambatte 0.5.0 (GB, GBC) | https://github.com/libretro/gambatte-libretro | c0d68b5558324305da54bd5d1a31af66c4b0bf5a (18/12/2026) | GPLv2 (`COPYING`) | submódulo em `emu/nucleos/gambatte` |
+| Genesis Plus GX (Master System, Game Gear) | https://github.com/libretro/Genesis-Plus-GX | 51348f65738b0c75f4b8b4488fbc67645e3769af (25/11/2026) | própria, não comercial (`LICENSE.txt`) | submódulo em `emu/nucleos/gpgx` |
+| Beetle PCE Fast 1.31 (PC Engine, só HuCard) | https://github.com/libretro/beetle-pce-fast-libretro | 2e08e70fdb558ad865b738d48ffab5b03c4716e7 (27/11/2026) | GPLv2 (`COPYING`) | submódulo em `emu/nucleos/pce` |
+| Stella 2014 (Atari 2600) | https://github.com/libretro/stella2014-libretro | 7d1361e407e63f29e52892655069e5fb4096e691 (04/09/2026) | GPLv2 (`stella/license.txt`) | submódulo em `emu/nucleos/stella` |
 
-O código do núcleo entra sem alteração. O submódulo guarda só o endereço e o commit: o `emu/preparar.sh` baixa os arquivos direto do repositório original.
+O código dos núcleos entra sem alteração: só escolhemos opções de compilação, em `emu/nucleos/compilar.sh`. O submódulo guarda só o endereço e o commit: o `emu/preparar.sh` baixa os arquivos direto do repositório original.
 
 libctru, citro3d e citro2d (licença zlib) são ligadas no app. A versão é a mais nova no build: ver docs/origem.md da raiz.
 
 O programa em `emu/app/` é nosso, sob a licença MIT (`emu/app/LICENSE`). O ícone, o banner e o som do banner também são nossos, desenhados no build por `emu/app/arte/gerar.py`.
 
-O pacote leva as licenças e o commit do núcleo em `rhos-3ds/emu/licencas.txt`.
+O pacote leva as licenças e o commit de cada núcleo em `rhos-3ds/emu/licencas.txt`.
 
 O `libretro.h` usado pelo app e pelo executor é o que vem dentro do FCEUmm (`src/drivers/libretro/libretro-common/include/libretro.h`), sob licença MIT.
 

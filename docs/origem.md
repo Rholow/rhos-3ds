@@ -31,6 +31,10 @@ Lista completa em [transfer/docs/origem.md](../transfer/docs/origem.md).
 | Componente | Versão | Origem | Licença |
 |---|---|---|---|
 | FCEUmm (núcleo de NES, submódulo em `emu/nucleos/fceumm`) | commit `fb919fb6fa881aaa6279b765d480220579e5c606` | https://github.com/libretro/libretro-fceumm | GPLv2 |
+| Gambatte 0.5.0 (Game Boy e Game Boy Color, submódulo em `emu/nucleos/gambatte`) | commit `c0d68b5558324305da54bd5d1a31af66c4b0bf5a` | https://github.com/libretro/gambatte-libretro | GPLv2 |
+| Genesis Plus GX (Master System e Game Gear, submódulo em `emu/nucleos/gpgx`) | commit `51348f65738b0c75f4b8b4488fbc67645e3769af` | https://github.com/libretro/Genesis-Plus-GX | própria, proíbe uso comercial |
+| Beetle PCE Fast 1.31 (PC Engine, só HuCard, submódulo em `emu/nucleos/pce`) | commit `2e08e70fdb558ad865b738d48ffab5b03c4716e7` | https://github.com/libretro/beetle-pce-fast-libretro | GPLv2 |
+| Stella 2014 (Atari 2600, submódulo em `emu/nucleos/stella`) | commit `7d1361e407e63f29e52892655069e5fb4096e691` | https://github.com/libretro/stella2014-libretro | GPLv2 |
 
 Lista completa, com os núcleos planejados e as ROMs de teste: [emu/docs/origem.md](../emu/docs/origem.md).
 

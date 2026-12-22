@@ -5,8 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 for tentativa in 1 2 3 4; do
-  if git submodule update --init --depth 1 -- emu/nucleos/fceumm; then
-    git submodule status -- emu/nucleos/fceumm
+  if git submodule update --init --depth 1 --jobs 5 -- emu/nucleos; then
+    git submodule status -- emu/nucleos
     exit 0
   fi
   echo "núcleos: tentativa $tentativa falhou, tentando de novo"
