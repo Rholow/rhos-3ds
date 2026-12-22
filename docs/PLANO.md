@@ -56,11 +56,11 @@ Prompt T1 (base):
 - [x] 3. Telas, saída com START e velocidade alta no New 3DS
 - [x] 4. Log em sdmc:/3ds/3ds-transfer/log.txt
 - [x] 5. transfer/tools/testar-ci.sh, com testes do source/core/ em gcc comum
-- [ ] 6. Workflow verde, com o .3dsx no zip da pré-release rhos3ds-teste (falta confirmar o build 18)
+- [x] 6. Workflow verde (build 18), com o .3dsx no zip da pré-release rhos3ds-teste. A cópia em artefato não coube na cota da conta
 - [x] 7. Roteiro em transfer/docs/teste-final.md
 - [x] 8. Plano em dia
 
-Onde parou: T1 pronto, falta só confirmar o workflow verde (item 6). O app abre, mostra as duas telas, grava o log e sai com START. Ainda não tem rede, QR Code nem `.cia`. Nada foi testado no console, só compilado.
+Onde parou: T1 concluído. O app abre, mostra as duas telas, grava o log e sai com START. Ainda não tem rede, QR Code nem `.cia`. Nada foi testado no console, só compilado.
 
 O `.cia` precisa de title ID, ícone e banner, e do cadastro em pack/cias-nossas.txt. Ver transfer/docs/decisoes.md.
 
