@@ -18,7 +18,7 @@ Decisões que valem para todas as pastas. As de uma pasta só ficam em `<pasta>/
 - **Nome da versão**: push no main gera `teste-<número do build>`; tag usa o nome da tag; no disparo manual, vale a entrada `versao`.
 - **Release final por dois caminhos**: tag `v*` ou disparo manual no main com `versao` começando em `v` e número (ex.: `v0.1`). Qualquer outro caso atualiza a `rhos3ds-teste`.
 - **Artefatos**: 3 dias de retenção, e cada publicação apaga os artefatos anteriores do mesmo ramo.
-- **Permissão de escrita só no job que publica.** O job que compila só lê.
+- **Token só no passo que publica.** O checkout não guarda a credencial, então o código compilado não tem acesso a ela.
 
 ### Pacote e checagem
 - **boot.firm**: enquanto `luma/` não tiver código, o pacote de teste sai sem ele, com aviso no zip e na pré-release. Release `v*` sem `boot.firm` falha.
@@ -26,3 +26,7 @@ Decisões que valem para todas as pastas. As de uma pasta só ficam em `<pasta>/
 - **Checagem por nome, extensão e conteúdo**, para pegar também arquivo renomeado ou dentro de zip. Compactado que não dá para abrir (7z, rar e outros) é barrado.
 - **O repositório também é conferido** a cada build, não só o pacote.
 - **Exceções** só em `pack/excecoes.txt`, por SHA-256 e caminho, para homebrew livre em formato de jogo. Nunca valem para `.cia`, chaves e BIOS.
+
+### Correções até o workflow ficar verde
+- **makerom 0.19.0 não rodava na imagem** (pede glibc 2.38). Troquei pela 0.18.4 antes do primeiro build.
+- **Build 1: "Artifact storage quota has been hit".** A cota de artefatos da conta estava cheia, com zero artefatos neste repositório. A publicação passava o zip de um job para outro por artefato, então parou junto. Agora compilar e publicar são um job só, a release sai direto do zip montado e o artefato é uma cópia extra que apenas avisa quando não cabe. Arquivos de release não contam nessa cota.
