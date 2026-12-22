@@ -519,9 +519,12 @@ static void menuDraw(Menu *menu, u32 selected)
     Draw_FlushFramebuffer();
 }
 
+// Seção do menu principal aberta por último. Fica só na memória: desligar ou reiniciar apaga
+static u32 lastSection = 0;
+
 void menuShow(Menu *root)
 {
-    u32 selectedItem = 0;
+    u32 selectedItem = lastSection;
     Menu *currentMenu = root;
     u32 nbPreviousMenus = 0;
     Menu *previousMenus[0x80];
@@ -569,6 +572,8 @@ void menuShow(Menu *root)
                         currentMenu->items[selectedItem].method();
                     break;
                 case MENU:
+                    if (nbPreviousMenus == 0)
+                        lastSection = selectedItem;
                     previousSelectedItems[nbPreviousMenus] = selectedItem;
                     previousMenus[nbPreviousMenus++] = currentMenu;
                     currentMenu = currentMenu->items[selectedItem].menu;

@@ -31,3 +31,6 @@ A árvore nova e o lugar de cada função estão em [menu-rh.md](menu-rh.md).
 - **"Voltar ao HOME Menu" e "Informações do sistema" ficam em Ferramentas.** O prompt põe em Sistema só reiniciar, desligar e Sobre, e manda as opções originais para Ferramentas.
 - **O menu principal se chama "Menu da Rosalina"**: continua com o nome da ferramenta.
 - **õ nas duas fontes**, em 0xE4, no lugar de um Σ que nenhum texto usava.
+- **Seção lembrada = cursor nela.** Ao abrir o menu, o cursor já está na última seção em que se entrou, e um A abre. O menu não abre direto dentro da seção: assim B no menu principal continua fechando, e as outras seções ficam à vista.
+- **A lembrança fica só na memória da Rosalina**, sem gravar nada no cartão. Some ao desligar e ao reiniciar.
+- **Navegação testada na sessão, fora do console:** o `menuShow` e os menus reais, com botões simulados, em 496 roteiros. Todas as funções visíveis no Old 3DS (43) e no New 3DS (48) abrem pelos botões, e B sempre volta.
