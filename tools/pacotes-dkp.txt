@@ -1,0 +1,13 @@
+# Pacotes do dkp-pacman usados por todas as pastas.
+# O que só uma pasta usa vai em <pasta>/pacotes-dkp.txt.
+devkitARM
+devkitarm-rules
+libctru
+citro2d
+citro3d
+3dstools
+picasso
+tex3ds
+3ds-pkg-config
+3ds-cmake
+3ds-zlib
