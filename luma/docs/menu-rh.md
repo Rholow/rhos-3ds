@@ -148,3 +148,16 @@ Os três do 3D não aparecem no New 2DS XL, como no original.
 | Nullify user time offset | Zerar o ajuste de hora do usuário |
 | Dump DSP firmware | Salvar o firmware do DSP no microSD |
 | Show temperature in Fahrenheit / Celsius | Mostrar a temperatura em Fahrenheit / Celsius |
+
+## Memória da Rosalina
+Medida no programa compilado, com os mesmos pacotes nas três linhas. O sistema reserva a memória em páginas de 4 KB para código, constantes e dados. Os valores valem para o Old 3DS e o New 3DS: o programa é o mesmo.
+
+| Versão | Código | Constantes | Dados | Soma | Reservado |
+|---|---|---|---|---|---|
+| Luma3DS v13.5 original | 127.240 | 33.772 | 172.680 | 333.692 bytes | 336 KB |
+| Menu novo, antes de reduzir | 127.496 | 34.268 | 174.696 | 336.460 bytes | 336 KB |
+| Menu novo, como ficou | 127.544 | 34.268 | 171.104 | 332.916 bytes | **332 KB** |
+
+O menu novo libera 4 KB em relação ao original. Cada `Menu` reservava 25 itens, usados ou não; agora ocupa só os que tem. As pilhas das threads e a cópia da tela, feita ao abrir o menu, não mudaram.
+
+A memória livre de verdade só dá para ler com o console ligado. O que se compara aqui é o quanto a Rosalina ocupa, que é o que muda nela. O `testes/conferir_menu.py` mostra o valor em cada build e avisa se passar do original.

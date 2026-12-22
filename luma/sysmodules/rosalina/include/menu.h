@@ -62,7 +62,8 @@ typedef struct MenuItem {
 typedef struct Menu {
     const char *title;
 
-    MenuItem items[25];
+    // Cada menu ocupa só os itens que tem. O último é sempre {}, que marca o fim (MENU_END)
+    MenuItem items[];
 } Menu;
 
 extern u32 menuCombo;

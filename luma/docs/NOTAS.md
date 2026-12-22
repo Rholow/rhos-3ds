@@ -15,7 +15,7 @@ Guia para os prompts Luma 2 a 7. Os caminhos são a partir de `luma/`. Feito len
 |---|---|
 | Menu principal (`rosalinaMenu`), as seções (`ferramentasMenu` e outras) e telas simples (energia, info, créditos, captura) | `R/menus.c` |
 | Laço que espera o atalho, abre, desenha e navega | `R/menu.c` (`menuThreadMain`, `menuShow`) |
-| Tipos `Menu` e `MenuItem` (até 25 itens, contando o vazio do fim) e atalho padrão L+↓+Select | `sysmodules/rosalina/include/menu.h` |
+| Tipos `Menu` e `MenuItem` (quantos itens precisar, terminando com um `{}` vazio) e atalho padrão L+↓+Select | `sysmodules/rosalina/include/menu.h` |
 | Submenus | `R/menus/`: `n3ds.c`, `sysconfig.c`, `screen_filters.c`, `miscellaneous.c`, `debugger.c`, `cheats.c`, `process_list.c` |
 | Texto, cores e framebuffer | `R/draw.c`, `include/draw.h`, `include/font.h` |
 
