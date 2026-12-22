@@ -1,0 +1,19 @@
+POST /enviar?pasta=/ HTTP/1.1
+Host: 127.0.0.1:8099
+User-Agent: curl/8.5.0
+Accept: */*
+Expect: 100-continue
+Content-Length: 325
+Content-Type: multipart/form-data; boundary=------------------------4GlNmKpLlxJskuoRf4FiDV
+
+--------------------------4GlNmKpLlxJskuoRf4FiDV
+Content-Disposition: form-data; name="comentario"
+
+oi
+--------------------------4GlNmKpLlxJskuoRf4FiDV
+Content-Disposition: form-data; name="arquivo"; filename="a %22b%22 c.txt"
+Content-Type: text/plain
+
+pelo curl
+
+--------------------------4GlNmKpLlxJskuoRf4FiDV--

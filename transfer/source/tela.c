@@ -136,6 +136,8 @@ static void desenhar_baixo(const RedeSituacao *rede, bool novo_3ds, bool log_ok)
         [REDE_AGUARDANDO] = {"Aguardando", COR_AMARELO},
         [REDE_CONECTADO]  = {"Conectado", COR_VERDE},
         [REDE_RECEBENDO]  = {"Recebendo", COR_AZUL},
+        [REDE_CONCLUIDO]  = {"Concluído", COR_VERDE},
+        [REDE_ENVIO_FALHOU] = {"O envio falhou", COR_VERMELHO},
     };
 
     C2D_DrawRectSolid(0, 0, 0, LARGURA_BAIXO, 6, ESTADOS[rede->estado].cor);

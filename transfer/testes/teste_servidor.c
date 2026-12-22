@@ -1,0 +1,416 @@
+// O servidor inteiro, com conexões de verdade e uma pasta temporária no lugar do microSD.
+#include "conferir.h"
+#include "servidor.h"
+
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#define LOCAL "127.8.0.1" // só desta máquina e longe do 127.0.0.1, que outros usam
+
+static uint64_t relogio = 1000; // só anda quando o teste manda
+static char registro[65536];
+static char raiz[64];
+static Destinos destinos;
+static Servidor s_principal, s_outros[SERVIDOR_PORTAS];
+static Servidor *const s = &s_principal;
+static char resposta[262144];
+
+static uint64_t ver_relogio(void)
+{
+    return relogio;
+}
+
+static void anotar(const char *linha)
+{
+    strncat(registro, linha, sizeof registro - strlen(registro) - 2);
+    strcat(registro, "\n");
+}
+
+static int conectar(void)
+{
+    struct sockaddr_in d = {.sin_family = AF_INET, .sin_port = htons(s->porta),
+                            .sin_addr.s_addr = inet_addr(LOCAL)};
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    CONFERIR(connect(fd, (struct sockaddr *)&d, sizeof d) == 0);
+    fcntl(fd, F_SETFL, O_NONBLOCK);
+    return fd;
+}
+
+// Dá alguns passos até não haver mais nada para fazer.
+static void passos(void)
+{
+    for (int i = 0; i < 20; i++)
+        CONFERIR(servidor_passo(s, 2));
+}
+
+// Verdadeiro se o servidor fechou a conexão.
+static bool fechada(int fd)
+{
+    char c;
+    return recv(fd, &c, 1, 0) == 0;
+}
+
+// Manda tudo e lê até o fim, com o servidor andando no meio. Devolve o código HTTP, ou 0 sem resposta.
+static int trocar(int fd, const char *dados, size_t n)
+{
+    size_t foi = 0, veio = 0;
+    for (int parado = 0; parado < 100; parado++) {
+        if (foi < n) {
+            ssize_t k = send(fd, dados + foi, n - foi, 0);
+            if (k > 0) {
+                foi += k;
+                parado = 0;
+            }
+        }
+        CONFERIR(servidor_passo(s, 1));
+        ssize_t k = recv(fd, resposta + veio, sizeof resposta - 1 - veio, 0);
+        if (k > 0) {
+            veio += k;
+            parado = 0;
+        } else if (k == 0) {
+            break;
+        }
+    }
+    resposta[veio] = '\0';
+    close(fd);
+    passos();
+    const char *r = resposta;
+    if (strncmp(r, "HTTP/1.1 100 Continue\r\n\r\n", 25) == 0)
+        r += 25;
+    return strncmp(r, "HTTP/1.1 ", 9) == 0 ? atoi(r + 9) : 0;
+}
+
+static int pedir(const char *pedido)
+{
+    return trocar(conectar(), pedido, strlen(pedido));
+}
+
+static bool tem(const char *texto)
+{
+    return strstr(resposta, texto) != NULL;
+}
+
+static bool existe(const char *caminho)
+{
+    char completo[512];
+    struct stat info;
+    snprintf(completo, sizeof completo, "%s%s", raiz, caminho);
+    return stat(completo, &info) == 0;
+}
+
+static bool contem(const char *caminho, const char *esperado, size_t n)
+{
+    static char lido[PEDIDO_MAX];
+    char completo[512];
+    snprintf(completo, sizeof completo, "%s%s", raiz, caminho);
+    FILE *f = fopen(completo, "rb");
+    if (!f)
+        return false;
+    size_t t = fread(lido, 1, sizeof lido, f);
+    fclose(f);
+    return t == n && memcmp(lido, esperado, n) == 0;
+}
+
+static EnvioSituacao situacao(void)
+{
+    EnvioSituacao e;
+    servidor_envio(s, &e);
+    return e;
+}
+
+// Anda até o envio atual acabar: o que já estava nos buffers do sistema leva vários passos.
+static void ate_acabar(void)
+{
+    for (int i = 0; i < 2000 && situacao().fase == ENVIO_RECEBENDO; i++)
+        CONFERIR(servidor_passo(s, 2));
+}
+
+static void testar_paginas(void)
+{
+    CONFERIR(pedir("GET / HTTP/1.1\r\nHost: x\r\n\r\n") == 200);
+    CONFERIR(tem("Content-Type: text/html; charset=utf-8\r\n"));
+    const char *corpo = strstr(resposta, "\r\n\r\n") + 4;
+    CONFERIR(strlen(corpo) == s->config.pagina_tamanho && strcmp(corpo, s->config.pagina) == 0);
+
+    CONFERIR(pedir("GET /destinos HTTP/1.1\r\n\r\n") == 200 && tem("{\"nome\":\"Jogos e apps\",\"extensoes\":\".cia\""));
+    CONFERIR(pedir("GET /nada HTTP/1.1\r\n\r\n") == 404 && pedir("POST / HTTP/1.1\r\n\r\n") == 405);
+    CONFERIR(pedir("GET /enviar HTTP/1.1\r\n\r\n") == 405 && pedir("oi\r\n\r\n") == 400);
+
+    CONFERIR(pedir("GET /pode?destino=Homebrew&tamanho=10 HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));
+    CONFERIR(pedir("GET /pode?pasta=/a/b&tamanho=4294967295 HTTP/1.1\r\n\r\n") == 200 && !tem("4 GB"));
+    CONFERIR(pedir("GET /pode?pasta=/a&tamanho=4294967296 HTTP/1.1\r\n\r\n") == 200 && tem("\"recusado\"") && tem("4 GB"));
+    CONFERIR(pedir("GET /pode?pasta=/../a&tamanho=1 HTTP/1.1\r\n\r\n") == 200 && tem("Pasta inválida"));
+    CONFERIR(pedir("GET /pode?tamanho=1 HTTP/1.1\r\n\r\n") == 200 && tem("Pasta inválida"));
+    CONFERIR(pedir("GET /pode?destino=sumiu HTTP/1.1\r\n\r\n") == 200 && tem("não existe mais"));
+
+    static char enorme[HTTP_CABECALHO + 1];
+    memset(enorme, 'a', HTTP_CABECALHO);
+    CONFERIR(pedir(enorme) == 431);
+}
+
+static void testar_conexoes(void)
+{
+    // Uma conexão parada, como as que o celular abre de reserva, não segura as outras.
+    int parada = conectar();
+    passos();
+    int fd = conectar();
+    passos();
+    CONFERIR(send(fd, "GET / HTTP/1.1\r\nHost: x\r\n\r", 26, 0) == 26);
+    passos();
+    CONFERIR(recv(fd, resposta, sizeof resposta, 0) < 0);
+    CONFERIR(trocar(fd, "\n", 1) == 200);
+    CONFERIR(servidor_conectado(s));
+
+    // A conexão parada cai no prazo, e a tela volta a "Aguardando".
+    relogio += 9999;
+    passos();
+    CONFERIR(!fechada(parada));
+    relogio += 1;
+    passos();
+    CONFERIR(fechada(parada));
+    close(parada);
+    CONFERIR(servidor_conectado(s));
+    relogio += 5000;
+    CONFERIR(!servidor_conectado(s));
+
+    // Com todas as vagas ocupadas, quem sobra espera e entra quando uma vaga abre.
+    int cheios[SERVIDOR_CLIENTES];
+    for (int i = 0; i < SERVIDOR_CLIENTES; i++)
+        cheios[i] = conectar();
+    passos();
+    int ultimo = conectar();
+    CONFERIR(send(ultimo, "GET / HTTP/1.0\r\n\r\n", 18, 0) == 18);
+    passos();
+    CONFERIR(recv(ultimo, resposta, sizeof resposta, 0) < 0);
+    close(cheios[0]);
+    passos();
+    CONFERIR(recv(ultimo, resposta, sizeof resposta, 0) > 0);
+    close(ultimo);
+    for (int i = 1; i < SERVIDOR_CLIENTES; i++)
+        close(cheios[i]);
+    passos();
+}
+
+static void testar_envios(void)
+{
+    static char pedido[PEDIDO_MAX];
+
+    CONFERIR(situacao().fase == ENVIO_NENHUM);
+    size_t n = ler_pedido_gravado("pequeno.http", pedido);
+    CONFERIR(trocar(conectar(), pedido, n) == 200 && tem("\"ok\":true") && tem("Gravado em sdmc:/3ds/ola.3dsx"));
+    CONFERIR(contem("3ds/ola.3dsx", "3DSX pequen", 11));
+    CONFERIR(strstr(registro, "Recebido: ola.3dsx, 0,00 MB") != NULL);
+    CONFERIR(situacao().fase == ENVIO_CONCLUIDO && situacao().gravados == 1 && situacao().faltam == 0);
+    CONFERIR(pedir("GET /situacao HTTP/1.1\r\n\r\n") == 200 && tem("\"id\":\"a1\",\"recebendo\":false,\"ok\":true"));
+
+    // Este diz que ainda faltam 2: a tela continua em "Recebendo" por uns segundos.
+    n = ler_pedido_gravado("acentos.http", pedido);
+    CONFERIR(trocar(conectar(), pedido, n) == 200);
+    CONFERIR(contem("cia/Pokémon ação – ポケモン _1_.cia", "conte\xFA" "do", 8));
+    CONFERIR(situacao().fase == ENVIO_RECEBENDO && situacao().gravados == 1 && situacao().faltam == 2);
+
+    // Mesma leva: a conta continua. A pasta é criada na hora.
+    n = ler_pedido_gravado("varios.http", pedido);
+    CONFERIR(trocar(conectar(), pedido, n) == 200);
+    CONFERIR(contem("minha pasta/um.txt", "primeiro\r\n", 10) && contem("minha pasta/vazio.sav", "", 0));
+    CONFERIR(contem("minha pasta/dois.bin", "\r\n--\r\n------WebKitFormBoundary\r\n\r\r\n", 35));
+    CONFERIR(situacao().fase == ENVIO_CONCLUIDO && situacao().gravados == 4);
+    relogio += 15000;
+    CONFERIR(situacao().fase == ENVIO_NENHUM);
+
+    // Direto na raiz. O curl espera o "100 Continue" antes de mandar o corpo.
+    n = ler_pedido_gravado("curl.http", pedido);
+    size_t corpo = http_fim(pedido, n);
+    int fd = conectar();
+    CONFERIR(send(fd, pedido, corpo, 0) == (ssize_t)corpo);
+    passos();
+    CONFERIR(recv(fd, resposta, sizeof resposta, 0) == 25 && memcmp(resposta, "HTTP/1.1 100 Continue\r\n\r\n", 25) == 0);
+    CONFERIR(trocar(fd, pedido + corpo, n - corpo) == 200);
+    CONFERIR(contem("a _b_ c.txt", "pelo curl\n", 10));
+
+    // Arquivo grande, duas vezes: a segunda substitui a primeira.
+    n = montar_pedido_grande(pedido);
+    size_t dados = n - GRANDE_TAMANHO;
+    static char esperado[GRANDE_TAMANHO];
+    for (size_t i = 0; i < GRANDE_TAMANHO; i++)
+        esperado[i] = GRANDE_BYTE(i);
+    for (int i = 0; i < 2; i++) {
+        CONFERIR(trocar(conectar(), pedido, n) == 200);
+        CONFERIR(contem("cia/jogo grande.cia", esperado, GRANDE_TAMANHO));
+    }
+    CONFERIR(dados < 2048 && strstr(registro, "Recebido: jogo grande.cia, 5,00 MB") != NULL);
+
+    // Conexão cortada em vários pontos: o arquivo antigo fica inteiro e não sobra pedaço.
+    for (size_t corte = http_fim(pedido, n); corte < n; corte += n / 7) {
+        fd = conectar();
+        size_t foi = 0;
+        while (foi < corte) {
+            ssize_t k = send(fd, pedido + foi, corte - foi, 0);
+            foi += k > 0 ? k : 0;
+            CONFERIR(servidor_passo(s, 1));
+        }
+        if (corte > n / 7) {
+            passos();
+            CONFERIR(existe("cia/" GRAVADOR_PROVISORIO) && situacao().fase == ENVIO_RECEBENDO);
+            CONFERIR(situacao().total == n - http_fim(pedido, n) && situacao().recebidos > 0);
+        }
+        close(fd);
+        passos();
+        ate_acabar();
+        CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO) && situacao().fase == ENVIO_FALHOU);
+        CONFERIR(contem("cia/jogo grande.cia", esperado, GRANDE_TAMANHO));
+    }
+    CONFERIR(strstr(registro, "Envio de jogo grande.cia falhou: A conexão caiu") != NULL);
+    CONFERIR(pedir("GET /situacao HTTP/1.1\r\n\r\n") == 200 && tem("\"id\":\"g1\",\"recebendo\":false,\"ok\":false"));
+
+    // Conexão que para de mandar sem fechar.
+    fd = conectar();
+    CONFERIR(send(fd, pedido, 5000, 0) == 5000);
+    passos();
+    relogio += 29999;
+    passos();
+    CONFERIR(situacao().fase == ENVIO_RECEBENDO);
+    relogio += 1;
+    passos();
+    CONFERIR(situacao().fase == ENVIO_FALHOU && fechada(fd) && !existe("cia/" GRAVADOR_PROVISORIO));
+    close(fd);
+}
+
+static int enviar(const char *consulta, const char *cabecalhos, const char *corpo)
+{
+    char pedido[4096];
+    size_t n = snprintf(pedido, sizeof pedido,
+                        "POST /enviar?%s HTTP/1.1\r\nHost: a\r\nContent-Type: multipart/form-data; boundary=x\r\n"
+                        "%sContent-Length: %zu\r\n\r\n%s", consulta, cabecalhos, strlen(corpo), corpo);
+    return trocar(conectar(), pedido, n);
+}
+
+#define ARQUIVO(nome) "--x\r\nContent-Disposition: form-data; name=a; filename=\"" nome "\"\r\n\r\nabc\r\n--x--\r\n"
+
+static void testar_recusas(void)
+{
+    CONFERIR(enviar("pasta=/r", "Origin: http://a\r\n", ARQUIVO("ok")) == 200 && contem("r/ok", "abc", 3));
+    CONFERIR(enviar("pasta=/r", "Origin: http://outro.site\r\n", ARQUIVO("mau")) == 403 && !existe("r/mau"));
+    CONFERIR(enviar("pasta=/r/../..", "", ARQUIVO("mau")) == 400 && tem("Pasta inválida"));
+    CONFERIR(enviar("pasta=/r", "", ARQUIVO("../../fora")) == 200 && existe("r/fora"));
+    CONFERIR(enviar("pasta=/r&tamanho=4294967296", "", ARQUIVO("mau")) == 413 && tem("4 GB"));
+    CONFERIR(enviar("pasta=/", "", ARQUIVO("r")) == 400 && tem("Já existe uma pasta"));
+    CONFERIR(enviar("pasta=/r/ok", "", ARQUIVO("mau")) == 500 && tem("microSD não aceitou"));
+    CONFERIR(enviar("pasta=/r", "", ARQUIVO("..")) == 400 && tem("sem nome"));
+    CONFERIR(enviar("pasta=/r", "", "--x--") == 400 && tem("sem nenhum arquivo"));
+    CONFERIR(enviar("pasta=/r", "", "--xruim") == 400 && tem("malformado"));
+    CONFERIR(enviar("pasta=/r", "", "--x\r\nContent-Disposition: form-data; filename=\"pela metade\"\r\n\r\nabc") == 400);
+    CONFERIR(tem("antes do fim") && !existe("r/pela metade") && !existe("r/" GRAVADOR_PROVISORIO));
+    CONFERIR(situacao().fase == ENVIO_FALHOU && strstr(situacao().erro, "antes do fim") != NULL);
+
+    CONFERIR(pedir("POST /enviar?pasta=/ HTTP/1.1\r\nTransfer-Encoding: chunked\r\n\r\n") == 411);
+    CONFERIR(pedir("POST /enviar?pasta=/ HTTP/1.1\r\nContent-Length: 3\r\n\r\nabc") == 400);
+    // Maior que 4 GB, sem o parâmetro: recusado pelo Content-Length, sem esperar o corpo.
+    CONFERIR(pedir("POST /enviar?pasta=/ HTTP/1.1\r\nContent-Type: multipart/form-data; boundary=x\r\n"
+                   "Content-Length: 5000000000\r\n\r\n") == 413);
+
+    // O limite também vale para o que chega de fato, sem confiar no que foi declarado.
+    static Gravador g;
+    gravador_iniciar(&g, ver_relogio);
+    CONFERIR(gravador_abrir(&g, raiz, "r/", "limite"));
+    g.gravados = GRAVADOR_LIMITE - 3;
+    CONFERIR(gravador_dados(&g, (const uint8_t *)"abc", 3));
+    CONFERIR(!gravador_dados(&g, (const uint8_t *)"d", 1) && errno == EFBIG);
+    gravador_cancelar(&g);
+    CONFERIR(!existe("r/limite") && !existe("r/" GRAVADOR_PROVISORIO));
+}
+
+static void testar_fila(void)
+{
+    static char grande[PEDIDO_MAX];
+    size_t n = montar_pedido_grande(grande);
+    relogio += 60000;
+
+    // O primeiro fica no meio. Os seguintes esperam, e a página continua respondendo.
+    int primeiro = conectar();
+    CONFERIR(send(primeiro, grande, 5000, 0) == 5000);
+    passos();
+    int fila[SERVIDOR_FILA];
+    for (int i = 0; i < SERVIDOR_FILA; i++) {
+        char pedido[512], corpo[256];
+        int c = snprintf(corpo, sizeof corpo, "--x\r\nContent-Disposition: form-data; filename=\"f%d\"\r\n\r\n%d\r\n--x--", i, i);
+        int t = snprintf(pedido, sizeof pedido, "POST /enviar?pasta=/fila&faltam=%d HTTP/1.1\r\nContent-Type: multipart/form-data;"
+                         " boundary=x\r\nContent-Length: %d\r\n\r\n%s", i == 0 ? 2 : 0, c, corpo);
+        fila[i] = conectar();
+        CONFERIR(send(fila[i], pedido, t, 0) == t);
+        passos();
+    }
+    CONFERIR(situacao().fase == ENVIO_RECEBENDO && situacao().faltam == SERVIDOR_FILA + 2);
+    CONFERIR(!existe("fila/f0"));
+    CONFERIR(enviar("pasta=/fila", "", ARQUIVO("demais")) == 503);
+    CONFERIR(pedir("GET / HTTP/1.1\r\n\r\n") == 200);
+    CONFERIR(pedir("GET /pode?pasta=/a&tamanho=1 HTTP/1.1\r\n\r\n") == 200 && tem("\"ocupado\""));
+
+    // Quem espera não cai por tempo. Quem desiste sai da fila sem atrapalhar.
+    relogio += 25000;
+    passos();
+    struct linger corta = {.l_onoff = 1};
+    setsockopt(fila[1], SOL_SOCKET, SO_LINGER, &corta, sizeof corta);
+    close(fila[1]);
+    CONFERIR(trocar(primeiro, grande + 5000, n - 5000) == 200);
+    passos();
+    CONFERIR(contem("fila/f0", "0", 1) && !existe("fila/f1") && contem("fila/f2", "2", 1) && contem("fila/f3", "3", 1));
+    for (int i = 0; i < SERVIDOR_FILA; i++)
+        if (i != 1)
+            close(fila[i]);
+    passos();
+
+    // Fechar o servidor no meio de um envio não deixa pedaço no microSD.
+    primeiro = conectar();
+    CONFERIR(send(primeiro, grande, 5000, 0) == 5000);
+    passos();
+    CONFERIR(existe("cia/" GRAVADOR_PROVISORIO));
+    servidor_fechar(s);
+    CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO) && situacao().fase == ENVIO_FALHOU);
+    close(primeiro);
+}
+
+void testar_servidor(void)
+{
+    strcpy(raiz, "/tmp/3ds-transfer-XXXXXX");
+    CONFERIR(mkdtemp(raiz) != NULL);
+    strcat(raiz, "/");
+    char ini[128], apagar[128];
+    snprintf(ini, sizeof ini, "%sdestinos.ini", raiz);
+    destinos_carregar(&destinos, ini);
+
+    // Maior que os buffers do sistema, para a resposta sair em mais de um pedaço.
+    static char pagina[200001];
+    memset(pagina, 'p', sizeof pagina - 1);
+    ServidorConfig config = {pagina, sizeof pagina - 1, &destinos, raiz, ver_relogio, anotar};
+    uint32_t ip = inet_addr(LOCAL);
+
+    // Cada servidor aberto ocupa uma porta e o seguinte passa para a próxima.
+    // Algum outro programa da máquina de teste pode já ter uma delas: pular também é o certo.
+    CONFERIR(servidor_abrir(s, &config, ip));
+    int abertos = 0, ultima = s->porta;
+    while (abertos < SERVIDOR_PORTAS && servidor_abrir(&s_outros[abertos], &config, ip)) {
+        CONFERIR(s_outros[abertos].porta > ultima);
+        ultima = s_outros[abertos++].porta;
+    }
+    CONFERIR(abertos >= 1 && abertos < SERVIDOR_PORTAS && ultima <= 8089 && errno == EADDRINUSE);
+    while (abertos > 0)
+        servidor_fechar(&s_outros[--abertos]);
+    CONFERIR(servidor_passo(s, 0) && !servidor_conectado(s));
+
+    testar_paginas();
+    testar_conexoes();
+    testar_envios();
+    testar_recusas();
+    testar_fila();
+
+    snprintf(apagar, sizeof apagar, "rm -rf '%s'", raiz);
+    CONFERIR(system(apagar) == 0);
+}

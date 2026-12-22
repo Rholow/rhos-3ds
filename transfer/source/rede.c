@@ -1,6 +1,6 @@
 #include "rede.h"
 #include "log.h"
-#include "servidor.h"
+#include "pagina.h"
 
 #include <3ds.h>
 #include <errno.h>
@@ -15,6 +15,7 @@
 #define INTERVALO_MS    2000     // entre tentativas e entre conferências do Wi-Fi
 #define ESPERA_MS       100      // o máximo que a thread demora para notar a saída
 #define SAIDA_NS        5000000000ULL
+#define DESTINOS        "sdmc:/3ds/3ds-transfer/destinos.ini"
 
 static LightLock s_trava;
 static RedeSituacao s_situacao;
@@ -22,10 +23,16 @@ static LightEvent s_sair;
 static Thread s_thread;
 static u32 *s_soc_memoria;
 static bool s_ac_aberto;
+static bool s_ndm_aberto;
+static Pagina s_pagina;
+static Destinos s_destinos;
+static Servidor s_servidor; // com os buffers do envio: não cabe na pilha
 
-static void publicar(RedeEstado estado, RedeMotivo motivo, const char *endereco)
+static void publicar(RedeEstado estado, RedeMotivo motivo, const char *endereco, const EnvioSituacao *envio)
 {
     LightLock_Lock(&s_trava);
+    if (envio)
+        s_situacao.envio = *envio;
     s_situacao.estado = estado;
     s_situacao.motivo = motivo;
     strlcpy(s_situacao.endereco, endereco, sizeof s_situacao.endereco);
@@ -46,7 +53,7 @@ static void sem_rede(RedeMotivo motivo, const char *texto, long codigo)
     // Uma linha por mudança, e não uma a cada tentativa.
     if (s_situacao.estado != REDE_SEM_REDE || s_situacao.motivo != motivo)
         log_escrever("Sem rede: %s (%08lX)", texto, codigo);
-    publicar(REDE_SEM_REDE, motivo, "");
+    publicar(REDE_SEM_REDE, motivo, "", NULL);
 }
 
 static bool wifi_ligado(void)
@@ -56,19 +63,62 @@ static bool wifi_ligado(void)
     return !s_ac_aberto || (R_SUCCEEDED(ACU_GetWifiStatus(&ponto)) && ponto != 0);
 }
 
+static uint64_t relogio_ms(void)
+{
+    return osGetTime();
+}
+
+static void registrar(const char *linha)
+{
+    log_escrever("%s", linha);
+}
+
+// Impede que StreetPass, SpotPass e outros serviços do sistema usem o Wi-Fi no meio de um envio.
+// Se o sistema não deixar, o app funciona do mesmo jeito.
+static void reservar_wifi(void)
+{
+    if (!s_ndm_aberto)
+        return;
+    Result rc = NDMU_EnterExclusiveState(NDM_EXCLUSIVE_STATE_INFRASTRUCTURE);
+    if (R_SUCCEEDED(rc))
+        rc = NDMU_LockState();
+    if (R_FAILED(rc))
+        log_escrever("O Wi-Fi não ficou só para o app (%08lX)", rc);
+}
+
+static void liberar_wifi(void)
+{
+    if (!s_ndm_aberto)
+        return;
+    NDMU_UnlockState();
+    NDMU_LeaveExclusiveState();
+}
+
+static RedeEstado estado_atual(const EnvioSituacao *envio)
+{
+    switch (envio->fase) {
+    case ENVIO_RECEBENDO: return REDE_RECEBENDO;
+    case ENVIO_CONCLUIDO: return REDE_CONCLUIDO;
+    case ENVIO_FALHOU:    return REDE_ENVIO_FALHOU;
+    case ENVIO_NENHUM:    break;
+    }
+    return servidor_conectado(&s_servidor) ? REDE_CONECTADO : REDE_AGUARDANDO;
+}
+
 // Atende até a rede cair ou o app sair.
-static void atender(Servidor *servidor, u32 ip, const char *endereco)
+static void atender(u32 ip, const char *endereco)
 {
     u64 conferir_ms = osGetTime() + INTERVALO_MS;
     while (!LightEvent_TryWait(&s_sair)) {
-        u64 agora = osGetTime();
-        if (!servidor_passo(servidor, agora, ESPERA_MS)) {
+        if (!servidor_passo(&s_servidor, ESPERA_MS)) {
             sem_rede(REDE_FALHOU, "o servidor parou", errno);
             return;
         }
-        publicar(servidor_conectado(servidor, agora) ? REDE_CONECTADO : REDE_AGUARDANDO,
-                 REDE_PROCURANDO, endereco);
+        EnvioSituacao envio;
+        servidor_envio(&s_servidor, &envio);
+        publicar(estado_atual(&envio), REDE_PROCURANDO, endereco, &envio);
 
+        u64 agora = osGetTime();
         if (agora >= conferir_ms) {
             if (!wifi_ligado() || (u32)gethostid() != ip) {
                 sem_rede(REDE_WIFI_DESLIGADO, "o Wi-Fi caiu ou mudou de IP", 0);
@@ -93,35 +143,63 @@ static void tentar(void)
         return;
     }
 
+    const ServidorConfig config = {
+        .pagina = s_pagina.texto,
+        .pagina_tamanho = s_pagina.tamanho,
+        .destinos = &s_destinos,
+        .raiz = "sdmc:/",
+        .relogio_ms = relogio_ms,
+        .registrar = registrar,
+    };
     u32 ip = (u32)gethostid();
-    Servidor servidor;
     if (!endereco_ip_valido(ip)) {
         sem_rede(REDE_WIFI_DESLIGADO, "sem IP", ip);
-    } else if (!servidor_abrir(&servidor, ip)) {
+    } else if (!servidor_abrir(&s_servidor, &config, ip)) {
         if (errno == EADDRINUSE)
             sem_rede(REDE_PORTAS_OCUPADAS, "portas 8080 a 8089 ocupadas", errno);
         else
             sem_rede(REDE_FALHOU, "nenhuma porta abriu", errno);
     } else {
+        reservar_wifi();
         char endereco[ENDERECO_TAMANHO];
-        endereco_montar(endereco, sizeof endereco, ip, servidor.porta);
+        endereco_montar(endereco, sizeof endereco, ip, s_servidor.porta);
         log_escrever("Servidor em %s%s", endereco,
-                     servidor.porta == SERVIDOR_PORTA ? "" : " (as portas anteriores não abriram)");
-        atender(&servidor, ip, endereco);
-        servidor_fechar(&servidor);
+                     s_servidor.porta == SERVIDOR_PORTA ? "" : " (as portas anteriores não abriram)");
+        atender(ip, endereco);
+        servidor_fechar(&s_servidor);
+        liberar_wifi();
     }
     socExit();
+}
+
+static void ler_destinos(void)
+{
+    switch (destinos_carregar(&s_destinos, DESTINOS)) {
+    case DESTINOS_LIDOS:   log_escrever("destinos.ini: %d destinos", s_destinos.total); break;
+    case DESTINOS_CRIADOS: log_escrever("destinos.ini criado com os padrões"); break;
+    case DESTINOS_PADRAO:  log_escrever("destinos.ini ilegível ou vazio: valem os padrões"); break;
+    }
+    if (s_destinos.recusados > 0)
+        log_escrever("destinos.ini: %d sem pasta válida, com nome repetido ou além do limite", s_destinos.recusados);
 }
 
 static void thread_rede(void *arg)
 {
     (void)arg;
+    // A libctru monta os caminhos de arquivo num espaço único para o app inteiro:
+    // com o app aberto, só esta thread mexe no microSD.
+    ler_destinos();
+    pagina_carregar(&s_pagina);
     s_ac_aberto = R_SUCCEEDED(acInit());
+    s_ndm_aberto = R_SUCCEEDED(ndmuInit());
     do
         tentar();
     while (LightEvent_WaitTimeout(&s_sair, INTERVALO_MS * 1000000LL));
+    if (s_ndm_aberto)
+        ndmuExit();
     if (s_ac_aberto)
         acExit();
+    pagina_liberar(&s_pagina);
 }
 
 void rede_iniciar(bool novo_3ds)

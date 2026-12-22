@@ -2,12 +2,15 @@
 #include <stdbool.h>
 
 #include "endereco.h"
+#include "servidor.h"
 
 typedef enum {
     REDE_SEM_REDE,
     REDE_AGUARDANDO,
     REDE_CONECTADO,
-    REDE_RECEBENDO, // usado quando o envio de arquivos existir
+    REDE_RECEBENDO,
+    REDE_CONCLUIDO,    // por alguns segundos depois do último arquivo
+    REDE_ENVIO_FALHOU, // idem
 } RedeEstado;
 
 // Por que está em REDE_SEM_REDE.
@@ -22,6 +25,7 @@ typedef struct {
     RedeEstado estado;
     RedeMotivo motivo;
     char endereco[ENDERECO_TAMANHO]; // vazio em REDE_SEM_REDE
+    EnvioSituacao envio;
 } RedeSituacao;
 
 // Cria a thread de rede. Ela procura o Wi-Fi, abre o servidor e tenta de novo

@@ -1,0 +1,38 @@
+POST /enviar?pasta=sdmc%3A%2Fminha%20pasta%2F&tamanho=44&faltam=0&id=a3 HTTP/1.1
+Host: 127.0.0.1:8099
+Connection: keep-alive
+Content-Length: 553
+sec-ch-ua-platform: "Linux"
+User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.112 Safari/537.36
+sec-ch-ua: "HeadlessChrome";v="159", "Not/A)Brand";v="8", "Chromium";v="159"
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundarydu4gH8Hgx8vs7Rlp
+sec-ch-ua-mobile: ?0
+Accept: */*
+Origin: http://127.0.0.1:8099
+Sec-Fetch-Site: same-origin
+Sec-Fetch-Mode: cors
+Sec-Fetch-Dest: empty
+Referer: http://127.0.0.1:8099/
+Accept-Encoding: gzip, deflate, br, zstd
+
+------WebKitFormBoundarydu4gH8Hgx8vs7Rlp
+Content-Disposition: form-data; name="arquivo"; filename="um.txt"
+Content-Type: application/octet-stream
+
+primeiro
+
+------WebKitFormBoundarydu4gH8Hgx8vs7Rlp
+Content-Disposition: form-data; name="arquivo"; filename="dois.bin"
+Content-Type: application/octet-stream
+
+
+--
+------WebKitFormBoundary
+
+
+------WebKitFormBoundarydu4gH8Hgx8vs7Rlp
+Content-Disposition: form-data; name="arquivo"; filename="vazio.sav"
+Content-Type: application/octet-stream
+
+
+------WebKitFormBoundarydu4gH8Hgx8vs7Rlp--

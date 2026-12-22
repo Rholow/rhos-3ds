@@ -64,3 +64,20 @@
 ### Teste do QR Code
 - **O resultado esperado veio de outra biblioteca** (python-qrcode), com dois endereços, comparado módulo a módulo no CI.
 - **O desenho da tela foi conferido na sessão**, fora do CI: o código de `source/tela.c`, com um citro2d de mentira, gerou imagens, e o leitor ZXing leu o endereço certo em três casos.
+
+## T3: servidor, página de envio e progresso
+
+### Servidor HTTP
+- **Tudo na thread de rede, sem travar em ninguém.** O servidor pergunta quais conexões têm novidade e atende uma de cada vez.
+- **Um envio por vez; os outros esperam na fila, por ordem de chegada**, até 4. O quinto recebe "tente de novo". O corpo de quem espera fica no navegador e não ocupa memória do 3DS.
+- **A página e as consultas curtas são atendidas mesmo durante um envio.** Assim um segundo celular abre a página e vê que o 3DS está ocupado.
+- **8 conexões ao mesmo tempo** (eram 4): 1 enviando, 4 na fila e 3 para a página.
+- **Os parâmetros vão no endereço** (`/enviar?destino=...&tamanho=...&faltam=...&id=...`), e o corpo leva só o arquivo. Dá para recusar um envio antes de receber qualquer pedaço dele.
+- **Um pedido novo por arquivo, sem reaproveitar a conexão.** Custa milésimos de segundo por arquivo e deixa o servidor bem mais simples.
+- **Só a página do próprio app pode enviar** (conferência do `Origin`). Sem isso, qualquer site aberto no mesmo navegador poderia gravar arquivos no console.
+- **Prazos**: 10 segundos para o pedido chegar, 30 segundos sem receber nada do arquivo. Quem está na fila não tem prazo.
+
+### Parser
+- **HTTP e multipart próprios, em `source/core/`**, pequenos e sem biblioteca. O multipart entrega o conteúdo conforme chega e nunca guarda o arquivo.
+- **Pedidos gravados** do Chromium e do curl em `testes/pedidos/`. Cada um é lido em pedaços de todos os tamanhos e cortado em todas as posições. Os pedidos do Safari e do Firefox não foram gravados: não há esses navegadores na sessão.
+- **Conferência extra na sessão**, fora do CI: 4,4 milhões de pedidos estragados de propósito, sem erro de memória e com o mesmo resultado em qualquer tamanho de pedaço.

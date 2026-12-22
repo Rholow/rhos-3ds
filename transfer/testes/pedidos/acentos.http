@@ -1,0 +1,23 @@
+POST /enviar?destino=Jogos+e+apps&tamanho=9&faltam=2&id=a2 HTTP/1.1
+Host: 127.0.0.1:8099
+Connection: keep-alive
+Content-Length: 243
+sec-ch-ua-platform: "Linux"
+User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.112 Safari/537.36
+sec-ch-ua: "HeadlessChrome";v="159", "Not/A)Brand";v="8", "Chromium";v="159"
+Content-Type: multipart/form-data; boundary=----WebKitFormBoundaryooIo7aqi8u4WEYZh
+sec-ch-ua-mobile: ?0
+Accept: */*
+Origin: http://127.0.0.1:8099
+Sec-Fetch-Site: same-origin
+Sec-Fetch-Mode: cors
+Sec-Fetch-Dest: empty
+Referer: http://127.0.0.1:8099/
+Accept-Encoding: gzip, deflate, br, zstd
+
+------WebKitFormBoundaryooIo7aqi8u4WEYZh
+Content-Disposition: form-data; name="arquivo"; filename="Pokémon ação – ポケモン %221%22.cia"
+Content-Type: application/octet-stream
+
+conte�do
+------WebKitFormBoundaryooIo7aqi8u4WEYZh--
