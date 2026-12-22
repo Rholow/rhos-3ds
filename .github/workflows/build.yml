@@ -1,0 +1,124 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão do pacote. Com v e número (ex.: v0.1) publica a release final; vazio gera um pacote de teste."
+        required: false
+        type: string
+        default: ""
+
+# Fila: um build por vez em cada ref, sem cancelar o que está rodando nem os que esperam.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: devkitpro/devkitarm:latest
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Permitir git dentro do container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Definir a versão
+        id: versao
+        env:
+          PEDIDA: ${{ inputs.versao }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then versao="$GITHUB_REF_NAME"
+          elif [ -n "$PEDIDA" ]; then versao="$PEDIDA"
+          else versao="teste-$GITHUB_RUN_NUMBER"
+          fi
+          [[ "$versao" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "::error::versão inválida"; exit 1; }
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+
+      - name: Ver o que falta baixar do devkitPro
+        id: dkp
+        run: echo "chave=$(tools/instalar-pacotes.sh --chave)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache dos pacotes do devkitPro
+        if: steps.dkp.outputs.chave != ''
+        uses: actions/cache@v6
+        with:
+          path: /opt/devkitpro/pacman/var/cache/pacman/pkg
+          key: dkp-${{ steps.dkp.outputs.chave }}
+
+      - name: Instalar bibliotecas e ferramentas
+        run: tools/instalar-pacotes.sh
+
+      - name: Compilar as pastas que têm código
+        run: |
+          . tools/comum.sh
+          for p in "${PASTAS_DE_CODIGO[@]}"; do tools/compilar.sh "$p"; done
+
+      - name: Testar
+        run: tools/testar-ci.sh
+
+      - name: Montar e conferir o pacote
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: pack/montar.sh "$VERSAO"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RH-3DS-${{ steps.versao.outputs.versao }}
+          path: pack/saida/*.zip
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+
+  publicar:
+    needs: compilar
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSAO: ${{ needs.compilar.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: RH-3DS-${{ needs.compilar.outputs.versao }}
+          path: pacote
+
+      - name: Publicar a release
+        run: |
+          tag=rhos3ds-teste
+          if [[ "$VERSAO" =~ ^v[0-9] ]]; then tag="$VERSAO"; fi
+          tools/publicar.sh "$tag" "pacote/RH-3DS-$VERSAO.zip"
+
+      - name: Apagar os artefatos de builds antigas
+        env:
+          REF: ${{ github.ref_name }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("RH-3DS-")) | [.id, .workflow_run.id, .workflow_run.head_branch] | @tsv' |
+          while IFS=$'\t' read -r id run ramo; do
+            if [ "$run" != "$GITHUB_RUN_ID" ] && [ "$ramo" = "$REF" ]; then
+              echo "apagando o artefato $id"
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --silent
+            fi
+          done

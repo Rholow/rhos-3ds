@@ -1,0 +1,3 @@
+# Homebrew de terceiros com formato de jogo ou de firm (ex.: um .nds livre).
+# Vale só para o arquivo exato. Nunca libera .cia, chaves nem BIOS.
+# Formato: <sha256> <caminho no microSD ou no repositório> <motivo e licença>

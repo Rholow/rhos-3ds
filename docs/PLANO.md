@@ -20,13 +20,13 @@ Prompt 0:
 - [x] 1. Estrutura de pastas
 - [x] 2. CLAUDE.md da raiz
 - [x] 3. docs/PLANO.md
-- [ ] 4. tools/compilar.sh e tools/testar-ci.sh
-- [ ] 5. build.yml e pack/montar.sh
-- [ ] 6. .gitignore
+- [x] 4. tools/compilar.sh e tools/testar-ci.sh
+- [x] 5. build.yml e pack/montar.sh
+- [x] 6. .gitignore
 - [ ] 7. docs/teste-final.md
 - [ ] 8. Workflow verde e pré-release rhos3ds-teste
 
-Próximo passo: item 4.
+Próximo passo: item 7.
 
 ## luma/
 

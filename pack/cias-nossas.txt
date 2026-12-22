@@ -1,0 +1,3 @@
+# .cia permitidos no pacote. Qualquer outro derruba o build.
+# Formato: <arquivo.cia> <title ID, 16 dígitos hexadecimais>
+# Exemplo: rh-exemplo.cia 000400000ff3ff00
