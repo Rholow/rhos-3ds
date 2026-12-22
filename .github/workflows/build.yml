@@ -129,3 +129,54 @@ jobs:
       - name: Avisar se o artefato não coube
         if: steps.artefato.outcome == 'failure'
         run: echo "::warning::O artefato não foi guardado (veja o passo anterior). O zip está na release."
+
+  # Emulador avulso, para baixar sem o pacote inteiro. Vem depois do build porque o publicar.sh apaga
+  # todos os arquivos da pré-release, os do emu inclusive. Roda mesmo se outra pasta derrubar o build.
+  emu:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: devkitpro/devkitarm:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Permitir git dentro do container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Semana do cache
+        id: semana
+        run: echo "semana=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache dos pacotes do devkitPro
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            /opt/devkitpro/pacman/var/cache/pacman/pkg
+            /opt/devkitpro/pacman/var/lib/pacman/sync
+          key: dkp-${{ steps.semana.outputs.semana }}-${{ hashFiles('**/pacotes-dkp.txt') }}
+          restore-keys: dkp-
+
+      - name: Instalar bibliotecas e ferramentas
+        env:
+          DKP_CACHE: ${{ steps.cache.outputs.cache-hit }}
+        run: tools/instalar-pacotes.sh emu
+
+      - name: Compilar o .3dsx e o .cia
+        run: tools/compilar.sh emu
+
+      - name: Testar os núcleos sem tela
+        run: emu/testes/rodar.sh
+
+      # Na release final, só o zip.
+      - name: Anexar à pré-release, no lugar dos anteriores
+        if: github.ref == 'refs/heads/main' && !startsWith(inputs.versao, 'v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for f in emu/saida/3ds/*/*.3dsx emu/saida/cias/*.cia; do
+            tools/anexar.sh rhos3ds-teste "$f"
+          done
