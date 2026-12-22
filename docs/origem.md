@@ -9,6 +9,8 @@ Tudo é baixado da release no GitHub ou do repositório oficial, na hora do buil
 | devkitARM, libctru, citro2d, citro3d e ferramentas | a mais nova no build | imagem `devkitpro/devkitarm` e dkp-pacman (https://devkitpro.org) | GPL (compilador), zlib (bibliotecas) |
 | makerom | 0.18.4 | https://github.com/3DSGuy/Project_CTR/releases/tag/makerom-v0.18.4 | MIT |
 | bannertool | 1.2.0 | https://github.com/diasurgical/bannertool/releases/tag/1.2.0 | MIT |
+| firmtool | tag `v1.4`, commit `fdc7085c2394d87ce5dbdfecdf51423e1e7b00a1` | https://github.com/TuxSH/firmtool | BSD-3-Clause |
+| pycryptodome (usado pelo firmtool) | 3.23.0 | https://pypi.org/project/pycryptodome/3.23.0/ (https://github.com/Legrandin/pycryptodome) | BSD-2-Clause e domínio público |
 | GitHub CLI (gh) | 2.108.0 | https://github.com/cli/cli/releases/tag/v2.108.0 | MIT |
 
 libctru, citro2d e citro3d são ligadas nos nossos apps, então entram no pacote dentro deles.

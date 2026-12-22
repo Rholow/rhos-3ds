@@ -37,7 +37,7 @@ Próximo passo: prompt 3ds-luma. Leia antes o docs/build.md.
 Prompt Luma 1 (base):
 - [x] 1. Código-fonte do Luma3DS v13.5
 - [x] 2. luma/CLAUDE.md
-- [ ] 3. Compilar o original e gerar o boot.firm
+- [x] 3. Compilar o original e gerar o boot.firm
 - [ ] 4. boot.firm avulso na pré-release rhos3ds-teste
 - [ ] 5. luma/docs/NOTAS.md
 - [ ] 6. Seção "RH Luma: base" em docs/teste-final.md
