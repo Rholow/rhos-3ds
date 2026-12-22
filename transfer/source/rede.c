@@ -88,7 +88,7 @@ static void tentar(void)
     }
 
     Result rc = socInit(s_soc_memoria, SOC_TAMANHO);
-    if (R_FAILED(rc)) {
+    if (rc != 0) {
         sem_rede(REDE_FALHOU, "socInit falhou", rc);
         return;
     }
