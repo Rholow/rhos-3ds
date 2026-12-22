@@ -1,8 +1,16 @@
 // Testes do source/core/, com gcc comum.
+#include "endereco.h"
 #include "linha_log.h"
+#include "servidor.h"
 
+#include <arpa/inet.h>
+#include <errno.h>
+#include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 static int falhas;
 
@@ -44,8 +52,123 @@ static void testar_linha_log(void)
     }
 }
 
+static void testar_endereco(void)
+{
+    static const char *validos[] = {"192.168.0.10", "10.0.0.2", "172.16.5.4", "169.253.1.1"};
+    static const char *invalidos[] = {"0.0.0.0", "255.255.255.255", "127.0.0.1", "169.254.3.4"};
+    for (int i = 0; i < 4; i++) {
+        CONFERIR(endereco_ip_valido(inet_addr(validos[i])));
+        CONFERIR(!endereco_ip_valido(inet_addr(invalidos[i])));
+    }
+
+    char s[ENDERECO_TAMANHO];
+    CONFERIR(endereco_montar(s, sizeof s, inet_addr("192.168.0.10"), 8080));
+    CONFERIR(strcmp(s, "http://192.168.0.10:8080") == 0);
+    CONFERIR(endereco_montar(s, sizeof s, inet_addr("255.255.255.255"), 65535));
+    CONFERIR(strcmp(s, "http://255.255.255.255:65535") == 0);
+    CONFERIR(!endereco_montar(s, 24, inet_addr("192.168.0.10"), 8080));
+}
+
+#define LOCAL "127.8.0.1" // só desta máquina e longe do 127.0.0.1, que outros usam
+
+static int conectar(int porta)
+{
+    struct sockaddr_in d = {.sin_family = AF_INET, .sin_port = htons(porta),
+                            .sin_addr.s_addr = inet_addr(LOCAL)};
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    CONFERIR(connect(fd, (struct sockaddr *)&d, sizeof d) == 0);
+    return fd;
+}
+
+// Verdadeiro se o servidor fechou a conexão.
+static bool fechada(int fd)
+{
+    char c;
+    return recv(fd, &c, 1, MSG_DONTWAIT) == 0;
+}
+
+static void testar_servidor(void)
+{
+    uint32_t ip = inet_addr(LOCAL);
+    Servidor s[SERVIDOR_PORTAS], extra;
+
+    // Cada servidor aberto ocupa uma porta e o seguinte passa para a próxima.
+    // Algum outro programa da máquina de teste pode já ter uma delas: pular também é o certo.
+    int abertos = 0, ultima = SERVIDOR_PORTA - 1;
+    while (abertos < SERVIDOR_PORTAS && servidor_abrir(&s[abertos], ip)) {
+        CONFERIR(s[abertos].porta > ultima);
+        ultima = s[abertos++].porta;
+    }
+    CONFERIR(abertos >= 2 && ultima <= 8089);
+    CONFERIR(!servidor_abrir(&extra, ip) && errno == EADDRINUSE);
+    for (int i = 1; i < abertos; i++)
+        servidor_fechar(&s[i]);
+
+    Servidor *a = &s[0];
+    uint64_t t = 1000;
+    CONFERIR(servidor_passo(a, t, 0));
+    CONFERIR(!servidor_conectado(a, t));
+
+    // Uma conexão parada, como as que o celular abre de reserva, não segura as outras.
+    int parada = conectar(a->porta);
+    CONFERIR(servidor_passo(a, t, 1000));
+    int fd = conectar(a->porta);
+    CONFERIR(servidor_passo(a, t, 1000));
+
+    // Pedido em dois pedaços, cortado no meio do fim do cabeçalho.
+    CONFERIR(send(fd, "GET / HTTP/1.1\r\nHost: x\r\n\r", 26, 0) == 26);
+    CONFERIR(servidor_passo(a, t, 1000));
+    char r[2048];
+    CONFERIR(recv(fd, r, sizeof r, MSG_DONTWAIT) < 0);
+    CONFERIR(send(fd, "\n", 1, 0) == 1);
+    CONFERIR(servidor_passo(a, t, 1000));
+    size_t n = 0;
+    ssize_t k;
+    while ((k = recv(fd, r + n, sizeof r - 1 - n, 0)) > 0)
+        n += k;
+    r[n] = '\0';
+    CONFERIR(k == 0);
+    CONFERIR(strncmp(r, "HTTP/1.1 200 OK\r\n", 17) == 0);
+    CONFERIR(strstr(r, "\r\n\r\n<!DOCTYPE html>") && strstr(r, "</html>"));
+    CONFERIR(servidor_conectado(a, t));
+    close(fd);
+    CONFERIR(servidor_passo(a, t, 1000));
+
+    // A conexão parada cai no prazo, e a tela volta a "Aguardando".
+    CONFERIR(servidor_passo(a, t + 9999, 0));
+    CONFERIR(!fechada(parada));
+    CONFERIR(servidor_passo(a, t + 10000, 0));
+    CONFERIR(fechada(parada));
+    close(parada);
+    CONFERIR(servidor_passo(a, t + 10001, 0));
+    CONFERIR(servidor_conectado(a, t + 10001));
+    CONFERIR(!servidor_conectado(a, t + 15000));
+
+    // Com todas as vagas ocupadas, quem sobra espera e entra quando uma vaga abre.
+    int cheios[SERVIDOR_CLIENTES + 1];
+    for (int i = 0; i <= SERVIDOR_CLIENTES; i++) {
+        cheios[i] = conectar(a->porta);
+        CONFERIR(servidor_passo(a, 20000, i < SERVIDOR_CLIENTES ? 1000 : 0));
+    }
+    int ultimo = cheios[SERVIDOR_CLIENTES];
+    CONFERIR(send(ultimo, "GET / HTTP/1.0\r\n\r\n", 18, 0) == 18);
+    CONFERIR(servidor_passo(a, 20000, 0));
+    CONFERIR(recv(ultimo, r, sizeof r, MSG_DONTWAIT) < 0);
+    close(cheios[0]);
+    for (int i = 0; i < 3; i++)
+        CONFERIR(servidor_passo(a, 20000, 100));
+    CONFERIR(recv(ultimo, r, sizeof r, MSG_DONTWAIT) > 0);
+
+    servidor_fechar(a);
+    for (int i = 1; i <= SERVIDOR_CLIENTES; i++)
+        close(cheios[i]);
+}
+
 int main(void)
 {
+    signal(SIGPIPE, SIG_IGN); // no 3DS não existe
+    testar_endereco();
+    testar_servidor();
     testar_linha_log();
     if (falhas) {
         fprintf(stderr, "%d falha(s)\n", falhas);

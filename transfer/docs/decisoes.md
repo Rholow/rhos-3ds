@@ -20,3 +20,25 @@
 ### Testes
 - **`source/core/` é testado com gcc comum**, com os verificadores de memória e de comportamento indefinido ligados. O parser HTTP entra ali depois.
 - **`transfer/testes/rodar.sh` só chama o `transfer/tools/testar-ci.sh`**, porque o teste do grupo procura esse nome. Por isso o Actions compila o app duas vezes, o que custa poucos segundos.
+
+## T2: rede, QR Code e tela
+
+### Rede
+- **Buffer do soc de 1 MB, alinhado em 0x1000.** É o tamanho usual e cabe na memória do Old 3DS. É reservado uma vez, ao abrir o app.
+- **O Wi-Fi é conferido pelo serviço `ac` antes do `socInit`**, e o IP vem da `gethostid()`. Os IPs 0.0.0.0, 255.255.255.255, 127.x e 169.254.x contam como sem rede.
+- **Cada tentativa abre e fecha tudo** (soc, servidor e conexões). Com a rede no ar, o Wi-Fi e o IP são conferidos a cada 2 segundos. Se um deles mudar, o app fecha tudo e recomeça.
+- **O app não pede a conexão ao sistema**: quem liga e religa o Wi-Fi é o próprio 3DS, com as redes salvas nas configurações.
+- **O log ganha uma linha por mudança**, e não uma a cada tentativa.
+- **O servidor (`source/core/servidor.c`) só usa sockets POSIX**, então roda de verdade no teste do CI. Atende até 4 conexões ao mesmo tempo, sem travar em nenhuma: o celular abre conexões de reserva que ficam paradas.
+- **Página provisória**: para o QR Code abrir alguma coisa, qualquer pedido recebe uma página curta que diz "Conectado ao 3DS". O T3 troca isso pelo servidor de verdade.
+
+### Porta
+- **8080, e depois 8081 a 8089, na ordem.** Qualquer erro ao abrir uma porta passa para a seguinte. A escolhida vai para o log, com aviso quando não for a 8080.
+- **Com as dez ocupadas**, a tela avisa e o app tenta de novo a cada 2 segundos.
+
+### Thread de rede
+- **Prioridade um nível acima da tela.** Ela passa quase todo o tempo esperando a rede. Quando chega algo, passa na frente do desenho, que pode atrasar sem prejuízo.
+- **Pilha de 32 KB.** Os blocos grandes ficam fora da pilha.
+- **Old 3DS: mesmo núcleo da tela (0).** O núcleo do sistema (1) não é usado: exige reservar uma parte dele para o app, e é nele que o sistema cuida do próprio Wi-Fi.
+- **New 3DS: núcleo 2**, que só existe nele e fica livre para o app. Se o sistema não deixar, vale o núcleo 0. O log diz qual ficou.
+- **A saída espera a thread por até 5 segundos.** Ela nota o pedido em até 0,1 segundo.

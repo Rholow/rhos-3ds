@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "log.h"
+#include "rede.h"
 
 #define COLUNAS_CIMA  50
 #define COLUNAS_BAIXO 40
@@ -27,6 +28,8 @@ int main(void)
 
     bool log_ok = log_iniciar(APP_VERSAO, novo ? "New 3DS" : "Old 3DS");
 
+    rede_iniciar(novo);
+
     PrintConsole cima, baixo;
     consoleInit(GFX_TOP, &cima);
     consoleInit(GFX_BOTTOM, &baixo);
@@ -44,11 +47,16 @@ int main(void)
         hidScanInput();
         if (hidKeysDown() & KEY_START)
             break;
+        RedeSituacao rede = rede_situacao();
+        consoleSelect(&cima);
+        printf("\x1b[18;1H\x1b[2K");
+        centralizar(COLUNAS_CIMA, 18, rede.endereco[0] ? rede.endereco : "Ligue o Wi-Fi do 3DS");
         gfxFlushBuffers();
         gfxSwapBuffers();
         gspWaitForVBlank();
     }
 
+    rede_encerrar();
     log_escrever("3ds-transfer fechado");
     gfxExit();
     return 0;

@@ -68,6 +68,17 @@ Prompt T1 (base):
 - [x] 7. Roteiro em transfer/docs/teste-final.md
 - [x] 8. Plano em dia
 
+Prompt T2 (rede, QR Code e tela):
+- [x] 1. Rede, com nova tentativa a cada 2 segundos
+- [x] 2. Porta 8080, ou 8081 a 8089
+- [ ] 3. QR Code
+- [ ] 4. Console sem dormir
+- [ ] 5. Tela de baixo
+- [x] 6. Thread de rede separada
+- [ ] 7. Teste do QR Code no CI
+- [ ] 8. Seção "Rede e QR (T2)" em transfer/docs/teste-final.md
+- [ ] 9. Plano em dia
+
 Onde parou: T1 concluído. O app abre, mostra as duas telas, grava o log e sai com START. Ainda não tem rede, QR Code nem `.cia`. Nada foi testado no console, só compilado.
 
 O `.cia` precisa de title ID, ícone e banner, e do cadastro em pack/cias-nossas.txt. Ver transfer/docs/decisoes.md.
