@@ -1,6 +1,8 @@
 // Testes do source/core/, com gcc comum.
 #include "endereco.h"
 #include "linha_log.h"
+#include "qr.h"
+#include "qr_esperado.h"
 #include "servidor.h"
 
 #include <arpa/inet.h>
@@ -164,10 +166,34 @@ static void testar_servidor(void)
         close(cheios[i]);
 }
 
+static void testar_qr(void)
+{
+    Qr qr;
+    for (size_t i = 0; i < sizeof QR_ESPERADO / sizeof *QR_ESPERADO; i++) {
+        CONFERIR(qr_gerar(&qr, QR_ESPERADO[i].texto));
+        CONFERIR(qr.lado == 25);
+        int diferentes = 0;
+        for (int y = 0; y < 25; y++)
+            for (int x = 0; x < 25; x++)
+                diferentes += qr_escuro(&qr, x, y) != (QR_ESPERADO[i].linhas[y][x] == '#');
+        CONFERIR(diferentes == 0);
+        // Na área de 200 pixels da tela de cima, cada módulo tem 6 pixels.
+        CONFERIR(qr_modulo(&qr, 200) == 6);
+    }
+
+    char longo[100];
+    memset(longo, 'a', sizeof longo - 1);
+    longo[sizeof longo - 1] = '\0';
+    CONFERIR(!qr_gerar(&qr, longo) && qr.lado == 0);
+    longo[78] = '\0';
+    CONFERIR(qr_gerar(&qr, longo));
+}
+
 int main(void)
 {
     signal(SIGPIPE, SIG_IGN); // no 3DS não existe
     testar_endereco();
+    testar_qr();
     testar_servidor();
     testar_linha_log();
     if (falhas) {

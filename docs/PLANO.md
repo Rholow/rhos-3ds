@@ -75,7 +75,7 @@ Prompt T2 (rede, QR Code e tela):
 - [x] 4. Console sem dormir
 - [x] 5. Tela de baixo
 - [x] 6. Thread de rede separada
-- [ ] 7. Teste do QR Code no CI
+- [x] 7. Teste do QR Code no CI
 - [ ] 8. Seção "Rede e QR (T2)" em transfer/docs/teste-final.md
 - [ ] 9. Plano em dia
 
