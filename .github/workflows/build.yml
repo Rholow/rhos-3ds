@@ -104,6 +104,16 @@ jobs:
           if [[ "$VERSAO" =~ ^v[0-9] ]]; then tag="$VERSAO"; fi
           tools/publicar.sh "$tag" "pack/saida/RH-3DS-$VERSAO.zip"
 
+      # O luma/ já foi compilado em "Compilar as pastas que têm código". Na release final, só o zip.
+      - name: "RH Luma: anexar o boot.firm à pré-release"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          if [[ "$VERSAO" =~ ^v[0-9] ]]; then echo "Release final: o boot.firm vai no zip."; exit 0; fi
+          tools/anexar.sh rhos3ds-teste luma/saida/boot.firm
+
       # Cópia extra: a cota de artefatos é da conta toda, e se ela estiver cheia o build não para.
       - name: Guardar o artefato por 3 dias
         id: artefato
