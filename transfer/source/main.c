@@ -2,6 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "log.h"
+
 #define COLUNAS_CIMA  50
 #define COLUNAS_BAIXO 40
 
@@ -23,6 +25,8 @@ int main(void)
     if (novo)
         osSetSpeedupEnable(true);
 
+    bool log_ok = log_iniciar(APP_VERSAO, novo ? "New 3DS" : "Old 3DS");
+
     PrintConsole cima, baixo;
     consoleInit(GFX_TOP, &cima);
     consoleInit(GFX_BOTTOM, &baixo);
@@ -33,6 +37,8 @@ int main(void)
 
     consoleSelect(&baixo);
     centralizar(COLUNAS_BAIXO, 15, "START para sair");
+    if (!log_ok)
+        centralizar(COLUNAS_BAIXO, 28, "Sem acesso ao log no microSD");
 
     while (aptMainLoop()) {
         hidScanInput();
@@ -43,6 +49,7 @@ int main(void)
         gspWaitForVBlank();
     }
 
+    log_escrever("3ds-transfer fechado");
     gfxExit();
     return 0;
 }
