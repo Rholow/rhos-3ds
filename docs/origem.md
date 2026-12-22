@@ -28,7 +28,11 @@ Lista completa em [transfer/docs/origem.md](../transfer/docs/origem.md).
 
 ## emu/
 
-Nada incorporado ainda. Núcleos e ROMs de teste planejados, com commit e licença: [emu/docs/origem.md](../emu/docs/origem.md).
+| Componente | Versão | Origem | Licença |
+|---|---|---|---|
+| FCEUmm (núcleo de NES, submódulo em `emu/nucleos/fceumm`) | commit `fb919fb6fa881aaa6279b765d480220579e5c606` | https://github.com/libretro/libretro-fceumm | GPLv2 |
+
+Lista completa, com os núcleos planejados e as ROMs de teste: [emu/docs/origem.md](../emu/docs/origem.md).
 
 ## scan/
 

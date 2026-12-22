@@ -1,0 +1,4 @@
+[submodule "emu/nucleos/fceumm"]
+	path = emu/nucleos/fceumm
+	url = https://github.com/libretro/libretro-fceumm
+	shallow = true

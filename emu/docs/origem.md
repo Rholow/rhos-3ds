@@ -1,8 +1,19 @@
 # Origem do código de terceiros
 
-**Nada foi incorporado ainda.** Esta é a lista estudada e compilada no Emu 1. O Emu 2 parte destes commits. Como quase nenhum núcleo libretro publica releases, a versão é o commit do ramo principal.
+Como quase nenhum núcleo libretro publica releases, a versão é o commit do ramo principal.
 
-## Núcleos
+## Em uso
+
+| Componente | Origem | Commit | Licença | Onde |
+|---|---|---|---|---|
+| FCEUmm | https://github.com/libretro/libretro-fceumm | fb919fb6fa881aaa6279b765d480220579e5c606 (22/11/2026) | GPLv2 (arquivo `Copying` do núcleo) | submódulo em `emu/nucleos/fceumm` |
+
+O código do núcleo entra sem alteração. O submódulo guarda só o endereço e o commit: o `emu/preparar.sh` baixa os arquivos direto do repositório original.
+
+O `libretro.h` usado pelo app e pelo executor é o que vem dentro do FCEUmm (`src/drivers/libretro/libretro-common/include/libretro.h`), sob licença MIT.
+
+## Núcleos estudados no Emu 1
+Os que ainda não estão em "Em uso" entram nas próximas etapas, a partir destes commits.
 
 | Núcleo | Origem | Versão | Commit (22/12/2026) | Licença |
 |---|---|---|---|---|
