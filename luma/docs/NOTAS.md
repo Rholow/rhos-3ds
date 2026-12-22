@@ -126,7 +126,7 @@ Tudo em `L/patcher.c`, chamado por `loadCode`, em `L/loader.c`. Só vale com `en
 - `code.bin`, `exheader.bin` e `.cxi` são conteúdo da Nintendo: nunca no repositório nem no pacote. O `pack/checar.py` barra.
 
 ## Arquivos que os prompts Luma 2 a 7 vão mexer
-Os textos dos prompts 2 a 7 não estão no repositório. A lista supõe um tema por prompt, na ordem deste arquivo. Se um prompt pedir outra coisa, vale o prompt.
+Os textos dos prompts 2 a 7 não estão no repositório. A lista supõe um tema por prompt, na ordem deste arquivo. Se um prompt pedir outra coisa, vale o prompt. O Luma 2 real foi a identidade (nome, tela Sobre e splash), então a ordem abaixo não é certa.
 
 | Prompt (suposto) | Tema | Arquivos |
 |---|---|---|
