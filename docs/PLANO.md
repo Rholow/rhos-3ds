@@ -23,10 +23,10 @@ Prompt 0:
 - [x] 4. tools/compilar.sh e tools/testar-ci.sh
 - [x] 5. build.yml e pack/montar.sh
 - [x] 6. .gitignore
-- [ ] 7. docs/teste-final.md
+- [x] 7. docs/teste-final.md
 - [ ] 8. Workflow verde e pré-release rhos3ds-teste
 
-Próximo passo: item 7.
+Próximo passo: item 8.
 
 ## luma/
 
