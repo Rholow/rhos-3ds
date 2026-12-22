@@ -229,7 +229,7 @@ static const char *getConsoleModelName(void)
         [CFG_MODEL_N2DSXL] = { "New 2DS XL", true  },
     };
 
-    // MCU firmwares 1.x don't have the model byte: only trust it if it agrees with the kernel
+    // O firmware 1.x do MCU não tem o byte do modelo: só vale se combinar com o que o kernel diz
     u8 model = mcuInfoTable[9];
     if (mcuInfoTableRead && model < sizeof(models) / sizeof(models[0]) && models[model].isN3DS == isN3DS)
         return models[model].name;

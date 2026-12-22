@@ -21,3 +21,4 @@
 - **3 segundos**, a duração original. Muda em `splash_duration_ms`, no `config.ini`.
 - **Quando ela não aparece:** ao reiniciar pelo sistema (só aparece ao ligar) e ao ligar pela memória interna, onde o pacote não grava nada.
 - **Sem a versão na arte**, para o 0.1 continuar num lugar só. A letra é a Inter, de licença livre (OFL), usada só para desenhar.
+- **Só os textos novos estão em português:** o título da configuração, o item e a tela "Sobre" e a splash. Os do Luma3DS continuam em inglês, com o nome trocado onde aparecia, porque o prompt não pede a tradução. Por isso as duas telas misturam os idiomas.
