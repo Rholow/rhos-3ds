@@ -1,0 +1,59 @@
+# Plano do grupo rhos-3ds
+
+Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua pasta. Quem continuar uma sessão que parou no meio começa por este arquivo e pelo `git log`.
+
+## Ordem
+
+| # | Prompt | Pasta | Situação |
+|---|---|---|---|
+| 0 | Prompt 0 base | raiz e pack/ | em andamento |
+| 1 | 3ds-luma | luma/ | a fazer |
+| 2 | 3ds-transfer | transfer/ | a fazer |
+| 3 | 3ds-emu | emu/ | a fazer |
+| 4 | 3ds-scan | scan/ | a fazer |
+| 5 | 3ds-conquistas | conquistas/ | a fazer |
+| 6 | fechamento com a release v0.1 | todas | a fazer |
+
+## Base (raiz, tools/ e .github/)
+
+Prompt 0:
+- [x] 1. Estrutura de pastas
+- [x] 2. CLAUDE.md da raiz
+- [x] 3. docs/PLANO.md
+- [ ] 4. tools/compilar.sh e tools/testar-ci.sh
+- [ ] 5. build.yml e pack/montar.sh
+- [ ] 6. .gitignore
+- [ ] 7. docs/teste-final.md
+- [ ] 8. Workflow verde e pré-release rhos3ds-teste
+
+Próximo passo: item 4.
+
+## luma/
+
+Feito: nada ainda.
+Próximo passo: prompt 3ds-luma.
+
+## transfer/
+
+Feito: nada ainda.
+Próximo passo: prompt 3ds-transfer.
+
+## emu/
+
+Feito: nada ainda.
+Próximo passo: prompt 3ds-emu.
+
+## scan/
+
+Feito: nada ainda.
+Próximo passo: prompt 3ds-scan.
+
+## conquistas/
+
+Feito: nada ainda.
+Próximo passo: prompt 3ds-conquistas.
+
+## pack/
+
+Feito: nada ainda.
+Próximo passo: prompt fechamento.
