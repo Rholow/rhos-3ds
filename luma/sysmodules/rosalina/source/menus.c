@@ -43,24 +43,75 @@
 #include "luma_config.h"
 #include "rh_luma.h"
 
-Menu rosalinaMenu = {
-    "Rosalina menu",
+// Textos em CP850, a página de código da fonte: \xA0 = á, \xA1 = í, \x82 = é, \x87 = ç, \xC6 = ã, \xE4 = õ
+// Onde ficou cada item do menu original: luma/docs/menu-rh.md
+
+// Item das seções que ainda não têm função: A não faz nada
+#define ITEM_EM_BREVE { "Em breve", METHOD, .method = NULL }
+
+static Menu desempenhoMenu = {
+    "Desempenho",
     {
-        { "Take screenshot", METHOD, .method = &RosalinaMenu_TakeScreenshot },
-        { "Screen filters...", MENU, .menu = &screenFiltersMenu },
-        { "Cheats...", METHOD, .method = &RosalinaMenu_Cheats },
+        ITEM_EM_BREVE,
+        {},
+    }
+};
+
+static Menu jogoAtualMenu = {
+    "Jogo atual",
+    {
+        ITEM_EM_BREVE,
+        {},
+    }
+};
+
+static Menu redeMenu = {
+    "Rede",
+    {
+        ITEM_EM_BREVE,
+        {},
+    }
+};
+
+// O texto do item 3 vem de PluginLoader__UpdateMenu, que o acha pela posição
+Menu ferramentasMenu = {
+    "Ferramentas",
+    {
+        { "Capturar a tela", METHOD, .method = &RosalinaMenu_TakeScreenshot },
+        { "Filtros de tela...", MENU, .menu = &screenFiltersMenu },
+        { "Trapa\x87" "as...", METHOD, .method = &RosalinaMenu_Cheats },
         { "", METHOD, .method = PluginLoader__MenuCallback},
-        { "New 3DS menu...", MENU, .menu = &N3DSMenu, .visibility = &menuCheckN3ds },
-        { "Process list", METHOD, .method = &RosalinaMenu_ProcessList },
-        { "Debugger options...", MENU, .menu = &debuggerMenu },
-        { "System configuration...", MENU, .menu = &sysconfigMenu },
-        { "Miscellaneous options...", MENU, .menu = &miscellaneousMenu },
-        { "Save settings", METHOD, .method = &RosalinaMenu_SaveSettings },
-        { "Return To HOME Menu", METHOD, .method = &RosalinaMenu_ReturnToHomeMenu },
-        { "Power off / reboot", METHOD, .method = &RosalinaMenu_PowerOffOrReboot },
-        { "System info", METHOD, .method = &RosalinaMenu_ShowSystemInfo },
+        { "Menu do New 3DS...", MENU, .menu = &N3DSMenu, .visibility = &menuCheckN3ds },
+        { "Lista de processos", METHOD, .method = &RosalinaMenu_ProcessList },
+        { "Depurador...", MENU, .menu = &debuggerMenu },
+        { "Configura\x87\xC6o do sistema...", MENU, .menu = &sysconfigMenu },
+        { "Diversos...", MENU, .menu = &miscellaneousMenu },
+        { "Salvar as configura\x87\xE4" "es", METHOD, .method = &RosalinaMenu_SaveSettings },
+        { "Voltar ao HOME Menu", METHOD, .method = &RosalinaMenu_ReturnToHomeMenu },
+        { "Informa\x87\xE4" "es do sistema", METHOD, .method = &RosalinaMenu_ShowSystemInfo },
+        { "Informa\x87\xE4" "es de depura\x87\xC6o", METHOD, .method = &RosalinaMenu_ShowDebugInfo, .visibility = &rosalinaMenuShouldShowDebugInfo },
+        {},
+    }
+};
+
+static Menu sistemaMenu = {
+    "Sistema",
+    {
+        { "Reiniciar", METHOD, .method = &RosalinaMenu_Reboot },
+        { "Desligar", METHOD, .method = &RosalinaMenu_PowerOff },
         { "Sobre o " RH_LUMA_NOME, METHOD, .method = &RosalinaMenu_ShowAbout },
-        { "Debug info", METHOD, .method = &RosalinaMenu_ShowDebugInfo, .visibility = &rosalinaMenuShouldShowDebugInfo },
+        {},
+    }
+};
+
+Menu rosalinaMenu = {
+    "Menu da Rosalina",
+    {
+        { "Desempenho", MENU, .menu = &desempenhoMenu },
+        { "Jogo atual", MENU, .menu = &jogoAtualMenu },
+        { "Rede", MENU, .menu = &redeMenu },
+        { "Ferramentas", MENU, .menu = &ferramentasMenu },
+        { "Sistema", MENU, .menu = &sistemaMenu },
         {},
     }
 };
@@ -96,7 +147,7 @@ void RosalinaMenu_SaveSettings(void)
     while(!(waitInput() & KEY_B) && !menuShouldExit);
 }
 
-void RosalinaMenu_PowerOffOrReboot(void)
+static bool confirmarNaTela(const char *title)
 {
     Draw_Lock();
     Draw_ClearFramebuffer();
@@ -106,30 +157,40 @@ void RosalinaMenu_PowerOffOrReboot(void)
     do
     {
         Draw_Lock();
-        Draw_DrawString(10, 10, COLOR_TITLE, "Power Off / Reboot");
-        Draw_DrawString(10, 30, COLOR_WHITE, "Press A to power off.\nPress Y to reboot.\nPress B to go back.");
+        Draw_DrawString(10, 10, COLOR_TITLE, title);
+        Draw_DrawString(10, 30, COLOR_WHITE, "Aperte A para confirmar.\nAperte B para voltar.");
         Draw_FlushFramebuffer();
         Draw_Unlock();
 
         u32 pressed = waitInputWithTimeout(1000);
 
-        if(pressed & KEY_Y)
-        {
-            menuLeave();
-            APT_HardwareResetAsync();
-            return;
-        }
-        else if(pressed & KEY_A)
-        {
-            // Soft shutdown
-            menuLeave();
-            srvPublishToSubscriber(0x203, 0);
-            return;
-        }
+        if(pressed & KEY_A)
+            return true;
         else if(pressed & KEY_B)
-            return;
+            return false;
     }
     while(!menuShouldExit);
+
+    return false;
+}
+
+void RosalinaMenu_Reboot(void)
+{
+    if (!confirmarNaTela("Reiniciar"))
+        return;
+
+    menuLeave();
+    APT_HardwareResetAsync();
+}
+
+void RosalinaMenu_PowerOff(void)
+{
+    if (!confirmarNaTela("Desligar"))
+        return;
+
+    // Soft shutdown
+    menuLeave();
+    srvPublishToSubscriber(0x203, 0);
 }
 
 void RosalinaMenu_ShowSystemInfo(void)
@@ -217,7 +278,6 @@ void RosalinaMenu_ShowDebugInfo(void)
     while(!(waitInput() & KEY_B) && !menuShouldExit);
 }
 
-// Textos em CP850: \x82 = é, \xA1 = í, \xC6 = ã
 static const char *getConsoleModelName(void)
 {
     static const struct { const char *name; bool isN3DS; } models[] = {

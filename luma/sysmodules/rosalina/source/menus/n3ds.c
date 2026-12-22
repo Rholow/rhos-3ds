@@ -39,13 +39,13 @@ static QtmCalibrationData lastQtmCal = {0};
 static bool qtmCalRead = false;
 
 Menu N3DSMenu = {
-    "New 3DS menu",
+    "Menu do New 3DS",
     {
-        { "Enable L2 cache", METHOD, .method = &N3DSMenu_EnableDisableL2Cache },
+        { "Ligar o cache L2", METHOD, .method = &N3DSMenu_EnableDisableL2Cache },
         { clkRateBuf, METHOD, .method = &N3DSMenu_ChangeClockRate },
-        { "Temporarily disable Super-Stable 3D", METHOD, .method = &N3DSMenu_ToggleSs3d, .visibility = &N3DSMenu_CheckNotN2dsXl },
-        { "Test parallax barrier positions", METHOD, .method = &N3DSMenu_TestBarrierPositions, .visibility = &N3DSMenu_CheckNotN2dsXl },
-        { "Super-Stable 3D calibration", METHOD, .method = &N3DSMenu_Ss3dCalibration, .visibility = &N3DSMenu_CheckNotN2dsXl },
+        { "Desligar o 3D superest\xA0vel por enquanto", METHOD, .method = &N3DSMenu_ToggleSs3d, .visibility = &N3DSMenu_CheckNotN2dsXl },
+        { "Testar as posi\x87\xE4" "es da barreira de paralaxe", METHOD, .method = &N3DSMenu_TestBarrierPositions, .visibility = &N3DSMenu_CheckNotN2dsXl },
+        { "Calibrar o 3D superest\xA0vel", METHOD, .method = &N3DSMenu_Ss3dCalibration, .visibility = &N3DSMenu_CheckNotN2dsXl },
         {},
     }
 };
@@ -66,8 +66,8 @@ void N3DSMenu_UpdateStatus(void)
     svcGetSystemInfo(&higherClkRate, 0x10001, 1);
     svcGetSystemInfo(&L2CacheEnabled, 0x10001, 2);
 
-    N3DSMenu.items[0].title = L2CacheEnabled ? "Disable L2 cache" : "Enable L2 cache";
-    sprintf(clkRateBuf, "Set clock rate to %luMHz", clkRate != 268 ? 268 : (u32)higherClkRate);
+    N3DSMenu.items[0].title = L2CacheEnabled ? "Desligar o cache L2" : "Ligar o cache L2";
+    sprintf(clkRateBuf, "Mudar o clock para %lu MHz", clkRate != 268 ? 268 : (u32)higherClkRate);
 
     if (N3DSMenu_CheckNotN2dsXl())
     {
@@ -84,9 +84,9 @@ void N3DSMenu_UpdateStatus(void)
         MenuItem *item = &N3DSMenu.items[2];
 
         if (lastUpdatedQtmStatus == QTM_STATUS_ENABLED)
-            item->title = "Temporarily disable Super-Stable 3D";
+            item->title = "Desligar o 3D superest\xA0vel por enquanto";
         else
-            item->title = "Temporarily enable Super-Stable 3D";
+            item->title = "Ligar o 3D superest\xA0vel por enquanto";
     }
 }
 

@@ -83,11 +83,11 @@ void        PluginLoader__UpdateMenu(void)
 {
     static const char *status[2] =
     {
-        "Plugin Loader: [Disabled]",
-        "Plugin Loader: [Enabled]"
+        "Carregador de plugins: [Desligado]",
+        "Carregador de plugins: [Ligado]"
     };
 
-    rosalinaMenu.items[3].title = status[PluginLoaderCtx.isEnabled];
+    ferramentasMenu.items[3].title = status[PluginLoaderCtx.isEnabled];
 }
 
 static ControlApplicationMemoryModeOverrideConfig g_memorymodeoverridebackup = { 0 };

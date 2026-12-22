@@ -65,15 +65,15 @@ typedef struct DspFirm {
 } DspFirm;
 
 Menu miscellaneousMenu = {
-    "Miscellaneous options menu",
+    "Diversos",
     {
-        { "Switch the hb. title to the current app.", METHOD, .method = &MiscellaneousMenu_SwitchBoot3dsxTargetTitle },
-        { "Change the menu combo", METHOD, .method = &MiscellaneousMenu_ChangeMenuCombo },
-        { "Start InputRedirection", METHOD, .method = &MiscellaneousMenu_InputRedirection },
-        { "Update time and date via NTP", METHOD, .method = &MiscellaneousMenu_UpdateTimeDateNtp },
-        { "Nullify user time offset", METHOD, .method = &MiscellaneousMenu_NullifyUserTimeOffset },
-        { "Dump DSP firmware", METHOD, .method = &MiscellaneousMenu_DumpDspFirm },
-        { "Show temperature in Fahrenheit", METHOD, .method = &MiscellaneousMenu_ToggleTemperatureUnit },
+        { "Homebrews: abrir no lugar do app atual", METHOD, .method = &MiscellaneousMenu_SwitchBoot3dsxTargetTitle },
+        { "Mudar o atalho do menu", METHOD, .method = &MiscellaneousMenu_ChangeMenuCombo },
+        { "Ligar o InputRedirection", METHOD, .method = &MiscellaneousMenu_InputRedirection },
+        { "Acertar data e hora pela internet (NTP)", METHOD, .method = &MiscellaneousMenu_UpdateTimeDateNtp },
+        { "Zerar o ajuste de hora do usu\xA0rio", METHOD, .method = &MiscellaneousMenu_NullifyUserTimeOffset },
+        { "Salvar o firmware do DSP no microSD", METHOD, .method = &MiscellaneousMenu_DumpDspFirm },
+        { "Mostrar a temperatura em Fahrenheit", METHOD, .method = &MiscellaneousMenu_ToggleTemperatureUnit },
         {},
     }
 };
@@ -83,9 +83,9 @@ int lastNtpTzOffset = 0;
 void MiscellaneousMenu_UpdateTemperatureUnitEntry(void)
 {
     if (lumaMcuConfig.flags & MCUCFG_FLAG_TEMPERATURE_IN_FAHRENHEIT)
-        miscellaneousMenu.items[6].title = "Show temperature in Celsius   ";
+        miscellaneousMenu.items[6].title = "Mostrar a temperatura em Celsius   ";
     else
-        miscellaneousMenu.items[6].title = "Show temperature in Fahrenheit";
+        miscellaneousMenu.items[6].title = "Mostrar a temperatura em Fahrenheit";
 }
 
 void MiscellaneousMenu_ToggleTemperatureUnit(void)
@@ -143,9 +143,9 @@ void MiscellaneousMenu_SwitchBoot3dsxTargetTitle(void)
         Luma_SharedConfig->hbldr_3dsx_tid = newTid;
 
     if (compareTids(newTid, HBLDR_DEFAULT_3DSX_TID))
-        miscellaneousMenu.items[0].title = "Switch the hb. title to the current app.";
+        miscellaneousMenu.items[0].title = "Homebrews: abrir no lugar do app atual";
     else
-        miscellaneousMenu.items[0].title = "Switch the hb. title to " HBLDR_DEFAULT_3DSX_TITLE_NAME;
+        miscellaneousMenu.items[0].title = "Homebrews: voltar ao " HBLDR_DEFAULT_3DSX_TITLE_NAME;
 
     Draw_Lock();
     Draw_ClearFramebuffer();
@@ -219,7 +219,7 @@ void MiscellaneousMenu_InputRedirection(void)
         if(res != 0)
             sprintf(buf, "Failed to stop InputRedirection (0x%08lx).", (u32)res);
         else
-            miscellaneousMenu.items[2].title = "Start InputRedirection";
+            miscellaneousMenu.items[2].title = "Ligar o InputRedirection";
     }
     else
     {
@@ -280,7 +280,7 @@ void MiscellaneousMenu_InputRedirection(void)
                 if(res != 0)
                     sprintf(buf, "Starting InputRedirection... failed (0x%08lx).", (u32)res);
                 else
-                    miscellaneousMenu.items[2].title = "Stop InputRedirection";
+                    miscellaneousMenu.items[2].title = "Desligar o InputRedirection";
 
                 done = true;
             }

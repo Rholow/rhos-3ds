@@ -52,7 +52,7 @@ Prompt Luma 2 (identidade):
 
 Prompt Luma 3 (menu da Rosalina), plano em luma/docs/menu-rh.md:
 - [x] 1. Plano do menu novo
-- [ ] 2. Seções Desempenho, Jogo atual, Rede, Ferramentas e Sistema, em pt-BR
+- [x] 2. Seções Desempenho, Jogo atual, Rede, Ferramentas e Sistema, em pt-BR
 - [ ] 3. Conferência item a item com o menu original
 - [ ] 4. Navegação e última seção lembrada
 - [ ] 5. Memória da Rosalina

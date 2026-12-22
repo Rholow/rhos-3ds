@@ -37,11 +37,11 @@
 #include "pmdbgext.h"
 
 Menu debuggerMenu = {
-    "Debugger options menu",
+    "Depurador",
     {
-        { "Enable debugger",                        METHOD, .method = &DebuggerMenu_EnableDebugger  },
-        { "Disable debugger",                       METHOD, .method = &DebuggerMenu_DisableDebugger },
-        { "Force-debug next application at launch", METHOD, .method = &DebuggerMenu_DebugNextApplicationByForce },
+        { "Ligar o depurador",                      METHOD, .method = &DebuggerMenu_EnableDebugger  },
+        { "Desligar o depurador",                   METHOD, .method = &DebuggerMenu_DisableDebugger },
+        { "Depurar \x85 for\x87" "a o pr\xA2ximo aplicativo aberto", METHOD, .method = &DebuggerMenu_DebugNextApplicationByForce },
         {},
     }
 };

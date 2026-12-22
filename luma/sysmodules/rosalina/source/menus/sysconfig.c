@@ -35,26 +35,26 @@
 #include "luminance.h"
 
 static Menu audioRoutingMenu = {
-    "Audio routing menu",
+    "Sa\xA1" "da de \xA0udio",
     {
-        { "Auto (default)", METHOD, .method = &SysConfigMenu_SetAudioRoutingAuto },
-        { "Force headphones (reapply on HP ins./rem.)", METHOD, .method = &SysConfigMenu_SetAudioRoutingHeadphones },
-        { "Force speakers (reapply on HP ins./rem.)", METHOD, .method = &SysConfigMenu_SetAudioRoutingSpeakers },
+        { "Autom\xA0tica (padr\xC6o)", METHOD, .method = &SysConfigMenu_SetAudioRoutingAuto },
+        { "S\xA2 fones (refazer ao p\x93r ou tirar o fone)", METHOD, .method = &SysConfigMenu_SetAudioRoutingHeadphones },
+        { "S\xA2 alto-falantes (refazer ao p\x93r ou tirar)", METHOD, .method = &SysConfigMenu_SetAudioRoutingSpeakers },
         {},
     }
 };
 
 Menu sysconfigMenu = {
-    "System configuration menu",
+    "Configura\x87\xC6o do sistema",
     {
-        { "Set volume slider override...", METHOD, .method=&SysConfigMenu_AdjustVolume},
-        { "Control Wireless connection", METHOD, .method = &SysConfigMenu_ControlWifi },
-        { "Set LED master brightness override...", METHOD, .method = &SysConfigMenu_SetLedMasterBrightnessOverride },
-        { "Set audio routing...", MENU, .menu = &audioRoutingMenu },
-        { "Toggle Wireless", METHOD, .method = &SysConfigMenu_ToggleWireless },
-        { "Toggle Power Button", METHOD, .method=&SysConfigMenu_TogglePowerButton },
-        { "Toggle power to card slot", METHOD, .method=&SysConfigMenu_ToggleCardIfPower},
-        { "Change screen brightness", METHOD, .method = &SysConfigMenu_ChangeScreenBrightness },
+        { "Fixar o volume (ignora o controle)...", METHOD, .method=&SysConfigMenu_AdjustVolume},
+        { "Controlar a conex\xC6o sem fio", METHOD, .method = &SysConfigMenu_ControlWifi },
+        { "Fixar o brilho dos LEDs...", METHOD, .method = &SysConfigMenu_SetLedMasterBrightnessOverride },
+        { "Sa\xA1" "da de \xA0udio...", MENU, .menu = &audioRoutingMenu },
+        { "Ligar ou desligar a rede sem fio", METHOD, .method = &SysConfigMenu_ToggleWireless },
+        { "Ligar ou desligar o bot\xC6o POWER", METHOD, .method=&SysConfigMenu_TogglePowerButton },
+        { "Ligar ou desligar a energia do cart\xC6o de jogo", METHOD, .method=&SysConfigMenu_ToggleCardIfPower},
+        { "Mudar o brilho da tela", METHOD, .method = &SysConfigMenu_ChangeScreenBrightness },
         {},
     }
 };
@@ -316,12 +316,12 @@ void SysConfigMenu_UpdateStatus(bool control)
 
     if(control)
     {
-        item->title = "Control Wireless connection";
+        item->title = "Controlar a conex\xC6o sem fio";
         item->method = &SysConfigMenu_ControlWifi;
     }
     else
     {
-        item->title = "Disable forced wireless connection";
+        item->title = "Desligar a conex\xC6o sem fio for\x87" "ada";
         item->method = &SysConfigMenu_DisableForcedWifiConnection;
     }
 }

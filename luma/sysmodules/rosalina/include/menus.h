@@ -31,6 +31,7 @@
 #include "menu.h"
 
 extern Menu rosalinaMenu;
+extern Menu ferramentasMenu;
 
 void RosalinaMenu_TakeScreenshot(void);
 void RosalinaMenu_ShowAbout(void);
@@ -39,7 +40,8 @@ void RosalinaMenu_SaveSettings(void);
 void RosalinaMenu_ReturnToHomeMenu(void);
 void RosalinaMenu_Cheats(void);
 
-void RosalinaMenu_PowerOffOrReboot(void);
+void RosalinaMenu_Reboot(void);
+void RosalinaMenu_PowerOff(void);
 
 void RosalinaMenu_ShowSystemInfo();
 

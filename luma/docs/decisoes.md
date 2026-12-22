@@ -22,3 +22,12 @@
 - **Quando ela não aparece:** ao reiniciar pelo sistema (só aparece ao ligar) e ao ligar pela memória interna, onde o pacote não grava nada.
 - **Sem a versão na arte**, para o 0.1 continuar num lugar só. A letra é a Inter, de licença livre (OFL), usada só para desenhar.
 - **Só os textos novos estão em português:** o título da configuração, o item e a tela "Sobre" e a splash. Os do Luma3DS continuam em inglês, com o nome trocado onde aparecia, porque o prompt não pede a tradução. Por isso as duas telas misturam os idiomas.
+
+## Luma 3: menu da Rosalina
+A árvore nova e o lugar de cada função estão em [menu-rh.md](menu-rh.md).
+- **As listas do menu estão em português; as telas que as funções abrem continuam em inglês.** O prompt pede o menu em pt-BR. Traduzir também as telas mexeria no código de cada função, com risco de quebrar o que funciona, e aumentaria a memória. As de Reiniciar e Desligar são novas e já estão em português.
+- **Submenus no mesmo lugar e na mesma ordem**, dentro de Ferramentas. O código acha vários itens pela posição.
+- **"Power off / reboot" virou dois itens**, cada um com confirmação por A. As chamadas ao sistema são as mesmas.
+- **"Voltar ao HOME Menu" e "Informações do sistema" ficam em Ferramentas.** O prompt põe em Sistema só reiniciar, desligar e Sobre, e manda as opções originais para Ferramentas.
+- **O menu principal se chama "Menu da Rosalina"**: continua com o nome da ferramenta.
+- **õ nas duas fontes**, em 0xE4, no lugar de um Σ que nenhum texto usava.

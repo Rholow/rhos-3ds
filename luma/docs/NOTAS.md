@@ -13,17 +13,17 @@ Guia para os prompts Luma 2 a 7. Os caminhos são a partir de `luma/`. Feito len
 ## 1. Menu da Rosalina
 | O quê | Onde |
 |---|---|
-| Lista do menu principal (`rosalinaMenu`) e telas simples (energia, info, créditos, captura) | `R/menus.c` |
+| Menu principal (`rosalinaMenu`), as seções (`ferramentasMenu` e outras) e telas simples (energia, info, créditos, captura) | `R/menus.c` |
 | Laço que espera o atalho, abre, desenha e navega | `R/menu.c` (`menuThreadMain`, `menuShow`) |
 | Tipos `Menu` e `MenuItem` (até 25 itens, contando o vazio do fim) e atalho padrão L+↓+Select | `sysmodules/rosalina/include/menu.h` |
 | Submenus | `R/menus/`: `n3ds.c`, `sysconfig.c`, `screen_filters.c`, `miscellaneous.c`, `debugger.c`, `cheats.c`, `process_list.c` |
 | Texto, cores e framebuffer | `R/draw.c`, `include/draw.h`, `include/font.h` |
 
 Cuidados:
-- **Itens achados pela posição.** O plugin loader troca o texto de `rosalinaMenu.items[3]` (`R/plugin/plgloader.c`). `n3ds.c`, `screen_filters.c` e `miscellaneous.c` fazem o mesmo nos seus menus. Pôr um item antes desses exige acertar o número.
+- **Itens achados pela posição.** O plugin loader troca o texto de `ferramentasMenu.items[3]` (`R/plugin/plgloader.c`). `n3ds.c`, `screen_filters.c` e `miscellaneous.c` fazem o mesmo nos seus menus. Pôr um item antes desses exige acertar o número.
 - **Item só do New 3DS**: campo `.visibility = &menuCheckN3ds`.
 - **Com o menu aberto, os jogos e a tela ficam parados** (`svcKernelSetState(0x10000, 2 | 1)`). Código lento no menu trava o console aos olhos do usuário.
-- **Texto do menu**: a fonte é própria, de um byte por letra, na página de código CP437. Tem á, à, â, é, ê, í, ó, ô, ú e ç. O ã nós desenhamos em 0xC6, como na CP850. **Falta o õ**: na CP850 ele fica em 0xE4. Escreva os textos com o código da letra, não em UTF-8 (ex.: `"configura\x87\xC6o"`), e feche as aspas antes de uma letra de A a F (`"\xA0" "bc"`). O `arm9/source/font.h` é outra fonte: letra nova entra nas duas.
+- **Texto do menu**: a fonte é própria, de um byte por letra, na página de código CP437. Tem á, à, â, é, ê, í, ó, ô, ú e ç. O ã (0xC6) e o õ (0xE4) nós desenhamos, nas posições da CP850. Escreva os textos com o código da letra, não em UTF-8 (ex.: `"configura\x87\xC6o"`), e feche as aspas antes de uma letra de A a F (`"\xA0" "bc"`). O `arm9/source/font.h` é outra fonte: letra nova entra nas duas.
 - **Defeito do original:** em `R/menus/screen_filters.c:545`, o item "Enhance bottom screen colors" nasce apontando para a função da tela de cima. A função certa entra na linha 507, quando a Rosalina carrega os filtros no início, então o defeito não deve aparecer no uso. Não mexi.
 
 ## 2. Configuração
@@ -126,7 +126,7 @@ Tudo em `L/patcher.c`, chamado por `loadCode`, em `L/loader.c`. Só vale com `en
 - `code.bin`, `exheader.bin` e `.cxi` são conteúdo da Nintendo: nunca no repositório nem no pacote. O `pack/checar.py` barra.
 
 ## Arquivos que os prompts Luma 2 a 7 vão mexer
-Os textos dos prompts 2 a 7 não estão no repositório. A lista supõe um tema por prompt, na ordem deste arquivo. Se um prompt pedir outra coisa, vale o prompt. O Luma 2 real foi a identidade (nome, tela Sobre e splash), então a ordem abaixo não é certa.
+Os textos dos prompts não estão no repositório, e a lista supõe um tema por prompt, na ordem deste arquivo. A ordem real é outra: o Luma 2 foi a identidade, o Luma 3 foi o menu, e o menu tem lugar reservado para o Luma 4 (Desempenho), o Luma 5 (Jogo atual) e o Luma 6 (Rede). Use a coluna do tema.
 
 | Prompt (suposto) | Tema | Arquivos |
 |---|---|---|
