@@ -13,12 +13,12 @@ include $(DEVKITARM)/3ds_rules
 #---------------------------------------------------------------------------------
 # O app
 #---------------------------------------------------------------------------------
-VERSAO		:=	0.1.0
+VERSAO		:=	0.2.0
 TARGET		:=	3ds-transfer
 BUILD		:=	build
 # Os .o ficam todos juntos em build/: não repita nome de arquivo entre as pastas.
-SOURCES		:=	source source/core source/third_party
-INCLUDES	:=	include source/core source/third_party
+SOURCES		:=	source source/core source/third_party/qrcodegen
+INCLUDES	:=	include source/core source/third_party/qrcodegen
 GRAPHICS	:=	gfx
 # A romfs só entra quando tiver algum arquivo (o .gitkeep não conta).
 ROMFS		:=	$(if $(wildcard romfs/*),romfs)
@@ -93,6 +93,9 @@ else
 $(OUTPUT).3dsx	:	$(OUTPUT).elf $(_3DSXDEPS)
 
 $(OFILES_SOURCES) : $(HFILES)
+
+# Código de terceiros, sem alteração: estes avisos do -Wextra são inofensivos.
+qrcodegen.o	:	CFLAGS += -Wno-type-limits
 
 $(OUTPUT).elf	:	$(OFILES)
 

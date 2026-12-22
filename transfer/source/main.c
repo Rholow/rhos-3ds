@@ -1,24 +1,30 @@
 #include <3ds.h>
-#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "log.h"
 #include "rede.h"
+#include "tela.h"
 
-#define COLUNAS_CIMA  50
-#define COLUNAS_BAIXO 40
+#define QUADROS_REDESENHO 30 // meio segundo
 
-// Escreve o texto centralizado na linha pedida da tela atual.
-static void centralizar(int colunas, int linha, const char *texto)
+// Registrada com atexit: roda em qualquer saída do programa, normal ou por erro.
+static void encerrar(void)
 {
-    int coluna = (colunas - (int)strlen(texto)) / 2 + 1;
-    printf("\x1b[%d;%dH%s", linha, coluna < 1 ? 1 : coluna, texto);
+    rede_encerrar();
+    // Se a tampa estiver fechada, o console dorme aqui: por isso a rede fecha antes.
+    aptSetSleepAllowed(true);
+    tela_encerrar();
+    log_escrever("3ds-transfer fechado");
+}
+
+static bool mudou(const RedeSituacao *a, const RedeSituacao *b)
+{
+    return a->estado != b->estado || a->motivo != b->motivo || strcmp(a->endereco, b->endereco) != 0;
 }
 
 int main(void)
 {
-    gfxInitDefault();
-
     // Sem resposta do sistema, trata como Old, que é o piso de desempenho.
     bool novo = false;
     if (R_FAILED(APT_CheckNew3DS(&novo)))
@@ -27,37 +33,31 @@ int main(void)
         osSetSpeedupEnable(true);
 
     bool log_ok = log_iniciar(APP_VERSAO, novo ? "New 3DS" : "Old 3DS");
+    atexit(encerrar);
 
+    if (!tela_iniciar()) {
+        log_escrever("A tela não abriu: falta memória");
+        return 1;
+    }
+    aptSetSleepAllowed(false);
     rede_iniciar(novo);
 
-    PrintConsole cima, baixo;
-    consoleInit(GFX_TOP, &cima);
-    consoleInit(GFX_BOTTOM, &baixo);
-
-    consoleSelect(&cima);
-    centralizar(COLUNAS_CIMA, 14, "3ds-transfer");
-    centralizar(COLUNAS_CIMA, 16, "v" APP_VERSAO);
-
-    consoleSelect(&baixo);
-    centralizar(COLUNAS_BAIXO, 15, "START para sair");
-    if (!log_ok)
-        centralizar(COLUNAS_BAIXO, 28, "Sem acesso ao log no microSD");
-
+    // A tela só é desenhada quando algo muda ou a cada meio segundo:
+    // o processador do Old 3DS fica livre para a rede.
+    RedeSituacao mostrada = {0};
+    int quadros = QUADROS_REDESENHO;
     while (aptMainLoop()) {
         hidScanInput();
         if (hidKeysDown() & KEY_START)
             break;
-        RedeSituacao rede = rede_situacao();
-        consoleSelect(&cima);
-        printf("\x1b[18;1H\x1b[2K");
-        centralizar(COLUNAS_CIMA, 18, rede.endereco[0] ? rede.endereco : "Ligue o Wi-Fi do 3DS");
-        gfxFlushBuffers();
-        gfxSwapBuffers();
+
+        RedeSituacao atual = rede_situacao();
+        if (++quadros >= QUADROS_REDESENHO || mudou(&atual, &mostrada)) {
+            tela_desenhar(&atual, novo, log_ok);
+            mostrada = atual;
+            quadros = 0;
+        }
         gspWaitForVBlank();
     }
-
-    rede_encerrar();
-    log_escrever("3ds-transfer fechado");
-    gfxExit();
     return 0;
 }

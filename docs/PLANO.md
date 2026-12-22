@@ -71,9 +71,9 @@ Prompt T1 (base):
 Prompt T2 (rede, QR Code e tela):
 - [x] 1. Rede, com nova tentativa a cada 2 segundos
 - [x] 2. Porta 8080, ou 8081 a 8089
-- [ ] 3. QR Code
-- [ ] 4. Console sem dormir
-- [ ] 5. Tela de baixo
+- [x] 3. QR Code
+- [x] 4. Console sem dormir
+- [x] 5. Tela de baixo
 - [x] 6. Thread de rede separada
 - [ ] 7. Teste do QR Code no CI
 - [ ] 8. Seção "Rede e QR (T2)" em transfer/docs/teste-final.md

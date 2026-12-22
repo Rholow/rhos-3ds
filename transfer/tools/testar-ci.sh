@@ -9,7 +9,8 @@ tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 echo "== transfer: testes do core com gcc"
 # Aqui não existe o 3ds.h: se o core passar a depender do 3DS, esta compilação falha.
 gcc -std=gnu11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
-  -Isource/core source/core/*.c testes/*.c -o "$tmp/testes"
+  -Isource/core -Isource/third_party/qrcodegen \
+  source/core/*.c source/third_party/qrcodegen/*.c testes/*.c -o "$tmp/testes"
 "$tmp/testes"
 
 echo "== transfer: compilando o app"

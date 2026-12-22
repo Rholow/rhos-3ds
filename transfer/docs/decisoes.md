@@ -11,7 +11,7 @@
 - **`.cia` fica para um prompt seguinte.** O T1 só pede o `.3dsx`. O `.cia` precisa de title ID, ícone e banner, e do cadastro em `pack/cias-nossas.txt`.
 
 ### App
-- **Telas em modo texto (console da libctru)** nesta base. citro2d e citro3d já entram na ligação, prontas para o QR Code.
+- **Telas em modo texto (console da libctru)** nesta base. O T2 trocou pelo citro2d.
 - **Modelo**: o log diz "Old 3DS" ou "New 3DS", pela `APT_CheckNew3DS`. Old 2DS conta como Old, e New 2DS XL como New. Se o sistema não responder, vale Old.
 - **Log acumulado**: cada abertura e cada fechamento acrescentam uma linha. Se o arquivo passar de 64 KB, recomeça do zero na abertura seguinte.
 - **O log é aberto e fechado a cada linha**, para nada se perder se o app travar.
@@ -42,3 +42,25 @@
 - **Old 3DS: mesmo núcleo da tela (0).** O núcleo do sistema (1) não é usado: exige reservar uma parte dele para o app, e é nele que o sistema cuida do próprio Wi-Fi.
 - **New 3DS: núcleo 2**, que só existe nele e fica livre para o app. Se o sistema não deixar, vale o núcleo 0. O log diz qual ficou.
 - **A saída espera a thread por até 5 segundos.** Ela nota o pedido em até 0,1 segundo.
+
+### QR Code
+- **qrcodegen de Nayuki, v1.8.0, em C e sem alteração**, em `source/third_party/qrcodegen/`.
+- **Correção de erro mínima baixa, com reforço automático**: a biblioteca usa a correção mais forte que couber sem aumentar o QR Code. Todo endereço IP:porta dá 25 módulos por lado.
+- **6 pixels por módulo na tela de cima**, com borda branca de 4 módulos, que é o mínimo do padrão. O quadro tem 198 pixels de altura, e o endereço fica embaixo.
+
+### Tela
+- **citro2d nas duas telas, com a fonte do próprio console**, lida na hora. Nenhuma fonte vai no pacote.
+- **O texto diminui sozinho** se não couber na largura.
+- **A tela só é redesenhada quando algo muda ou a cada meio segundo**, para sobrar processador no Old 3DS.
+- **"Recebendo" já tem lugar na tela**, mas nada usa ainda: depende do envio de arquivos.
+- **"Conectado" fica por mais 5 segundos** depois que a última conexão fecha, para dar tempo de ler.
+
+### Console sem dormir
+- **`aptSetSleepAllowed(false)` com o app aberto.** O 3DS não apaga a tela por tempo parado: quem apaga é o modo de espera, então bloquear esse modo basta.
+- **A limpeza fica registrada com `atexit`** e roda em qualquer saída do programa, normal ou por erro: fecha a rede, devolve o modo de espera e fecha a tela. Se o app travar de vez, o sistema encerra o processo e o bloqueio acaba junto com ele.
+- **No HOME Menu, com o app suspenso, fechar a tampa faz o console dormir.** É regra da libctru e do sistema. Ao acordar, o app procura a rede de novo sozinho.
+- **Se a tampa estiver fechada na saída**, o console dorme em seguida.
+
+### Teste do QR Code
+- **O resultado esperado veio de outra biblioteca** (python-qrcode), com dois endereços, comparado módulo a módulo no CI.
+- **O desenho da tela foi conferido na sessão**, fora do CI: o código de `source/tela.c`, com um citro2d de mentira, gerou imagens, e o leitor ZXing leu o endereço certo em três casos.
