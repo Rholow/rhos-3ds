@@ -40,7 +40,13 @@ Prompt Luma 1 (base):
 - [x] 3. Compilar o original e gerar o boot.firm
 - [x] 4. boot.firm avulso na pré-release rhos3ds-teste
 - [x] 5. luma/docs/NOTAS.md
-- [ ] 6. Seção "RH Luma: base" em docs/teste-final.md
+- [x] 6. Seção "RH Luma: base" em docs/teste-final.md
+
+Onde parou: Luma 1 concluído. O código é o Luma3DS v13.5 original, ainda sem nenhuma mudança nossa.
+
+Próximo passo: prompt Luma 2. Leia antes o luma/docs/NOTAS.md. O texto dos prompts 2 a 7 não está no repositório, e a lista de arquivos das notas supõe um tema por prompt.
+
+Para o fechamento: o zip oficial do Luma3DS também traz `boot.3dsx` (Homebrew Launcher) e `config/ssl/cacert.pem`, que o nosso pacote ainda não tem.
 
 ## transfer/
 

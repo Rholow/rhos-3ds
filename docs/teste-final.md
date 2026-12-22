@@ -17,6 +17,20 @@ O teste parte de um console que já liga com boot9strap (custom firmware instala
 
 ### luma/
 
+#### RH Luma: base
+1. Com o console desligado, coloque o microSD no computador e copie o `boot.firm` que está na raiz para uma pasta no computador. É o seu backup.
+2. Copie o `boot.firm` novo para a raiz do microSD, no lugar do antigo. Ele está no zip do pacote.
+3. Coloque o microSD no console e ligue. Se aparecer a tela "Luma3DS v13.5 configuration", aperte START para salvar e continuar. É normal quando o Luma anterior era de outra versão: as opções voltam ao padrão.
+   - [ ] O 3DS inicia e chega ao HOME Menu.
+4. No HOME Menu, aperte **L + ↓ (direcional) + Select** ao mesmo tempo.
+   - [ ] A Rosalina abre na tela de baixo ("Rosalina menu"). B fecha.
+5. Com a Rosalina aberta, veja se o item "New 3DS menu..." aparece.
+   - [ ] No Old 3DS e no 2DS, não aparece. No New 3DS e no New 2DS XL, aparece.
+
+Se o console não ligar: desligue segurando o botão POWER, devolva o `boot.firm` do backup à raiz do microSD e ligue de novo.
+
+Bom saber: ao subir de versão, o Luma3DS também copia o `boot.firm` novo para a memória interna do console, para ligar sem o microSD. Isso é do original. Para não copiar, crie antes do primeiro boot um arquivo vazio chamado `.i_am_fine_with_outdated_luma_on_nand` na pasta `luma` do microSD.
+
 ### transfer/
 Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md).
 
