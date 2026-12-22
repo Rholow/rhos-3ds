@@ -9,8 +9,16 @@ tag="${1:-}"; arquivo="${2:-}"
 nome="$(basename "$arquivo")"
 repo="repos/$GITHUB_REPOSITORY"
 
-# A imagem do devkitPro não traz o gh, e aqui bastam três chamadas da API.
+# A imagem do devkitPro não traz o gh, e aqui bastam poucas chamadas da API.
 chamar() { curl -fsS --max-time 300 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$@"; }
+
+# Build ultrapassado: o publicar.sh não moveu a tag, então o arquivo daqui não é o da release.
+da_tag="$(chamar --retry 4 --retry-all-errors "https://api.github.com/$repo/git/ref/tags/$tag" |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["object"]["sha"])')"
+if [ "$da_tag" != "$GITHUB_SHA" ]; then
+  echo "::warning::A $tag está em outro commit ($da_tag). $nome não foi anexado."
+  exit 0
+fi
 
 ids="$(chamar --retry 4 --retry-all-errors "https://api.github.com/$repo/releases/tags/$tag" | python3 -c '
 import json, sys
