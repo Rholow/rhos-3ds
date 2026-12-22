@@ -7,7 +7,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | # | Prompt | Pasta | Situação |
 |---|---|---|---|
 | 0 | Prompt 0 base | raiz e pack/ | feito |
-| 1 | 3ds-luma | luma/ | a fazer |
+| 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | a fazer |
 | 3 | 3ds-emu | emu/ | a fazer |
 | 4 | 3ds-scan | scan/ | a fazer |
@@ -34,8 +34,13 @@ Próximo passo: prompt 3ds-luma. Leia antes o docs/build.md.
 
 ## luma/
 
-Feito: nada ainda.
-Próximo passo: prompt 3ds-luma.
+Prompt Luma 1 (base):
+- [x] 1. Código-fonte do Luma3DS v13.5
+- [ ] 2. luma/CLAUDE.md
+- [ ] 3. Compilar o original e gerar o boot.firm
+- [ ] 4. boot.firm avulso na pré-release rhos3ds-teste
+- [ ] 5. luma/docs/NOTAS.md
+- [ ] 6. Seção "RH Luma: base" em docs/teste-final.md
 
 ## transfer/
 
