@@ -57,7 +57,7 @@ Prompt Luma 3 (menu da Rosalina), plano em luma/docs/menu-rh.md:
 - [x] 4. Navegação e última seção lembrada
 - [x] 5. Memória da Rosalina
 - [ ] 6. Actions e pré-release
-- [ ] 7. Seção "RH Luma: menu" em docs/teste-final.md
+- [x] 7. Seção "RH Luma: menu" em docs/teste-final.md
 
 Onde parou: Luma 2 concluído. Nada foi testado no console: compilado, conferido no Actions e com as telas desenhadas na sessão a partir do código.
 

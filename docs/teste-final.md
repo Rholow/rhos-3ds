@@ -23,8 +23,8 @@ O teste parte de um console que já liga com boot9strap (custom firmware instala
 3. Coloque o microSD no console e ligue. Se aparecer a tela "RH Luma 0.1: configuração", aperte START para salvar e continuar. É normal quando o Luma anterior era de outra versão: as opções voltam ao padrão.
    - [ ] O 3DS inicia e chega ao HOME Menu.
 4. No HOME Menu, aperte **L + ↓ (direcional) + Select** ao mesmo tempo.
-   - [ ] A Rosalina abre na tela de baixo ("Rosalina menu"). B fecha.
-5. Com a Rosalina aberta, veja se o item "New 3DS menu..." aparece.
+   - [ ] A Rosalina abre na tela de baixo ("Menu da Rosalina"). B fecha.
+5. Com a Rosalina aberta, entre em "Ferramentas" e veja se o item "Menu do New 3DS..." aparece.
    - [ ] No Old 3DS e no 2DS, não aparece. No New 3DS e no New 2DS XL, aparece.
 
 Se o console não ligar: desligue segurando o botão POWER, devolva o `boot.firm` do backup à raiz do microSD e ligue de novo.
@@ -42,10 +42,47 @@ Faça depois do teste "RH Luma: base", com a pasta `luma` do pacote também copi
    - [ ] A splash aparece outra vez. Ao reiniciar pelo sistema ela não aparece, e isso é normal.
 4. No HOME Menu, aperte **L + ↓ (direcional) + Select**.
    - [ ] O canto de baixo, à esquerda, mostra "RH Luma 0.1".
-5. Entre em "Sobre o RH Luma".
+5. Entre em "Sistema" e depois em "Sobre o RH Luma".
    - [ ] Mostra "RH Luma 0.1" e "Versão modificada do Luma3DS v13.5".
    - [ ] "Modelo:" mostra o console certo: Old 3DS, Old 3DS XL, 2DS, New 3DS, New 3DS XL ou New 2DS XL. Se aparecer "família Old 3DS" ou "família New 3DS", o console não informou o modelo exato: anote.
    - [ ] Os créditos do Luma3DS aparecem inteiros. B volta.
+
+#### RH Luma: menu
+As listas do menu estão em português. As telas que cada função abre ainda estão em inglês. Onde o roteiro não disser outra coisa, só abra a tela e volte com B.
+
+Seções:
+1. No HOME Menu, aperte **L + ↓ (direcional) + Select**.
+   - [ ] Aparecem cinco seções: Desempenho, Jogo atual, Rede, Ferramentas e Sistema.
+2. Entre com A em Desempenho, Jogo atual e Rede, uma de cada vez.
+   - [ ] As três mostram "Em breve". A não faz nada e B volta.
+3. Entre em Ferramentas, volte com B, feche o menu com B e abra de novo pelo atalho.
+   - [ ] O cursor já está em Ferramentas.
+4. Entre em Sistema.
+   - [ ] Reiniciar e Desligar pedem confirmação, e B cancela.
+
+Ferramentas, na ordem da lista:
+- [ ] **Capturar a tela:** mostra "Operation succeeded." e cria imagens em `luma/screenshots/` no microSD.
+- [ ] **Filtros de tela:** escolha "[2700K] Incandescente". As cores esquentam. Escolha "[6500K] Temperatura padrão" para voltar. "Configuração avançada..." abre.
+- [ ] **Trapaças:** abre. Sem jogo aberto, mostra "No suitable title found" ou que não há trapaças.
+- [ ] **Carregador de plugins:** A troca entre [Ligado] e [Desligado]. Deixe como estava.
+- [ ] **Menu do New 3DS** (só no New 3DS): A em "Ligar o cache L2" e em "Mudar o clock" troca o texto. Repita para voltar. No calibrador do 3D, não aperte A: ele grava.
+- [ ] **Lista de processos:** mostra os processos.
+- [ ] **Depurador:** "Depurar à força..." abre um aviso de que o depurador está desligado. Depois "Ligar o depurador" e "Desligar o depurador" mostram que deu certo.
+- [ ] **Configuração do sistema:** abra cada item e volte com B, sem apertar A dentro deles. Em "Saída de áudio...", escolha "Automática (padrão)".
+- [ ] **Diversos > Mudar o atalho do menu:** aqui B não cancela. Aperte e solte L + ↓ + Select juntos, para continuar com o mesmo atalho.
+- [ ] **Diversos > Ligar o InputRedirection:** mostra "OK". Abra de novo o item, agora "Desligar o InputRedirection", para desligar.
+- [ ] **Diversos > Acertar data e hora (NTP):** abre a escolha do fuso, e B cancela.
+- [ ] **Diversos > Salvar o firmware do DSP:** cria `3ds/dspfirm.cdc` no microSD. O emulador precisa dele.
+- [ ] **Diversos > Mostrar a temperatura:** o canto de baixo passa a °F. Repita para voltar a °C.
+- [ ] **Diversos > Homebrews: abrir no lugar do app atual**, com um aplicativo aberto: mostra "Operation succeeded.". Repita para voltar ao padrão.
+- [ ] **Diversos > Zerar o ajuste de hora do usuário:** age na hora, sem perguntar, e pode mudar o relógio. Deixe por último e, depois, confira a data e a hora nas Configurações do console.
+- [ ] **Salvar as configurações:** mostra "Operation succeeded.".
+- [ ] **Informações do sistema:** mostra o tipo das telas e a versão do kernel.
+- [ ] **Voltar ao HOME Menu**, com um jogo aberto: A confirma, e o console vai ao HOME Menu.
+
+Por último, em Sistema:
+- [ ] **Reiniciar**, com A: o console reinicia. Ao abrir o menu de novo, o cursor volta para Desempenho.
+- [ ] **Desligar**, com A: o console desliga.
 
 ### transfer/
 Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md).
