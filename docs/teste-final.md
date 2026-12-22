@@ -18,6 +18,7 @@ O teste parte de um console que já liga com boot9strap (custom firmware instala
 ### luma/
 
 ### transfer/
+Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md).
 
 ### emu/
 

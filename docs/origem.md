@@ -24,6 +24,7 @@ libctru, citro2d e citro3d são ligadas nos nossos apps, então entram no pacote
 Os 336 arquivos entraram sem alteração, conferidos um a um pelo hash do git contra a tag. O que é nosso em `luma/`: `CLAUDE.md`, `compilar.sh`, `preparar.sh`, `docs/` e `testes/`.
 
 ## transfer/
+Lista completa em [transfer/docs/origem.md](../transfer/docs/origem.md).
 
 ## emu/
 
