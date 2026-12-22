@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 testes/conferir_firm.py saida/boot.firm
+python3 testes/conferir_menu.py sysmodules/rosalina/rosalina.elf
 
 # Com qualquer outro tamanho, o Luma3DS ignora a splash sem avisar.
 for esperado in "288000 splash.bin" "230400 splashbottom.bin"; do

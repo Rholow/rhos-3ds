@@ -60,3 +60,91 @@ Como fica:
 | `R/menus/n3ds.c`, `screen_filters.c`, `sysconfig.c`, `debugger.c`, `miscellaneous.c`, `R/main.c` | textos das listas em português |
 | `include/font.h`, `arm9/source/font.h` | letra õ, que faltava |
 | `testes/conferir_menu.py`, `testes/rodar.sh` | conferência automática do menu e da memória |
+
+## Onde ficou cada função original
+A comparação foi feita entre o programa original (v13.5) e o novo, os dois compilados, função por função. Nenhuma sumiu. O `testes/conferir_menu.py` repete a conferência a cada build, e o build falha se uma função sair do menu.
+
+Para ver a árvore do programa compilado: `python3 testes/conferir_menu.py sysmodules/rosalina/rosalina.elf --arvore`.
+
+### Menu principal
+| Original | Agora |
+|---|---|
+| Take screenshot | Ferramentas > Capturar a tela |
+| Screen filters... | Ferramentas > Filtros de tela... |
+| Cheats... | Ferramentas > Trapaças... |
+| Plugin Loader: [Enabled/Disabled] | Ferramentas > Carregador de plugins: [Ligado/Desligado] |
+| New 3DS menu... (só no New 3DS) | Ferramentas > Menu do New 3DS... (só no New 3DS) |
+| Process list | Ferramentas > Lista de processos |
+| Debugger options... | Ferramentas > Depurador... |
+| System configuration... | Ferramentas > Configuração do sistema... |
+| Miscellaneous options... | Ferramentas > Diversos... |
+| Save settings | Ferramentas > Salvar as configurações |
+| Return To HOME Menu | Ferramentas > Voltar ao HOME Menu |
+| Power off / reboot | Sistema > Desligar e Sistema > Reiniciar |
+| System info | Ferramentas > Informações do sistema |
+| Credits | Sistema > Sobre o RH Luma, que traz os créditos inteiros |
+| Debug info (escondido na release) | Ferramentas > Informações de depuração (escondido na release) |
+
+### Filtros de tela
+| Original | Agora |
+|---|---|
+| [6500K] Default temperature | [6500K] Temperatura padrão |
+| [10000K] Aquarium | [10000K] Aquário |
+| [7500K] Overcast Sky | [7500K] Céu nublado |
+| [5500K] Daylight | [5500K] Luz do dia |
+| [4200K] Fluorescent | [4200K] Fluorescente |
+| [3400K] Halogen | [3400K] Halógena |
+| [2700K] Incandescent | [2700K] Incandescente |
+| [2300K] Warm Incandescent | [2300K] Incandescente quente |
+| [1900K] Candle | [1900K] Vela |
+| [1200K] Ember | [1200K] Brasa |
+| [IPS recommended] Enhance top screen colors | [Para tela IPS] Realçar cores da tela de cima |
+| [IPS recommended] Enhance bottom screen colors | [Para tela IPS] Realçar cores da tela de baixo |
+| Restore top / bottom screen color curve | Restaurar as cores da tela de cima / de baixo |
+| Advanced configuration... | Configuração avançada... |
+
+### Menu do New 3DS
+| Original | Agora |
+|---|---|
+| Enable / Disable L2 cache | Ligar / Desligar o cache L2 |
+| Set clock rate to ...MHz | Mudar o clock para ... MHz |
+| Temporarily disable / enable Super-Stable 3D | Desligar / Ligar o 3D superestável por enquanto |
+| Test parallax barrier positions | Testar as posições da barreira de paralaxe |
+| Super-Stable 3D calibration | Calibrar o 3D superestável |
+
+Os três do 3D não aparecem no New 2DS XL, como no original.
+
+### Depurador
+| Original | Agora |
+|---|---|
+| Enable debugger | Ligar o depurador |
+| Disable debugger | Desligar o depurador |
+| Force-debug next application at launch | Depurar à força o próximo aplicativo aberto |
+
+### Configuração do sistema
+| Original | Agora |
+|---|---|
+| Set volume slider override... | Fixar o volume (ignora o controle)... |
+| Control Wireless connection | Controlar a conexão sem fio |
+| Disable forced wireless connection | Desligar a conexão sem fio forçada |
+| Set LED master brightness override... | Fixar o brilho dos LEDs... |
+| Set audio routing... | Saída de áudio... |
+| Auto (default) | Saída de áudio... > Automática (padrão) |
+| Force headphones | Saída de áudio... > Só fones |
+| Force speakers | Saída de áudio... > Só alto-falantes |
+| Toggle Wireless | Ligar ou desligar a rede sem fio |
+| Toggle Power Button | Ligar ou desligar o botão POWER |
+| Toggle power to card slot | Ligar ou desligar a energia do cartão de jogo |
+| Change screen brightness | Mudar o brilho da tela |
+
+### Diversos
+| Original | Agora |
+|---|---|
+| Switch the hb. title to the current app. | Homebrews: abrir no lugar do app atual |
+| Switch the hb. title to hblauncher_loader | Homebrews: voltar ao hblauncher_loader |
+| Change the menu combo | Mudar o atalho do menu |
+| Start / Stop InputRedirection | Ligar / Desligar o InputRedirection |
+| Update time and date via NTP | Acertar data e hora pela internet (NTP) |
+| Nullify user time offset | Zerar o ajuste de hora do usuário |
+| Dump DSP firmware | Salvar o firmware do DSP no microSD |
+| Show temperature in Fahrenheit / Celsius | Mostrar a temperatura em Fahrenheit / Celsius |

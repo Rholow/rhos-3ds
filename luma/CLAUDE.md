@@ -28,7 +28,7 @@ O RH Luma é o custom firmware do sistema, feito a partir do Luma3DS v13.5 (GPL-
 | `sysmodules/sm/` | registro dos serviços do sistema |
 | `sysmodules/pxi/` | conversa entre ARM11 e ARM9 |
 | `docs/` | NOTAS.md (guia do código) e decisoes.md |
-| `testes/` | conferência do `boot.firm` e da splash |
+| `testes/` | conferência do `boot.firm`, do menu da Rosalina e da splash |
 
 ## Nossos arquivos
 O resto veio da release. Para ver o que já mudamos no código do Luma3DS, compare com o commit "Luma 1, item 1".
