@@ -50,6 +50,15 @@ Prompt Luma 2 (identidade):
 - [x] 5. Actions verde (build 20). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão, e a splash está no zip
 - [x] 6. Seção "RH Luma: identidade" em docs/teste-final.md
 
+Prompt Luma 3 (menu da Rosalina), plano em luma/docs/menu-rh.md:
+- [x] 1. Plano do menu novo
+- [ ] 2. Seções Desempenho, Jogo atual, Rede, Ferramentas e Sistema, em pt-BR
+- [ ] 3. Conferência item a item com o menu original
+- [ ] 4. Navegação e última seção lembrada
+- [ ] 5. Memória da Rosalina
+- [ ] 6. Actions e pré-release
+- [ ] 7. Seção "RH Luma: menu" em docs/teste-final.md
+
 Onde parou: Luma 2 concluído. Nada foi testado no console: compilado, conferido no Actions e com as telas desenhadas na sessão a partir do código.
 
 Próximo passo: prompt Luma 3. O texto dos prompts 3 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md.
