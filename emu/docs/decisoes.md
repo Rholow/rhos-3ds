@@ -53,3 +53,15 @@ Só o app de menu aparece. Os executáveis dos núcleos saem sem a marca "visibl
 
 ### Licenças e distribuição
 O pacote é gratuito, então os núcleos não comerciais podem ir nele. Como há núcleos GPL e outros que exigem o código das versões modificadas, o pacote leva um arquivo com os textos das licenças, o commit de cada núcleo e os nossos ajustes.
+
+### Clock
+**Escolha:** New 3DS a 804 MHz com cache L2, sempre ligados. Old 3DS a 268 MHz fixo.
+
+- O modelo vem de `APT_CheckNew3DS`, uma vez, na abertura. Se a chamada falhar, vale Old. Old 2DS conta como Old, e New 2DS XL conta como New.
+- No New: `osSetSpeedupEnable(true)` logo depois da detecção. Na libctru 2.7.0 essa chamada liga as duas coisas juntas (`PTMSYSM_ConfigureNew3DSCPU(3)`).
+- No Old: `osSetSpeedupEnable` não é chamada.
+- O `.rsf` de cada `.cia` também pede `CpuSpeed: 804MHz` e `EnableL2Cache: true`. O Old ignora esses campos.
+- O modelo e o modo escolhido vão para o log na abertura.
+- Motivo do clock sempre alto no New: comportamento previsível. O preço é gastar mais bateria em sistemas leves, como o Game Boy. Se incomodar, o ajuste por jogo resolve depois.
+
+O modelo decide também o núcleo padrão, o modo de memória (64 ou 124 MB) e o pulo de quadros padrão: automático no Old e desligado no New.
