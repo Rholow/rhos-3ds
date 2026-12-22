@@ -1,0 +1,20 @@
+# Builds
+build/
+saida/
+__pycache__/
+*.o
+*.elf
+*.map
+*.smdh
+
+# Gerados: só saem no GitHub Actions
+*.3dsx
+*.cia
+*.firm
+
+# Jogos, BIOS e pacotes prontos
+[Rr]oms/
+[Jj]ogos/
+[Gg]ames/
+[Bb]ios/
+RH-3DS-*.zip
