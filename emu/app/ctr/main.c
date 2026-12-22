@@ -236,8 +236,8 @@ static const char *jogar(const Pedido *p)
               av->geometry.base_height, fps, av->timing.sample_rate);
     aviso[0] = '\0';
     if (!audio_ligado())
-        snprintf(aviso, sizeof aviso, "Sem som: falta o arquivo dspfirm.cdc. Gere pelo menu Rosalina "
-                                      "(L + baixo + SELECT), em Miscellaneous options.");
+        snprintf(aviso, sizeof aviso, "Sem som: falta o arquivo dspfirm.cdc. Gere pelo menu Rosalina (L + baixo "
+                                      "+ SELECT): Miscellaneous options, Dump DSP firmware.");
     tela_jogo_mudou();
     audio_jogo((float)av->timing.sample_rate, fps);
 

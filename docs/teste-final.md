@@ -53,7 +53,44 @@ Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md
 ### emu/
 
 #### Emulador
-Por enquanto, só o que será testado. O passo a passo entra a cada etapa. Use jogos seus ou homebrew livre: o pacote não traz nenhum.
+O passo a passo entra a cada etapa: o de NES está pronto, o resto ainda é só a lista do que será testado. Use jogos seus ou homebrew livre: o pacote não traz nenhum.
+
+**NES (Emu 2)**
+
+Preparar, com o microSD no computador:
+1. Copie dois ou três jogos de NES (`.nes`) para `rhos-3ds/roms/nes/` no microSD, criando as pastas que faltarem. Um deles deve ser um jogo que salva sozinho no cartucho, sem senha.
+2. Para o teste por argumento, crie com o Bloco de Notas o arquivo `3ds/teste-nes.xml` no microSD, trocando `Meu Jogo.nes` pelo nome de um dos jogos:
+   ```
+   <shortcut>
+     <executable>/3ds/rh-emu-fceumm/rh-emu-fceumm.3dsx</executable>
+     <name>Teste NES</name>
+     <arg>"sdmc:/rhos-3ds/roms/nes/Meu Jogo.nes"</arg>
+   </shortcut>
+   ```
+3. O som precisa do arquivo `3ds/dspfirm.cdc`. Se ele não existir, gere no console: abra o menu Rosalina (L + ↓ + SELECT), entre em "Miscellaneous options..." e escolha "Dump DSP firmware".
+
+Abrir pela lista:
+1. Instale `cias/rh-emu-fceumm.cia` com o FBI e abra "RH Emu: NES" no HOME Menu.
+   - [ ] A lista mostra os jogos da pasta. Direcional escolhe, A abre.
+   - [ ] O jogo aparece na tela de cima, nítido e sem cortes estranhos.
+   - [ ] **Som:** toca sem estalos por alguns minutos. Se aparecer "Sem som" na tela de baixo, faça o passo 3 acima.
+   - [ ] **Controles:** direcional e Circle Pad movem; A ou X é o A do NES; B ou Y é o B; START e SELECT são iguais.
+   - [ ] L + R + START juntos fecham o jogo e voltam à lista. START na lista fecha o app.
+
+Abrir pelo argumento (pelo Homebrew Launcher):
+1. Abra o Homebrew Launcher e escolha "Teste NES".
+   - [ ] O jogo abre direto, sem passar pela lista.
+   - [ ] L + R + START fecha e volta ao Homebrew Launcher.
+
+Save, com o jogo que salva no cartucho:
+- [ ] Salve dentro do jogo, feche com L + R + START e abra de novo: o progresso está lá.
+- [ ] Salve, aperte HOME, feche o app pelo HOME Menu e abra de novo: o progresso está lá.
+- [ ] Salve, feche a tampa por alguns segundos e abra: o jogo continua, com som. Desligue o console pelo botão POWER e abra o jogo de novo: o progresso está lá.
+
+Velocidade: jogue uns 2 minutos, feche com L + R + START e abra `rhos-3ds/emu/log.txt` no computador.
+- [ ] **Old 3DS:** anote o "FPS médio" e os "ms por quadro" (para 60 FPS, têm de ficar abaixo de 16). Abaixo de 55 FPS o log traz um AVISO, e o som fica mais grave em vez de estalar. É esperado que o FCEUmm não chegue a 60 aqui: o núcleo do Old será outro.
+- [ ] **New 3DS**, se houver um: "FPS médio" perto de 59,8.
+- [ ] A linha do FPS diz "som falhou 0 vezes", ou um número bem pequeno.
 
 **Sistemas:** um jogo de cada, vendo se abre, se a imagem e o som estão certos, se os botões respondem e se a velocidade é boa.
 - [ ] NES

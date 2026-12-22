@@ -17,7 +17,9 @@ Versão do contrato: **1**. Quem mudar algo aqui atualiza a versão e avisa em d
 | Argumento (argv) | `.3dsx`, pelo Homebrew Launcher ou por outro `.3dsx` | `argv[1]` é a ROM |
 | Arquivo de pedido | `.cia` aberto por um ícone | `pedido.txt` no microSD |
 
-Ordem de procura: argv, depois `pedido.txt`. Sem nenhum dos dois, o app de menu mostra a lista de jogos, e o executável de um núcleo abre o app de menu.
+Ordem de procura: argv, depois `pedido.txt`. O `pedido.txt` é lido e apagado mesmo quando há argumento, para não sobrar um pedido velho. Sem nenhum dos dois, o app de menu mostra a lista de jogos, e o executável de um núcleo abre o app de menu.
+
+**Enquanto o app de menu não existe**, o executável do núcleo mostra a própria lista, com os jogos de `sdmc:/rhos-3ds/roms/<sistema>/`.
 
 ### Argumentos
 
@@ -30,7 +32,7 @@ argv[2]  --sistema=<sistema> (opcional)
 Exemplo:
 
 ```
-sdmc:/3ds/rh-emu-gambatte/rh-emu-gambatte.3dsx  "sdmc:/roms/gb/Meu Jogo.gb"  --sistema=gb
+sdmc:/3ds/rh-emu-gambatte/rh-emu-gambatte.3dsx  "sdmc:/rhos-3ds/roms/gb/Meu Jogo.gb"  --sistema=gb
 ```
 
 Sem `--sistema`, vale a extensão da ROM. Se ela servir a mais de um sistema, o executável usa o primeiro que ele mesmo atende.
@@ -55,7 +57,7 @@ Exemplo:
 ```
 pedido=1
 sistema=snes
-rom=sdmc:/roms/snes/Meu Jogo (Homebrew).sfc
+rom=sdmc:/rhos-3ds/roms/snes/Meu Jogo (Homebrew).sfc
 criado=4007059200000
 origem=scan
 fim=1
@@ -131,7 +133,7 @@ Os arquivos são `cias/<executável>.cia` e `3ds/<executável>/<executável>.3ds
 Se o ajuste geral ou o do jogo pedir outro núcleo, o executável que abriu grava um novo pedido com `origem=nucleo` e pula para o certo. Um pedido com `origem=nucleo` nunca gera outro pulo, então não há laço.
 
 ## Quando algo dá errado
-O emulador nunca fecha sem explicar. Ele mostra a mensagem, grava uma linha em `sdmc:/rhos-3ds/emu/log/emu.log` e oferece **A: escolher outro jogo** (abre o app de menu) e **B: voltar ao HOME Menu**. Nenhum save é criado ou alterado.
+O emulador nunca fecha sem explicar. Ele mostra a mensagem, grava uma linha em `sdmc:/rhos-3ds/emu/log.txt` e oferece **A: escolher outro jogo** (abre o app de menu) e **B: voltar ao HOME Menu**. Nenhum save é criado ou alterado.
 
 | Situação | Mensagem |
 |---|---|
@@ -140,6 +142,7 @@ O emulador nunca fecha sem explicar. Ele mostra a mensagem, grava uma linha em `
 | Núcleo recusou a ROM | Este arquivo não parece ser um jogo de <console>. |
 | ROM não cabe na memória | Este jogo é grande demais para este console. |
 | Sistema desconhecido no pedido | Pedido de abertura inválido. Crie o ícone de novo. |
+| O save existe, mas não dá para ler | Não consegui ler o save deste jogo. Para não perder o seu progresso, ele não foi aberto. Confira o microSD. |
 | Falta uma BIOS obrigatória | Este jogo precisa da BIOS <arquivo> em rhos-3ds/emu/bios. |
 
 Nas mensagens sobre o jogo, o caminho aparece embaixo, cortado no meio se não couber.
