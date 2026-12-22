@@ -23,7 +23,7 @@ Cuidados:
 - **Itens achados pela posição.** O plugin loader troca o texto de `rosalinaMenu.items[3]` (`R/plugin/plgloader.c`). `n3ds.c`, `screen_filters.c` e `miscellaneous.c` fazem o mesmo nos seus menus. Pôr um item antes desses exige acertar o número.
 - **Item só do New 3DS**: campo `.visibility = &menuCheckN3ds`.
 - **Com o menu aberto, os jogos e a tela ficam parados** (`svcKernelSetState(0x10000, 2 | 1)`). Código lento no menu trava o console aos olhos do usuário.
-- **Texto do menu**: a fonte é própria, de um byte por letra, na página de código CP437. Tem á, à, â, é, ê, í, ó, ô, ú e ç, mas **não tem ã nem õ**: para traduzir, desenhe os dois em `font.h` e escreva os textos nessa página, não em UTF-8. O `arm9/source/font.h` é outra cópia.
+- **Texto do menu**: a fonte é própria, de um byte por letra, na página de código CP437. Tem á, à, â, é, ê, í, ó, ô, ú e ç. O ã nós desenhamos em 0xC6, como na CP850. **Falta o õ**: na CP850 ele fica em 0xE4. Escreva os textos com o código da letra, não em UTF-8 (ex.: `"configura\x87\xC6o"`), e feche as aspas antes de uma letra de A a F (`"\xA0" "bc"`). O `arm9/source/font.h` é outra fonte: letra nova entra nas duas.
 - **Defeito do original:** em `R/menus/screen_filters.c:545`, o item "Enhance bottom screen colors" nasce apontando para a função da tela de cima. A função certa entra na linha 507, quando a Rosalina carrega os filtros no início, então o defeito não deve aparecer no uso. Não mexi.
 
 ## 2. Configuração
@@ -138,4 +138,4 @@ Os textos dos prompts 2 a 7 não estão no repositório. A lista supõe um tema 
 | Luma 7 | Plugins e patches | `R/plugin/*.c`, `sysmodules/rosalina/include/plugin/*.h`, `L/patcher.c`, `L/loader.c`, `R/menus/cheats.c` |
 
 Mais de um prompt mexe em `R/main.c`, `R/menus.c`, `L/loader.c` e `L/patcher.c`: faça um de cada vez.
-A versão que aparece no menu vem do `compilar.sh`.
+O nome e a versão do RH Luma vêm de `include/rh_luma.h`. A versão do Luma3DS de base vem do `compilar.sh`.

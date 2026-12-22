@@ -42,9 +42,17 @@ Prompt Luma 1 (base):
 - [x] 5. luma/docs/NOTAS.md
 - [x] 6. Seção "RH Luma: base" em docs/teste-final.md
 
-Onde parou: Luma 1 concluído. O código é o Luma3DS v13.5 original, ainda sem nenhuma mudança nossa.
+Prompt Luma 2 (identidade):
+- [x] 1. Nome "RH Luma" e versão 0.1 num header só (`luma/include/rh_luma.h`)
+- [ ] 2. Tela "Sobre o RH Luma" na Rosalina
+- [ ] 3. Splash de boot
+- [ ] 4. Textos novos em pt-BR
+- [ ] 5. Actions e pré-release conferidos
+- [ ] 6. Seção "RH Luma: identidade" em docs/teste-final.md
 
-Próximo passo: prompt Luma 2. Leia antes o luma/docs/NOTAS.md. O texto dos prompts 2 a 7 não está no repositório, e a lista de arquivos das notas supõe um tema por prompt.
+Onde parou: Luma 2, item 1 feito.
+
+Próximo passo: Luma 2, item 2. O texto dos prompts 3 a 7 não está no repositório.
 
 Para o fechamento: o zip oficial do Luma3DS também traz `boot.3dsx` (Homebrew Launcher) e `config/ssl/cacert.pem`, que o nosso pacote ainda não tem.
 

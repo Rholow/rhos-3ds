@@ -1,7 +1,9 @@
 """Confere um boot.firm: cabeçalho, hash e endereço das seções, e os sysmodules embutidos."""
 import hashlib
+import re
 import struct
 import sys
+from pathlib import Path
 
 MODULOS = ["loader", "sm", "pm", "pxi", "rosalina"]
 ENDERECOS = [0x18180000, 0x1FF80000, 0x08006000, 0x18000000]  # módulos, arm11, arm9, k11_extension
@@ -32,4 +34,9 @@ while secoes[0][pos + 0x100:pos + 0x104] == b"NCCH":
     nomes.append(secoes[0][pos + 0x200:pos + 0x208].rstrip(b"\0").decode())
     pos += struct.unpack_from("<I", secoes[0], pos + 0x104)[0] * 0x200
 confere(nomes == MODULOS, f"sysmodules embutidos: {nomes}")
-print(f"boot.firm: {len(firm)} bytes, 4 seções íntegras, sysmodules {', '.join(nomes)}")
+# O arm9 vai sem compressão, então dá para achar nele o título da tela de configuração.
+cabecalho = (Path(__file__).parent.parent / "include/rh_luma.h").read_text(encoding="utf-8")
+titulo = " ".join(re.search(rf'RH_LUMA_{n}\s+"([^"]+)"', cabecalho)[1] for n in ("NOME", "VERSAO"))
+confere(f"{titulo}: configuração".encode("cp850") + b"\0" in secoes[2], f'título "{titulo}" fora do arm9')
+
+print(f"{titulo}. boot.firm: {len(firm)} bytes, 4 seções íntegras, sysmodules {', '.join(nomes)}")

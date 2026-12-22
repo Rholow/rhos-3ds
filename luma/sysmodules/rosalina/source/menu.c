@@ -39,6 +39,7 @@
 #include "plugin.h"
 #include "menus/screen_filters.h"
 #include "shell.h"
+#include "rh_luma.h"
 
 //#define ROSALINA_MENU_SELF_SCREENSHOT 1 // uncomment this to enable the feature
 
@@ -439,26 +440,17 @@ void menuRequestClose(void)
 
 static void menuDraw(Menu *menu, u32 selected)
 {
-    char versionString[16];
     s64 out;
-    u32 version, commitHash;
+    u32 commitHash;
     bool isRelease;
 
     Result mcuInfoRes = menuUpdateMcuInfo();
-
-    svcGetSystemInfo(&out, 0x10000, 0);
-    version = (u32)out;
 
     svcGetSystemInfo(&out, 0x10000, 1);
     commitHash = (u32)out;
 
     svcGetSystemInfo(&out, 0x10000, 0x200);
     isRelease = (bool)out;
-
-    if(GET_VERSION_REVISION(version) == 0)
-        sprintf(versionString, "v%lu.%lu", GET_VERSION_MAJOR(version), GET_VERSION_MINOR(version));
-    else
-        sprintf(versionString, "v%lu.%lu.%lu", GET_VERSION_MAJOR(version), GET_VERSION_MINOR(version), GET_VERSION_REVISION(version));
 
     Draw_DrawString(10, 10, COLOR_TITLE, menu->title);
     u32 numItems = menuCountItems(menu);
@@ -520,9 +512,9 @@ static void menuDraw(Menu *menu, u32 selected)
         Draw_DrawFormattedString(SCREEN_BOT_WIDTH - 10 - SPACING_X * 19, SCREEN_BOT_HEIGHT - 20, COLOR_WHITE, "%19s", "");
 
     if(isRelease)
-        Draw_DrawFormattedString(10, SCREEN_BOT_HEIGHT - 20, COLOR_TITLE, "Luma3DS %s", versionString);
+        Draw_DrawString(10, SCREEN_BOT_HEIGHT - 20, COLOR_TITLE, RH_LUMA_TITULO);
     else
-        Draw_DrawFormattedString(10, SCREEN_BOT_HEIGHT - 20, COLOR_TITLE, "Luma3DS %s-%08lx", versionString, commitHash);
+        Draw_DrawFormattedString(10, SCREEN_BOT_HEIGHT - 20, COLOR_TITLE, RH_LUMA_TITULO "-%08lx", commitHash);
 
     Draw_FlushFramebuffer();
 }

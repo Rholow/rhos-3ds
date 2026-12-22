@@ -34,3 +34,4 @@ O RH Luma é o custom firmware do sistema, feito a partir do Luma3DS v13.5 (GPL-
 O resto veio da release. Para ver o que já mudamos no código do Luma3DS, compare com o commit "Luma 1, item 1".
 - `compilar.sh`: compila com a versão do Luma3DS fixada e copia o `boot.firm` para `saida/`.
 - `preparar.sh`: instala o firmtool no container.
+- `include/rh_luma.h`: nome e versão do RH Luma, num lugar só.

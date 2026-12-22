@@ -8,3 +8,9 @@
 - **Arquivos que o zip oficial traz e nós ainda não**: `boot.3dsx` (Homebrew Launcher, do 3ds-hbmenu) e `config/ssl/cacert.pem` (certificados que homebrews usam na internet). Este prompt pede só o `boot.firm`; os dois ficam para o fechamento do pacote.
 - **Sem um segundo passo de compilação no build.yml**: o passo "Compilar as pastas que têm código", do Prompt 0, já compila `luma/` na imagem `devkitpro/devkitarm`. O passo novo só anexa o `boot.firm` avulso à pré-release `rhos3ds-teste`, com o `tools/anexar.sh`. A release final leva só o zip.
 - **`boot.firm` avulso sempre do mesmo commit do zip**: o `tools/anexar.sh` só anexa se a tag da pré-release estiver no commit do build. Um build ultrapassado na fila não troca o arquivo pelo antigo.
+
+## Luma 2: identidade
+- **A versão 0.1 é só a que aparece na tela.** A do Luma3DS (13.5) continua no `compilar.sh` e vai para dentro do sistema como antes. O arm9 apaga as opções guardadas no MCU se achar ali uma versão menor que 10.3, e os homebrews consultam esse número para saber o que o Luma sabe fazer. Com 0.1 ali, as duas coisas quebrariam.
+- **O que mudou de nome:** rodapé da Rosalina, título e descrições da tela de configuração do boot, e título do chainloader, que abre a partir dela. O menu continua "Rosalina menu", que é o nome da ferramenta.
+- **O que ficou como Luma3DS:** avisos de erro, o comentário do topo do `config.ini` e a resposta ao depurador GDB. Falam do código de origem e podem ser lidos por outros programas.
+- **Letra ã nas duas fontes**, na posição 0xC6, a mesma da página de código CP850. Era um traço de moldura que nenhum texto usa.
