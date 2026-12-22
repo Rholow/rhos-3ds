@@ -1,11 +1,35 @@
-# transfer/: envio de arquivos por QR Code
+# transfer/: 3ds-transfer, envio de arquivos por QR Code
 
-Leia antes: o CLAUDE.md da raiz (regras do grupo) e a seção `transfer/` do docs/PLANO.md.
+Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `transfer/` do docs/PLANO.md e o docs/build.md.
 
-## Foco
-App do 3DS para mandar arquivos do celular ou do computador para o microSD pela rede local, abrindo o endereço por QR Code.
+## O que é o app
+- Ao abrir, mostra um QR Code e o endereço IP:porta na tela de cima.
+- O celular ou o computador abre a página no navegador e envia jogos, homebrew, temas e saves direto para a pasta certa no microSD.
+- FTP só como extra, desligado por padrão.
+- O envio por QR Code é só deste app. Não existe no 3ds-luma.
+- Sai como `.3dsx` (teste pelo Homebrew Launcher) e `.cia` (o dono põe numa pasta de utilitários no HOME Menu).
 
-## Aqui dentro
-- Mexa só nesta pasta e nas seções dela em docs/PLANO.md, docs/teste-final.md e docs/origem.md.
-- Decisões desta pasta vão em transfer/docs/decisoes.md.
-- O código só entra no build quando existir um `Makefile` ou um `compilar.sh` aqui. O contrato completo está em docs/build.md.
+## Regras
+- Tudo precisa funcionar no Old e no New 3DS. O Old é o piso de desempenho.
+- Não peça permissão nem confirmação: escolha o padrão razoável, anote em transfer/docs/decisoes.md e siga.
+- Commit e push direto no `main` ao fim de cada item numerado do prompt. Antes de cada push, `git pull --rebase origin main`; em conflito nos arquivos compartilhados, mantenha as duas partes.
+- Compile na nuvem com a imagem `devkitpro/devkitarm`. O `transfer/tools/testar-ci.sh` e o workflow do GitHub Actions têm de passar.
+- Não peça teste no console nem use 3dslink. O que só dá para ver no console vai em transfer/docs/teste-final.md.
+- Nada da Nintendo (arquivos, chaves, firmware, jogos) no repositório, no artefato ou na release.
+- Só o build mais novo fica guardado.
+- Programas de terceiros vêm da release original, com versão, origem e licença em transfer/docs/origem.md.
+- Mexa só nesta pasta e na seção dela nos arquivos compartilhados.
+
+## Pastas
+| Pasta | O que é |
+|---|---|
+| `source/` | código do app no 3DS |
+| `source/core/` | código que não depende do 3DS: não inclui `3ds.h` e também compila com gcc comum |
+| `source/third_party/` | código de terceiros, sem alteração |
+| `include/` | cabeçalhos |
+| `romfs/` | arquivos embutidos no app (só entra no build se tiver algo dentro) |
+| `gfx/` | ícone, banner e imagens de origem |
+| `tools/` | scripts desta pasta |
+| `testes/` | testes do `source/core/` e o `rodar.sh`, chamado pelo teste do grupo |
+| `docs/` | decisões, origem dos componentes e teste final |
+| `build/` | saída da compilação, nunca versionada |
