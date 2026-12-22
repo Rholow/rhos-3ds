@@ -18,6 +18,18 @@ if ! command -v gh >/dev/null; then
   PATH="$tmp/gh_2.108.0_linux_amd64/bin:$PATH"
 fi
 
+# O token do Actions não pode mover a tag para um commit com workflow diferente do que está no main
+# (403). Isso acontece com um build que esperou na fila enquanto o build.yml mudava: ele está
+# ultrapassado, e o build do commit que mudou o workflow publica no lugar dele.
+workflows() { gh api "repos/$GH_REPO/contents/.github/workflows?ref=$1" --jq '[.[] | .name + " " + .sha] | sort | join("\n")'; }
+if [ "$tag" = rhos3ds-teste ]; then
+  deste="$(workflows "$GITHUB_SHA")"; do_main="$(workflows main)"
+  if [ "$deste" != "$do_main" ]; then
+    echo "::warning::Build ultrapassado: o workflow mudou no main depois deste commit. Nada foi publicado."
+    exit 0
+  fi
+fi
+
 if [ "$tag" = rhos3ds-teste ]; then titulo="RH-3DS (teste)"; tipo=(--prerelease)
 else titulo="RH-3DS $tag"; tipo=(--prerelease=false)
 fi
@@ -35,14 +47,15 @@ notas="$tmp/notas.md"
 } > "$notas"
 
 if gh release view "$tag" >/dev/null 2>&1; then
+  # Move a tag antes de apagar: se isso falhar, a release continua com o zip anterior.
+  if [ "$tag" = rhos3ds-teste ]; then
+    gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true --silent
+  fi
   while IFS= read -r antigo; do
     [ -n "$antigo" ] || continue
     echo "apagando $antigo"
     gh release delete-asset "$tag" "$antigo" --yes
   done < <(gh release view "$tag" --json assets --jq '.assets[].name')
-  if [ "$tag" = rhos3ds-teste ]; then
-    gh api -X PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true --silent
-  fi
   gh release upload "$tag" "$zip" --clobber
   gh release edit "$tag" --title "$titulo" --notes-file "$notas" "${tipo[@]}"
 else

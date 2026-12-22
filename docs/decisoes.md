@@ -31,3 +31,8 @@ Decisões que valem para todas as pastas. As de uma pasta só ficam em `<pasta>/
 - **makerom 0.19.0 não rodava na imagem** (pede glibc 2.38). Troquei pela 0.18.4 antes do primeiro build.
 - **Build 1: "Artifact storage quota has been hit".** A cota de artefatos da conta estava cheia, com zero artefatos neste repositório. A publicação passava o zip de um job para outro por artefato, então parou junto. Agora compilar e publicar são um job só, a release sai direto do zip montado e o artefato é uma cópia extra que apenas avisa quando não cabe. Arquivos de release não contam nessa cota.
 - **Build 4 (verde): o servidor do devkitPro devolveu 403** para a máquina do Actions, e o build seguiu com as versões da imagem. Como isso varia de máquina para máquina, passei o cache a guardar os pacotes e o índice da semana.
+
+## Correção no publicar.sh (prompt T1)
+- **Builds 11 a 13: 403 ao mover a tag `rhos3ds-teste`.** O build.yml mudou no main enquanto eles esperavam na fila, e o token do Actions não pode apontar a tag para um commit com workflow diferente do que está no main. Agora esse build ultrapassado compila e testa, avisa e não publica: quem publica é o build do commit que mudou o workflow.
+- **A tag é movida antes de apagar o zip anterior.** Antes, uma falha nesse ponto deixava a pré-release sem arquivo.
+- **Por causa disso, quem mudar o build.yml não deve usar `[skip ci]` nesse commit.**
