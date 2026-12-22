@@ -16,3 +16,7 @@
 - **Log acumulado**: cada abertura e cada fechamento acrescentam uma linha. Se o arquivo passar de 64 KB, recomeça do zero na abertura seguinte.
 - **O log é aberto e fechado a cada linha**, para nada se perder se o app travar.
 - **Sem acesso ao microSD**, o app abre mesmo assim e avisa na tela de baixo.
+
+### Testes
+- **`source/core/` é testado com gcc comum**, com os verificadores de memória e de comportamento indefinido ligados. O parser HTTP entra ali depois.
+- **`transfer/testes/rodar.sh` só chama o `transfer/tools/testar-ci.sh`**, porque o teste do grupo procura esse nome. Por isso o Actions compila o app duas vezes, o que custa poucos segundos.
