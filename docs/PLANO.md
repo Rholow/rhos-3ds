@@ -8,7 +8,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 |---|---|---|---|
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
-| 2 | 3ds-transfer | transfer/ | em andamento: T1 feito, falta do T2 em diante |
+| 2 | 3ds-transfer | transfer/ | em andamento: T1 e T2 feitos, falta do T3 em diante |
 | 3 | 3ds-emu | emu/ | em andamento: Emu 1 de 9 feito |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
@@ -76,14 +76,16 @@ Prompt T2 (rede, QR Code e tela):
 - [x] 5. Tela de baixo
 - [x] 6. Thread de rede separada
 - [x] 7. Teste do QR Code no CI
-- [ ] 8. Seção "Rede e QR (T2)" em transfer/docs/teste-final.md
-- [ ] 9. Plano em dia
+- [x] 8. Seção "Rede e QR (T2)" em transfer/docs/teste-final.md
+- [x] 9. Plano em dia
 
-Onde parou: T1 concluído. O app abre, mostra as duas telas, grava o log e sai com START. Ainda não tem rede, QR Code nem `.cia`. Nada foi testado no console, só compilado.
+Onde parou: T2 concluído. O app acha o Wi-Fi, abre o servidor na porta 8080 (ou até a 8089), mostra o QR Code e o status, e não dorme com a tampa fechada. O navegador recebe só uma página provisória: ainda não há envio de arquivos nem `.cia`. Nada foi testado no console, só compilado e testado no que roda sem ele.
+
+Para o T3: o servidor está em `transfer/source/core/servidor.c`, testado com conexões de verdade em `transfer/testes/testes.c`. A página provisória e a leitura do pedido são trocadas ali. O estado "Recebendo" já existe em `transfer/include/rede.h` e na tela, e falta alguém usar.
 
 O `.cia` precisa de title ID, ícone e banner, e do cadastro em pack/cias-nossas.txt. Ver transfer/docs/decisoes.md.
 
-Próximo passo: Prompt T2.
+Próximo passo: Prompt T3.
 
 ## emu/
 
