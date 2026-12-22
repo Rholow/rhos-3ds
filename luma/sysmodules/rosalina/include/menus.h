@@ -33,7 +33,7 @@
 extern Menu rosalinaMenu;
 
 void RosalinaMenu_TakeScreenshot(void);
-void RosalinaMenu_ShowCredits(void);
+void RosalinaMenu_ShowAbout(void);
 void RosalinaMenu_ProcessList(void);
 void RosalinaMenu_SaveSettings(void);
 void RosalinaMenu_ReturnToHomeMenu(void);

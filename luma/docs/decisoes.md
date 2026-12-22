@@ -14,3 +14,5 @@
 - **O que mudou de nome:** rodapé da Rosalina, título e descrições da tela de configuração do boot, e título do chainloader, que abre a partir dela. O menu continua "Rosalina menu", que é o nome da ferramenta.
 - **O que ficou como Luma3DS:** avisos de erro, o comentário do topo do `config.ini` e a resposta ao depurador GDB. Falam do código de origem e podem ser lidos por outros programas.
 - **Letra ã nas duas fontes**, na posição 0xC6, a mesma da página de código CP850. Era um traço de moldura que nenhum texto usa.
+- **"Sobre o RH Luma" ocupa o lugar do item "Credits"** e traz os créditos do Luma3DS com o texto original, sem tradução. Assim não há duas telas parecidas.
+- **O modelo vem do MCU** (registrador 0x7F, byte 9), que a Rosalina já lia. O valor só é aceito se combinar com o Old/New informado pelo kernel. Consoles com o firmware do MCU 1.x não têm esse byte: neles aparece só "família Old 3DS" ou "família New 3DS".

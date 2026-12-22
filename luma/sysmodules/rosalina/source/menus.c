@@ -41,6 +41,7 @@
 #include "fmt.h"
 #include "process_patches.h"
 #include "luma_config.h"
+#include "rh_luma.h"
 
 Menu rosalinaMenu = {
     "Rosalina menu",
@@ -58,7 +59,7 @@ Menu rosalinaMenu = {
         { "Return To HOME Menu", METHOD, .method = &RosalinaMenu_ReturnToHomeMenu },
         { "Power off / reboot", METHOD, .method = &RosalinaMenu_PowerOffOrReboot },
         { "System info", METHOD, .method = &RosalinaMenu_ShowSystemInfo },
-        { "Credits", METHOD, .method = &RosalinaMenu_ShowCredits },
+        { "Sobre o " RH_LUMA_NOME, METHOD, .method = &RosalinaMenu_ShowAbout },
         { "Debug info", METHOD, .method = &RosalinaMenu_ShowDebugInfo, .visibility = &rosalinaMenuShouldShowDebugInfo },
         {},
     }
@@ -216,8 +217,37 @@ void RosalinaMenu_ShowDebugInfo(void)
     while(!(waitInput() & KEY_B) && !menuShouldExit);
 }
 
-void RosalinaMenu_ShowCredits(void)
+// Textos em CP850: \x82 = é, \xA1 = í, \xC6 = ã
+static const char *getConsoleModelName(void)
 {
+    static const struct { const char *name; bool isN3DS; } models[] = {
+        [CFG_MODEL_3DS]    = { "Old 3DS",    false },
+        [CFG_MODEL_3DSXL]  = { "Old 3DS XL", false },
+        [CFG_MODEL_N3DS]   = { "New 3DS",    true  },
+        [CFG_MODEL_2DS]    = { "2DS",        false },
+        [CFG_MODEL_N3DSXL] = { "New 3DS XL", true  },
+        [CFG_MODEL_N2DSXL] = { "New 2DS XL", true  },
+    };
+
+    // MCU firmwares 1.x don't have the model byte: only trust it if it agrees with the kernel
+    u8 model = mcuInfoTable[9];
+    if (mcuInfoTableRead && model < sizeof(models) / sizeof(models[0]) && models[model].isN3DS == isN3DS)
+        return models[model].name;
+
+    return isN3DS ? "fam\xA1lia New 3DS" : "fam\xA1lia Old 3DS";
+}
+
+void RosalinaMenu_ShowAbout(void)
+{
+    s64 out;
+    svcGetSystemInfo(&out, 0x10000, 0);
+    u32 version = (u32)out;
+
+    char baseVersion[16];
+    int n = sprintf(baseVersion, "v%lu.%lu", GET_VERSION_MAJOR(version), GET_VERSION_MINOR(version));
+    if (GET_VERSION_REVISION(version) != 0)
+        sprintf(baseVersion + n, ".%lu", GET_VERSION_REVISION(version));
+
     Draw_Lock();
     Draw_ClearFramebuffer();
     Draw_FlushFramebuffer();
@@ -226,9 +256,14 @@ void RosalinaMenu_ShowCredits(void)
     do
     {
         Draw_Lock();
-        Draw_DrawString(10, 10, COLOR_TITLE, "Rosalina -- Luma3DS credits");
+        Draw_DrawString(10, 10, COLOR_TITLE, "Sobre o " RH_LUMA_NOME);
 
-        u32 posY = Draw_DrawString(10, 30, COLOR_WHITE, "Luma3DS (c) 2016-2026 LumaTeam") + SPACING_Y;
+        u32 posY = Draw_DrawString(10, 30, COLOR_WHITE, RH_LUMA_TITULO);
+        posY = Draw_DrawFormattedString(10, posY + SPACING_Y, COLOR_WHITE, "Vers\xC6o modificada do Luma3DS %s", baseVersion);
+        posY = Draw_DrawFormattedString(10, posY + SPACING_Y, COLOR_WHITE, "Modelo: %s", getConsoleModelName());
+
+        posY = Draw_DrawString(10, posY + 2 * SPACING_Y, COLOR_TITLE, "Cr\x82" "ditos do Luma3DS");
+        posY = Draw_DrawString(10, posY + SPACING_Y, COLOR_WHITE, "Luma3DS (c) 2016-2026 LumaTeam") + SPACING_Y;
 
         posY = Draw_DrawString(10, posY + SPACING_Y, COLOR_WHITE, "3DSX loading code by fincs");
         posY = Draw_DrawString(10, posY + SPACING_Y, COLOR_WHITE, "Networking code & basic GDB functionality by Stary");
