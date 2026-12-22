@@ -1,11 +1,36 @@
-# luma/: fork do Luma3DS
+# luma/: RH Luma, fork do Luma3DS
 
-Leia antes: o CLAUDE.md da raiz (regras do grupo) e a seção `luma/` do docs/PLANO.md.
+Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `luma/` do docs/PLANO.md e o luma/docs/NOTAS.md, que diz onde cada coisa fica no código.
 
-## Foco
-O custom firmware do sistema: gera o `boot.firm` da raiz do microSD e o que for para `luma/`. Parte da release original do Luma3DS (GPL-3.0), sem nenhum arquivo da Nintendo.
+## O que é
+O RH Luma é o custom firmware do sistema, feito a partir do Luma3DS v13.5 (GPL-3.0). Gera o `boot.firm` da raiz do microSD e o que for para a pasta `luma/` do cartão. Ele roda em toda a família: Old 3DS, New 3DS, 2DS e New 2DS XL.
 
-## Aqui dentro
-- Mexa só nesta pasta e nas seções dela em docs/PLANO.md, docs/teste-final.md e docs/origem.md.
-- Decisões desta pasta vão em luma/docs/decisoes.md.
-- O código só entra no build quando existir um `Makefile` ou um `compilar.sh` aqui. O contrato completo está em docs/build.md.
+## Regras fixas
+- Não peça permissão nem confirmação. Quando houver escolha, use o padrão mais seguro, anote em luma/docs/decisoes.md e siga.
+- Nada roda no PC do dono. Compile na sessão da nuvem com a imagem `devkitpro/devkitarm` (`tools/compilar.sh luma`) e confira no GitHub Actions.
+- Ao fim de cada item numerado: commit e push direto no `main`, e marque o item em docs/PLANO.md.
+- Nada da Nintendo no repositório nem no pacote: firmware, chaves, HOME Menu, arquivos do sistema, jogos.
+- Builds antigas sempre apagadas; só fica a mais recente.
+- Código de terceiros vem da release original, com origem (repo, tag, commit) em docs/origem.md.
+- Nenhum teste no 3DS durante os prompts: acrescente a sua seção em docs/teste-final.md.
+- Tudo tem de funcionar no Old 3DS e no New 3DS. O Old 3DS é o piso de memória e de desempenho.
+- Mexa só nesta pasta e nas seções dela nos arquivos de docs/ da raiz.
+
+## Mapa das pastas
+| Pasta | O que é |
+|---|---|
+| `arm9/` | primeira parte a rodar: tela de configuração, leitura do `config.ini`, PIN, EmuNAND, chainloader e patches do firmware |
+| `arm11/` | pedaço pequeno do boot no ARM11: telas e brilho enquanto o arm9 trabalha |
+| `k11_extension/` | extensão do kernel do ARM11: chamadas de sistema extras e ganchos, clock e cache L2 do New 3DS |
+| `sysmodules/rosalina/` | menu da Rosalina (L+↓+Select), serviços de fundo, depurador, cheats e plugins `.3gx` |
+| `sysmodules/loader/` | carrega os títulos e aplica os patches por title ID (`luma/titles`); carrega os `.3dsx` |
+| `sysmodules/pm/` | abre e fecha processos, limites de memória e de CPU |
+| `sysmodules/sm/` | registro dos serviços do sistema |
+| `sysmodules/pxi/` | conversa entre ARM11 e ARM9 |
+| `docs/` | NOTAS.md (guia do código) e decisoes.md |
+| `testes/` | conferência do `boot.firm` compilado |
+
+## Nossos arquivos
+O resto veio da release. Para ver o que já mudamos no código do Luma3DS, compare com o commit "Luma 1, item 1".
+- `compilar.sh`: compila com a versão do Luma3DS fixada e copia o `boot.firm` para `saida/`.
+- `preparar.sh`: instala o firmtool no container.
