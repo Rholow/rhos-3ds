@@ -21,7 +21,7 @@ libctru, citro2d e citro3d são ligadas nos nossos apps, então entram no pacote
 |---|---|---|---|
 | Luma3DS (código-fonte, em `luma/`) | tag `v13.5`, commit `a50bf165f04f91c1bcf8a9384f773d4855cf50e1`, de 01/11/2026 | https://github.com/LumaTeam/Luma3DS/releases/tag/v13.5 | GPL-3.0; `sm`, `pm` e `pxi` em MIT; o depurador GDB em MIT ou GPL-2.0+ |
 
-Os 380 arquivos entraram sem alteração, conferidos um a um pelo hash do git contra a tag. O que é nosso em `luma/`: `CLAUDE.md`, `compilar.sh`, `preparar.sh`, `docs/` e `testes/`.
+Os 380 arquivos entraram sem alteração, conferidos um a um pelo hash do git contra a tag, no commit "Luma 1, item 1". As nossas mudanças neles vêm depois desse commit. O que é só nosso em `luma/`: `CLAUDE.md`, `compilar.sh`, `preparar.sh`, `assets/`, `docs/`, `include/` e `testes/`.
 
 ## transfer/
 Lista completa em [transfer/docs/origem.md](../transfer/docs/origem.md).

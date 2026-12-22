@@ -16,3 +16,8 @@
 - **Letra ã nas duas fontes**, na posição 0xC6, a mesma da página de código CP850. Era um traço de moldura que nenhum texto usa.
 - **"Sobre o RH Luma" ocupa o lugar do item "Credits"** e traz os créditos do Luma3DS com o texto original, sem tradução. Assim não há duas telas parecidas.
 - **O modelo vem do MCU** (registrador 0x7F, byte 9), que a Rosalina já lia. O valor só é aceito se combinar com o Old/New informado pelo kernel. Consoles com o firmware do MCU 1.x não têm esse byte: neles aparece só "família Old 3DS" ou "família New 3DS".
+- **A splash não precisou de mudança no código que a lê.** O Luma3DS já mostra `/luma/splash.bin` (cima) e `/luma/splashbottom.bin` (baixo). A arte fica em `assets/` como PNG, e o `compilar.sh` converte a cada build.
+- **Splash ligada por padrão, depois dos payloads.** No original ela nasce desligada, então o arquivo no cartão não apareceria. O padrão só vale quando o `config.ini` é criado: quem já tem um do Luma3DS 13.5 continua com a escolha dele e liga a splash na tela de configuração.
+- **3 segundos**, a duração original. Muda em `splash_duration_ms`, no `config.ini`.
+- **Quando ela não aparece:** ao reiniciar pelo sistema (só aparece ao ligar) e ao ligar pela memória interna, onde o pacote não grava nada.
+- **Sem a versão na arte**, para o 0.1 continuar num lugar só. A letra é a Inter, de licença livre (OFL), usada só para desenhar.

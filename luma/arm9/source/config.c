@@ -804,6 +804,7 @@ bool readConfig(void)
         configData.formatVersionMajor = CONFIG_VERSIONMAJOR;
         configData.formatVersionMinor = CONFIG_VERSIONMINOR;
         configData.config |= 1u << PATCHVERSTRING;
+        configData.multiConfig |= 2u << (2 * (u32)SPLASH); // RH Luma: splash "after payloads"
         configData.splashDurationMsec = 3000;
         configData.hbldr3dsxTitleId = HBLDR_DEFAULT_3DSX_TID;
         configData.rosalinaMenuCombo = 1u << 9 | 1u << 7 | 1u << 2; // L+Start+Select

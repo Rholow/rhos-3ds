@@ -45,14 +45,14 @@ Prompt Luma 1 (base):
 Prompt Luma 2 (identidade):
 - [x] 1. Nome "RH Luma" e versão 0.1 num header só (`luma/include/rh_luma.h`)
 - [x] 2. Tela "Sobre o RH Luma" na Rosalina
-- [ ] 3. Splash de boot
+- [x] 3. Splash de boot, que vai no pacote em `luma/splash.bin` e `luma/splashbottom.bin`
 - [ ] 4. Textos novos em pt-BR
 - [ ] 5. Actions e pré-release conferidos
 - [ ] 6. Seção "RH Luma: identidade" em docs/teste-final.md
 
-Onde parou: Luma 2, item 2 feito.
+Onde parou: Luma 2, item 3 feito.
 
-Próximo passo: Luma 2, item 3. O texto dos prompts 3 a 7 não está no repositório.
+Próximo passo: Luma 2, item 4. O texto dos prompts 3 a 7 não está no repositório.
 
 Para o fechamento: o zip oficial do Luma3DS também traz `boot.3dsx` (Homebrew Launcher) e `config/ssl/cacert.pem`, que o nosso pacote ainda não tem.
 

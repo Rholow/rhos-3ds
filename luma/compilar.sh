@@ -17,3 +17,9 @@ make clean
 make -j"$(nproc)" "${opcoes[@]}" boot.firm
 firmtool parse boot.firm
 cp boot.firm "$SAIDA/boot.firm"
+
+# Splash de boot. O Luma3DS só aceita estes nomes e o tamanho exato de cada tela.
+mkdir -p "$SAIDA/luma"
+for tela in splash splashbottom; do
+  python3 assets/png_para_splash.py "assets/$tela.png" "$SAIDA/luma/$tela.bin"
+done
