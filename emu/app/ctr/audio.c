@@ -15,7 +15,9 @@ static ndspWaveBuf blocos[BLOCOS];
 static int16_t *memoria;
 static int bloco;                  // o que está sendo preenchido
 static size_t cheio;               // quadros de som já nele
-static float taxa_base, alvo, fila_media;
+static float taxa_base, alvo, duracao;   // duracao: de um quadro do jogo, em ticks
+static SomTaxa taxa_som;
+static u64 quadro_anterior;
 static unsigned falhas;
 static int subida;                 // amostras que faltam para o volume cheio
 
@@ -59,6 +61,7 @@ void audio_parar(void)
     cheio = 0;
     tocando = false;
     subida = SUBIDA;
+    quadro_anterior = 0;
 }
 
 void audio_jogo(float taxa, float fps_jogo)
@@ -67,7 +70,9 @@ void audio_jogo(float taxa, float fps_jogo)
         return;
     // O jogo de 60,1 quadros roda a 59,8 na tela: o som acompanha a mesma diferença.
     taxa_base = taxa * ritmo_fps_real(fps_jogo) / fps_jogo;
-    alvo = fila_media = ALVO_QUADROS * taxa / fps_jogo;
+    alvo = ALVO_QUADROS * taxa / fps_jogo;
+    duracao = SYSCLOCK_ARM11 / ritmo_fps_real(fps_jogo);
+    som_iniciar(&taxa_som, alvo);
     falhas = 0;
     ndspChnReset(CANAL);
     ndspChnSetInterp(CANAL, NDSP_INTERP_POLYPHASE);
@@ -131,6 +136,9 @@ void audio_fim_do_quadro(void)
 {
     if (!ligado)
         return;
+    u64 tick = svcGetSystemTick();
+    float atraso = quadro_anterior ? (float)(tick - quadro_anterior) / duracao : 1.0f;
+    quadro_anterior = tick;
     float antes = na_fila();
     if (tocando && antes <= 0) {
         // Esvaziou: junta de novo um pouco de som antes de voltar, com o volume subindo.
@@ -149,10 +157,9 @@ void audio_fim_do_quadro(void)
     if (!tocando) {
         if (agora < alvo)
             return;
-        fila_media = agora;
+        taxa_som.fila = agora;     // o atraso médio continua: jogo lento volta já na taxa certa
         tocando = true;
         ndspChnSetPaused(CANAL, false);
     }
-    fila_media += (agora - fila_media) * 0.5f;
-    ndspChnSetRate(CANAL, taxa_base * som_ajuste(fila_media, alvo));
+    ndspChnSetRate(CANAL, taxa_base * som_taxa(&taxa_som, agora, alvo, atraso));
 }

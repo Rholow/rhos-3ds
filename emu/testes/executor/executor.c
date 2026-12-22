@@ -1,0 +1,206 @@
+// Roda um núcleo libretro no Linux, sem tela, e informa o resultado para o rodar.py conferir.
+// Usa a mesma ponte com o núcleo que o app do 3DS (app/comum/nucleo.c).
+//
+// Uso: executor <rom> <quadros> [opções]
+//   --botao Q:NOME[:N]   aperta NOME do quadro Q por N quadros (padrão 5)
+//   --ppm ARQUIVO        guarda a última imagem
+//   --state              salva o estado, roda 60 quadros, volta e confere se dá a mesma imagem
+//   --reabrir            fecha o jogo, abre de novo e confere se dá a mesma imagem
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "nucleo.h"
+
+#define LADO_MAX 512
+#define BOTOES_MAX 32
+
+static uint16_t imagem[LADO_MAX * LADO_MAX];
+static unsigned largura, altura, imagens;
+static unsigned long long som_total;
+static int som_pico;
+static unsigned quadro;
+static struct { unsigned inicio, fim; int id; } botoes[BOTOES_MAX];
+static int botoes_total;
+
+static void falhar(const char *motivo)
+{
+    printf("erro=%s\n", motivo);
+    exit(2);
+}
+
+static void video(const uint16_t *dados, unsigned l, unsigned a, size_t passo)
+{
+    imagens++;
+    if (!dados)
+        return;
+    if (l > LADO_MAX || a > LADO_MAX)
+        falhar("imagem grande demais");
+    largura = l;
+    altura = a;
+    for (unsigned y = 0; y < a; y++)
+        memmove(imagem + y * l, (const uint8_t *)dados + y * passo, l * 2);
+}
+
+static void audio(const int16_t *amostras, size_t quadros)
+{
+    som_total += quadros;
+    for (size_t i = 0; i < quadros * 2; i++)
+        if (abs(amostras[i]) > som_pico)
+            som_pico = abs(amostras[i]);
+}
+
+static uint16_t apertados(void)
+{
+    uint16_t b = 0;
+    for (int i = 0; i < botoes_total; i++)
+        if (quadro >= botoes[i].inicio && quadro < botoes[i].fim)
+            b |= 1u << botoes[i].id;
+    return b;
+}
+
+static void aviso(bool erro, const char *texto) { printf("%s=%s\n", erro ? "log_erro" : "log_aviso", texto); }
+
+static const NucleoSaidas SAIDAS = { .video = video, .audio = audio, .botoes = apertados, .aviso = aviso };
+
+static unsigned long long resumo(void)
+{
+    unsigned long long h = 14695981039346656037ull;   // FNV-1a da imagem e do tamanho dela
+    const uint8_t *p = (const uint8_t *)imagem;
+    for (size_t i = 0; i < (size_t)largura * altura * 2; i++)
+        h = (h ^ p[i]) * 1099511628211ull;
+    return (h ^ largura) * 1099511628211ull ^ altura;
+}
+
+static void rodar(unsigned n)
+{
+    for (unsigned i = 0; i < n; i++, quadro++)
+        nucleo_quadro();
+}
+
+static void ler_botao(const char *texto)
+{
+    static const char *const NOMES[] = { "B", "Y", "SELECT", "START", "UP", "DOWN", "LEFT", "RIGHT", "A", "X", "L", "R" };
+    unsigned inicio, duracao = 5;
+    char nome[16];
+    if (botoes_total == BOTOES_MAX || sscanf(texto, "%u:%15[A-Z]:%u", &inicio, nome, &duracao) < 2)
+        falhar("--botao inválido");
+    for (int i = 0; i < 12; i++)
+        if (strcmp(nome, NOMES[i]) == 0) {
+            botoes[botoes_total].inicio = inicio;
+            botoes[botoes_total].fim = inicio + duracao;
+            botoes[botoes_total++].id = i;
+            return;
+        }
+    falhar("botão desconhecido");
+}
+
+// As ROMs de teste usam o código ASCII como número do bloco de letra, então o texto da tela
+// pode ser lido direto da memória de vídeo.
+static void mostrar_texto(void)
+{
+    size_t n = 0;
+    const uint8_t *mapa = nucleo_memoria("NTARAM", 0, &n);
+    if (!mapa || n < 960)
+        return;
+    printf("texto=");
+    bool espaco = true;
+    for (int i = 0; i < 960; i++) {
+        bool visivel = mapa[i] > 32 && mapa[i] < 127;
+        if (i % 32 == 0 && !espaco) {
+            putchar(' ');
+            espaco = true;
+        }
+        if (visivel)
+            putchar(mapa[i]);
+        else if (!espaco)
+            putchar(' ');
+        espaco = !visivel;
+    }
+    putchar('\n');
+}
+
+static void mostrar_codigo_blargg(void)
+{
+    size_t n = 0;
+    const uint8_t *m = nucleo_memoria("", 0x6000, &n);
+    if (m && n >= 4 && m[1] == 0xDE && m[2] == 0xB0 && m[3] == 0x61)
+        printf("codigo=%u\n", m[0]);
+}
+
+static void gravar_ppm(const char *arquivo)
+{
+    FILE *f = fopen(arquivo, "wb");
+    if (!f)
+        falhar("não consegui gravar a imagem");
+    fprintf(f, "P6\n%u %u\n255\n", largura, altura);
+    for (size_t i = 0; i < (size_t)largura * altura; i++) {
+        unsigned c = imagem[i], r = c >> 11, g = c >> 5 & 63, b = c & 31;
+        fputc(r * 255 / 31, f);
+        fputc(g * 255 / 63, f);
+        fputc(b * 255 / 31, f);
+    }
+    fclose(f);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc < 3) {
+        fprintf(stderr, "uso: executor <rom> <quadros> [--botao Q:NOME[:N]] [--ppm ARQUIVO] [--state] [--reabrir]\n");
+        return 1;
+    }
+    const char *rom = argv[1], *ppm = NULL;
+    unsigned quadros = (unsigned)atoi(argv[2]);
+    bool state = false, reabrir = false;
+    for (int i = 3; i < argc; i++) {
+        if (strcmp(argv[i], "--botao") == 0 && i + 1 < argc) ler_botao(argv[++i]);
+        else if (strcmp(argv[i], "--ppm") == 0 && i + 1 < argc) ppm = argv[++i];
+        else if (strcmp(argv[i], "--state") == 0) state = true;
+        else if (strcmp(argv[i], "--reabrir") == 0) reabrir = true;
+        else falhar("opção desconhecida");
+    }
+
+    NucleoErro erro = nucleo_abrir(rom, ".", &SAIDAS);
+    if (erro != NUCLEO_OK) {
+        printf("abertura=%d\n", erro);
+        return 3;
+    }
+    rodar(quadros);
+    const struct retro_system_av_info *av = nucleo_av();
+    unsigned long long final = resumo();
+    printf("nucleo=%s %s\n", nucleo_nome(), nucleo_versao());
+    printf("imagem=%ux%u\nhash=%016llx\nimagens=%u\n", largura, altura, final, imagens);
+    printf("taxa=%.0f\nfps=%.3f\nsom=%llu\nsom_pico=%d\n", av->timing.sample_rate, av->timing.fps, som_total, som_pico);
+    printf("sram=%zu\n", retro_get_memory_size(RETRO_MEMORY_SAVE_RAM));
+    mostrar_codigo_blargg();
+    mostrar_texto();
+    if (ppm)
+        gravar_ppm(ppm);
+
+    if (state) {
+        size_t n = retro_serialize_size();
+        void *dados = malloc(n);
+        if (!n || !dados || !retro_serialize(dados, n))
+            falhar("não consegui salvar o estado");
+        unsigned volta = quadro;
+        rodar(60);
+        unsigned long long antes = resumo();
+        quadro = volta;
+        if (!retro_unserialize(dados, n))
+            falhar("não consegui carregar o estado");
+        rodar(60);
+        printf("state=%s\n", resumo() == antes ? "ok" : "diferente");
+        free(dados);
+    }
+    nucleo_fechar();
+
+    if (reabrir) {
+        quadro = 0;
+        if (nucleo_abrir(rom, ".", &SAIDAS) != NUCLEO_OK)
+            falhar("não reabriu");
+        rodar(quadros);
+        printf("reabrir=%s\n", resumo() == final ? "ok" : "diferente");
+        nucleo_fechar();
+    }
+    return 0;
+}

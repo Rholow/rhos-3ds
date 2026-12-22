@@ -1,0 +1,279 @@
+// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, lista, ritmo e som.
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "caminhos.h"
+#include "lista.h"
+#include "pedido.h"
+#include "ritmo.h"
+#include "saves.h"
+
+static int falhas, conferidos;
+#define CONFERIR(cond) do { conferidos++; if (!(cond)) { falhas++; \
+    printf("FALHA %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+#define IGUAL(a, b) CONFERIR(strcmp((a), (b)) == 0)
+
+#define AGORA 4007059200000ull
+#define ROM "sdmc:/rhos-3ds/roms/nes/Meu Jogo.nes"
+
+static PedidoResultado ler(const char *texto, Pedido *p) { return pedido_interpretar(texto, strlen(texto), AGORA, p); }
+
+static void testar_pedido(void)
+{
+    Pedido p;
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=4007059199000\norigem=scan\nfim=1\n", &p) == PEDIDO_OK);
+    IGUAL(p.sistema, "nes");
+    IGUAL(p.rom, ROM);
+    IGUAL(p.origem, "scan");
+    // Sem quebra na última linha, com chave desconhecida, repetida e "=" no nome.
+    CONFERIR(ler("pedido=1\nsistema=gb\nsistema=nes\nx=y\nrom=sdmc:/a=b.nes\ncriado=4007059200000\nfim=1", &p) == PEDIDO_OK);
+    IGUAL(p.sistema, "nes");
+    IGUAL(p.rom, "sdmc:/a=b.nes");
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=sdmc:/Jogo..nes\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_OK);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=4007059140000\nfim=1\n", &p) == PEDIDO_OK);
+
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=4007059139999\nfim=1\n", &p) == PEDIDO_VENCIDO);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=4007059200001\nfim=1\n", &p) == PEDIDO_FUTURO);
+    CONFERIR(ler("pedido=2\nsistema=nes\nrom=" ROM "\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_VERSAO);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=4007059200000\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\nfim=1\ncriado=4007059200000\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("sistema=nes\npedido=1\nrom=" ROM "\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("pedido=1\nrom=" ROM "\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("pedido=1\nsistema=nes\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=12x\nfim=1\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=-5\nfim=1\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("\xEF\xBB\xBFpedido=1\nfim=1\n", &p) == PEDIDO_INCOMPLETO);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=/etc/passwd\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_ROM_INVALIDA);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=sdmc:/a/../b.nes\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_ROM_INVALIDA);
+    CONFERIR(ler("pedido=1\nsistema=nes\nrom=sdmc:/a.nes\r\ncriado=4007059200000\nfim=1\n", &p) == PEDIDO_ROM_INVALIDA);
+
+    // No limite de 512 bytes passa; com 513, não.
+    char texto[PEDIDO_TAMANHO_MAX + 2], rom[CAMINHO_MAX + 2];
+    memset(rom, 'a', sizeof rom);
+    memcpy(rom, "sdmc:/", 6);
+    rom[CAMINHO_MAX] = '\0';
+    snprintf(texto, sizeof texto, "pedido=1\nsistema=nes\nrom=%s\ncriado=4007059200000\nfim=1\n", rom);
+    CONFERIR(ler(texto, &p) == PEDIDO_OK && strlen(p.rom) == CAMINHO_MAX);
+    snprintf(texto, sizeof texto, "pedido=1\nsistema=nes\nrom=%sb\ncriado=4007059200000\nfim=1\n", rom);
+    CONFERIR(ler(texto, &p) == PEDIDO_ROM_INVALIDA);
+    memset(texto, 'x', sizeof texto);
+    CONFERIR(pedido_interpretar(texto, PEDIDO_TAMANHO_MAX + 1, AGORA, &p) == PEDIDO_GRANDE);
+
+    // Lixo aleatório não pode travar (o AddressSanitizer acusa leitura fora do lugar).
+    srand(1);
+    for (int i = 0; i < 20000; i++) {
+        size_t n = (size_t)rand() % 80;
+        char *lixo = malloc(n ? n : 1);
+        for (size_t j = 0; j < n; j++)
+            lixo[j] = "pedidosistemaromcriadofim=1\n\0\xC3"[rand() % 31];
+        pedido_interpretar(lixo, n, AGORA, &p);
+        free(lixo);
+    }
+
+    FILE *f = fopen("pedido.txt", "w");
+    fputs("pedido=1\nsistema=nes\nrom=" ROM "\ncriado=1\nfim=1\n", f);
+    fclose(f);
+    CONFERIR(pedido_ler("pedido.txt", AGORA, &p) == PEDIDO_VENCIDO);
+    CONFERIR(access("pedido.txt", F_OK) != 0);   // apagado mesmo quando não serve
+    CONFERIR(pedido_ler("pedido.txt", AGORA, &p) == PEDIDO_AUSENTE);
+}
+
+static void testar_argumentos(void)
+{
+    Pedido p;
+    char *so_app[] = { "app", NULL }, *com_rom[] = { "app", ROM, "--sistema=nes", NULL };
+    char *sem_disp[] = { "app", "/roms/a.nes", NULL }, *ruim[] = { "app", "jogo.nes", NULL };
+    char *sistema_longo[] = { "app", ROM, "--sistema=um-nome-grande-demais", NULL };
+    CONFERIR(pedido_dos_argumentos(1, so_app, &p) == PEDIDO_AUSENTE);
+    CONFERIR(pedido_dos_argumentos(0, NULL, &p) == PEDIDO_AUSENTE);
+    CONFERIR(pedido_dos_argumentos(3, com_rom, &p) == PEDIDO_OK);
+    IGUAL(p.rom, ROM);
+    IGUAL(p.sistema, "nes");
+    CONFERIR(pedido_dos_argumentos(2, sem_disp, &p) == PEDIDO_OK);
+    IGUAL(p.rom, "sdmc:/roms/a.nes");
+    IGUAL(p.sistema, "");
+    CONFERIR(pedido_dos_argumentos(2, ruim, &p) == PEDIDO_ROM_INVALIDA);
+    CONFERIR(pedido_dos_argumentos(3, sistema_longo, &p) == PEDIDO_OK);
+    IGUAL(p.sistema, "?");
+}
+
+static void testar_caminhos(void)
+{
+    char t[64];
+    IGUAL(caminho_nome("sdmc:/a/b.nes"), "b.nes");
+    IGUAL(caminho_nome("b.nes"), "b.nes");
+    CONFERIR(caminho_tem_extensao("a.NES", "nes") && caminho_tem_extensao("a.gen", "md|gen|smd"));
+    CONFERIR(!caminho_tem_extensao("a.ne", "nes") && !caminho_tem_extensao("nes", "nes"));
+    CONFERIR(!caminho_tem_extensao("pasta.nes/arquivo", "nes") && !caminho_tem_extensao("a.", "nes"));
+    caminho_encurtar(t, sizeof t, "curto.nes", 12);
+    IGUAL(t, "curto.nes");
+    caminho_encurtar(t, sizeof t, "um nome comprido.nes", 11);
+    IGUAL(t, "um n....nes");
+    caminho_encurtar(t, sizeof t, "ação e emoção.nes", 13);   // não parte uma letra acentuada
+    IGUAL(t, "ação ...o.nes");
+    CONFERIR(caminho_criar_pastas("./x/y/z") && access("x/y/z", F_OK) == 0 && caminho_criar_pastas("./x/y/z"));
+}
+
+static long tamanho(const char *arquivo)
+{
+    struct stat s;
+    return stat(arquivo, &s) == 0 ? (long)s.st_size : -1;
+}
+
+static void testar_saves(void)
+{
+    uint8_t sram[64] = { 0 }, outra[64] = { 0 };
+    Save s;
+    const char *arquivo = "./saves/nes/Jogo.nes.srm";
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", NULL, 0) == SAVE_NADA);
+    CONFERIR(save_gravar(&s) == SAVE_NADA);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", sram, sizeof sram) == SAVE_NADA);
+    CONFERIR(save_gravar(&s) == SAVE_NADA && tamanho(arquivo) == -1);   // nada mudou: não cria arquivo
+    sram[5] = 42;
+    CONFERIR(save_gravar(&s) == SAVE_GRAVADO && tamanho(arquivo) == 64);
+    CONFERIR(save_gravar(&s) == SAVE_NADA);
+    sram[6] = 43;
+    CONFERIR(save_gravar(&s) == SAVE_GRAVADO);                          // troca o que já existe
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_CARREGADO);
+    CONFERIR(memcmp(sram, outra, sizeof sram) == 0 && tamanho("./saves/nes/Jogo.nes.srm.tmp") == -1);
+
+    // Faltou energia entre apagar o velho e renomear o novo: vale o .tmp inteiro.
+    memset(outra, 0, sizeof outra);
+    rename(arquivo, "./saves/nes/Jogo.nes.srm.tmp");
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_CARREGADO && outra[5] == 42);
+    // .tmp pela metade é ignorado.
+    truncate("./saves/nes/Jogo.nes.srm.tmp", 10);
+    memset(outra, 0, sizeof outra);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_NADA && outra[5] == 0);
+    // Save ilegível: não abre e nunca grava por cima.
+    FILE *f = fopen(arquivo, "w");
+    fclose(f);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_ERRO);
+    outra[1] = 9;
+    CONFERIR(save_gravar(&s) == SAVE_NADA && tamanho(arquivo) == 0);
+    // Pasta que não dá para criar: avisa em vez de fingir que gravou.
+    CONFERIR(save_abrir(&s, "./saves/nes/Jogo.nes.srm/x", "a.nes", sram, sizeof sram) != SAVE_CARREGADO);
+    s.memoria = sram;
+    s.tamanho = sizeof sram;
+    s.resumo = 0;
+    CONFERIR(save_gravar(&s) == SAVE_ERRO);
+}
+
+static void testar_lista(void)
+{
+    Lista l;
+    CONFERIR(lista_carregar(&l, "./roms-vazia/nes", "nes") == 0 && access("roms-vazia/nes", F_OK) == 0);
+    lista_liberar(&l);
+    static const char *const NOMES[] = { "b.nes", "A.NES", "c.txt", "._a.nes", "é.nes" };
+    for (int i = 0; i < 5; i++) {
+        char caminho[64];
+        snprintf(caminho, sizeof caminho, "./roms-vazia/nes/%s", NOMES[i]);
+        fclose(fopen(caminho, "w"));
+    }
+    mkdir("./roms-vazia/nes/pasta.nes", 0777);
+    CONFERIR(lista_carregar(&l, "./roms-vazia/nes", "nes") == 3);
+    IGUAL(l.nomes[0], "A.NES");
+    IGUAL(l.nomes[1], "b.nes");
+    lista_liberar(&l);
+    CONFERIR(lista_carregar(&l, "./pedido-que-nao-existe\0", "nes") >= 0);
+    lista_liberar(&l);
+}
+
+static void testar_ritmo(void)
+{
+    // Jogo de 60: um quadro por vblank. PAL: 50 quadros a cada 59,83.
+    Ritmo r;
+    ritmo_iniciar(&r, 60.0988f, 100);
+    CONFERIR(ritmo_proximo(&r, 100) == 101 && ritmo_proximo(&r, 101) == 102);
+    CONFERIR(ritmo_proximo(&r, 104) == 103);   // atraso pequeno: compensa
+    CONFERIR(ritmo_proximo(&r, 200) == 200);   // atraso grande: esquece
+    ritmo_iniciar(&r, 50.007f, 0);
+    uint32_t v = 0;
+    for (int i = 0; i < 500; i++)
+        v = ritmo_proximo(&r, v);
+    CONFERIR(abs((int)v - 598) <= 1);
+
+    Medidor m;
+    medidor_iniciar(&m);
+    CONFERIR(medidor_fps(&m) == 0 && medidor_ms(&m) == 0);
+    int janelas = 0;
+    for (int i = 0; i < 1000; i++)
+        janelas += medidor_quadro(&m, 1.0 / 40, 20);
+    CONFERIR(janelas == 2 && fabsf(m.fps_janela - 40) < 0.2f && fabsf(medidor_fps(&m) - 40) < 0.1f);
+    CONFERIR(fabsf(medidor_ms(&m) - 20) < 0.01f);
+}
+
+// Simula a fila do ndsp: o jogo produz um pedaço por quadro e o DSP consome sem parar.
+// Mesmas contas de app/ctr/audio.c. Devolve quantas vezes a fila esvaziou depois do começo.
+static int simular_som(float fps, int travada_ms, float *taxa_min, float *taxa_max)
+{
+    const float taxa = 32000 * TELA_HZ / 60.0988f, pedaco = 32000 / 60.0988f, alvo = 3 * pedaco;
+    float fila = 0, ajuste = 1;
+    SomTaxa s;
+    som_iniciar(&s, alvo);
+    int vazia = 0;
+    bool tocando = false;
+    *taxa_min = 9;
+    *taxa_max = 0;
+    for (int i = 0; i < 6000; i++) {
+        float intervalo = 1.0f / fps + (i == 3000 ? travada_ms / 1000.0f : 0);
+        if (i % 7 == 0) intervalo += 0.003f;      // quadros nunca são perfeitamente iguais
+        if (i % 7 == 1) intervalo -= 0.003f;
+        if (tocando) {
+            fila -= taxa * ajuste * intervalo;
+            if (fila <= 0) {
+                fila = 0;
+                tocando = false;
+                vazia += i > 300;
+            }
+        }
+        fila += pedaco;
+        if (!tocando) {
+            if (fila < alvo) continue;
+            s.fila = fila;
+            tocando = true;
+        }
+        ajuste = som_taxa(&s, fila, alvo, intervalo * TELA_HZ);
+        if (i > 300 && i < 3000) {
+            if (ajuste < *taxa_min) *taxa_min = ajuste;
+            if (ajuste > *taxa_max) *taxa_max = ajuste;
+        }
+    }
+    return vazia;
+}
+
+static void testar_som(void)
+{
+    float menor, maior;
+    int vazia = simular_som(TELA_HZ, 0, &menor, &maior);
+    printf("som a 60: fila vazia %d vezes, taxa de %.4f a %.4f\n", vazia, menor, maior);
+    CONFERIR(vazia == 0 && menor >= 0.995f && maior <= 1.0051f);
+    CONFERIR(simular_som(TELA_HZ, 25, &menor, &maior) == 0);    // um engasgo de 25 ms não se ouve
+    CONFERIR(simular_som(TELA_HZ, 200, &menor, &maior) == 1);   // um de 200 ms corta só uma vez
+    for (int fps = 58; fps >= 34; fps -= 4) {
+        vazia = simular_som((float)fps, 0, &menor, &maior);
+        printf("som a %d: fila vazia %d vezes, taxa de %.4f a %.4f\n", fps, vazia, menor, maior);
+        CONFERIR(vazia == 0);
+    }
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 2 || chdir(argv[1]) != 0)
+        return 1;                  // precisa de uma pasta temporária vazia
+    testar_pedido();
+    testar_argumentos();
+    testar_caminhos();
+    testar_saves();
+    testar_lista();
+    testar_ritmo();
+    testar_som();
+    printf("unidade: %d conferidos, %d falhas\n", conferidos, falhas);
+    return falhas != 0;
+}

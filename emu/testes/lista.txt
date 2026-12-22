@@ -1,0 +1,29 @@
+# ROMs de teste, baixadas na hora e nunca guardadas (emu/docs/testes.md).
+# nome | núcleo | ROM | SHA-256 | quadros | opções do executor | texto na tela | hash da imagem | situação
+#
+# "falha conhecida": o núcleo erra mesmo, por ser rápido e não exato. O teste cobra que o resultado não mude.
+# O hash só entra aqui depois de alguém olhar a imagem (rodar.py --fotos).
+base=https://raw.githubusercontent.com/christopherpow/nes-test-roms/95d8f621ae55cee0d09b91519a8989ae0e64753b/
+
+nestest, instruções oficiais | fceumm | other/nestest.nes | f67d55fd6b3cf0bad1cc85f1df0d739c65b53e79cecb7fea8f77ec0eadab0004 | 400 | --botao 60:START --state --reabrir | OK Run all tests OK Branch tests OK Flag tests OK Immediate tests OK Implied tests OK Stack tests OK Accumulator tests OK (Indirect,X) tests OK Zeropage tests OK Absolute tests OK (Indirect),Y tests OK Absolute,Y tests OK Zeropage,X tests OK Absolute,X tests | 509f6b3f547dc940 | passa
+nestest, instruções não oficiais | fceumm | other/nestest.nes | f67d55fd6b3cf0bad1cc85f1df0d739c65b53e79cecb7fea8f77ec0eadab0004 | 500 | --botao 60:SELECT --botao 120:START | OK Run all tests OK NOP tests OK LAX tests OK SAX tests OK SBC test (opcode 0EBh) OK DCP tests OK ISB tests OK SLO tests OK RLA tests OK SRE tests OK RRA tests | 0a2409cb9ba15e84 | passa
+blargg instr_test-v5, oficiais | fceumm | instr_test-v5/official_only.nes | 589b8835deb5cbc69618dac193a3dbd675540f7f2794e2d2a92e97beb8abc3cb | 2400 | --state --reabrir | All 16 tests passed | a03e37a7fef485af | passa
+blargg cpu_test5 | fceumm | blargg_nes_cpu_test5/official.nes | 5b412b3940abe3f9ed562b86b93cf660688bee95eba927c4dacd53c9da89fe9a | 2000 |  | All tests complete | d0d58867f99109bd | passa
+blargg cpu_timing_test6 | fceumm | cpu_timing_test6/cpu_timing_test.nes | 6ab4fe8af23b12ca0dfccfc030de3d4069bf2498e3ef20ddcf1ca75555065b85 | 1100 |  | OFFICIAL INSTRUCTIONS ONLY PASSED | e70041ae4ea8bf7d | passa
+blargg branch_timing 1 | fceumm | branch_timing_tests/1.Branch_Basics.nes | 7b69e3044eaeb86317147a900d1f4a467b666f59d375ec1ba6658233f23786cd | 300 |  | BRANCH TIMING BASICS PASSED | 59faa16f1ea7250f | passa
+blargg branch_timing 2 | fceumm | branch_timing_tests/2.Backward_Branch.nes | f7966e9b86b04b4adb987439a442e926e9cfe6bb71436dd5dd56f41f9eb029a4 | 300 |  | BACKWARD BRANCH TIMING PASSED | b8970d309626036f | passa
+blargg branch_timing 3 | fceumm | branch_timing_tests/3.Forward_Branch.nes | d0fbc6b1899bc948172c45f37a981eb0dade212d7e807cc56efedae93d6f9c9b | 300 |  | FORWARD BRANCH TIMING PASSED | bfebf078192eaa31 | passa
+blargg sprite_hit 1 | fceumm | sprite_hit_tests_2005.10.05/01.basics.nes | 51819e8e502bd88fe3b7244198a074dbeef2e848f66c587be04b04f1f0d4bb52 | 300 |  | SPRITE HIT BASICS PASSED | 32eac1ade21ca965 | passa
+blargg sprite_hit 2 | fceumm | sprite_hit_tests_2005.10.05/02.alignment.nes | 125bbb3ce1e67370f1f4559c2ad3221e52a3e98880b9789400292b5f3a8b39e6 | 300 |  | SPRITE HIT ALIGNMENT PASSED | e35b27f33fac7783 | passa
+blargg sprite_overflow 1 | fceumm | sprite_overflow_tests/1.Basics.nes | 1a6782f63ccb3a3dd1aa6a24272036c9c3aa232c2d1ff0b21e872741a3ee4fe2 | 300 |  | SPRITE OVERFLOW BASICS PASSED | 3e5b9b7a386d331b | passa
+blargg ppu palette_ram | fceumm | blargg_ppu_tests_2005.09.15b/palette_ram.nes | 11c1de16c67795b247169819a34b9d4dd46165478d6de19d7cd6e7311e906a80 | 300 |  | $01 | df6f7999cab2de79 | passa
+blargg ppu vram_access | fceumm | blargg_ppu_tests_2005.09.15b/vram_access.nes | a0cde2a3c98d9f62afcba62d4e8f4f4228574ff96ce96fbfdc777e1393c16ee6 | 300 |  | $01 | df6f7999cab2de79 | passa
+blargg apu_test 1 | fceumm | apu_test/rom_singles/1-len_ctr.nes | aacf86c1d773badd11392e54506a43a06a3dd0b67a4c255909d1daf770a4a1e2 | 600 |  | 1-len_ctr Passed | 9a118d209aeb7fbb | passa
+blargg apu_test 2 | fceumm | apu_test/rom_singles/2-len_table.nes | c002ff1483b4dfb36a6eb004d49739cd58a2dff16e0bac167d5a7c12235caeeb | 600 |  | 2-len_table Passed | 00147fe9bc18805f | passa
+blargg apu_test 3 | fceumm | apu_test/rom_singles/3-irq_flag.nes | dd888551665937391a2d691b1f96d1858316dbfce4951306146e9e396367f079 | 600 |  | 3-irq_flag Passed | 0e8dea302328e54b | passa
+blargg apu_test 7 | fceumm | apu_test/rom_singles/7-dmc_basics.nes | 547324867ee0ba2aa11401001d8d1288530aa4e0ecaaac1667ce79980a388ec1 | 600 |  | 7-dmc_basics Passed | 203faa8f259b6eb5 | passa
+blargg apu_test 8 | fceumm | apu_test/rom_singles/8-dmc_rates.nes | 5d9a79a505b37fa277cacc95a362f7e2a56e59ace7a698213d78432cc06a8867 | 600 |  | 8-dmc_rates Passed | cf40c99839e9a1b7 | passa
+blargg apu_test, todos | fceumm | apu_test/apu_test.nes | 00d4722bae1c82a14528dd3220462d3fb9ce4b14b8cec996619dea23e07fef0a | 1200 |  | 4-jitter Failed #2 While running test 4 of 8 | d788a3beac303893 | falha conhecida
+blargg instr_test-v5, todas | fceumm | instr_test-v5/all_instrs.nes | 353870c157242e3d428ef7387109deaee0d2e158bdb432ab9aae4e657072c785 | 1200 |  | 03-immediate Failed While running test 3 of 16 | 5406f3cff6ae528b | falha conhecida
+blargg ppu_vbl_nmi | fceumm | ppu_vbl_nmi/ppu_vbl_nmi.nes | 8dbab1be785585c399cf055ef02147b788ab75fd80e81cf9568a2feafc03fb7d | 600 |  | 01-vbl_basics Failed #7 While running test 1 of 10 | f9653dceb4a79969 | falha conhecida
+blargg ppu sprite_ram | fceumm | blargg_ppu_tests_2005.09.15b/sprite_ram.nes | 81275795ea64dfe22f05e35ef3316e6cf84eba40fc9538fc637a08bf263a3110 | 300 |  | $02 | a62fd989e658418b | falha conhecida

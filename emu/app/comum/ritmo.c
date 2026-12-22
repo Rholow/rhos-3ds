@@ -24,14 +24,27 @@ uint32_t ritmo_proximo(Ritmo *r, uint32_t vblank)
     return (uint32_t)ceil(r->alvo - 1e-3);
 }
 
-float som_ajuste(float na_fila, float alvo)
+static float limitar(float v, float menor, float maior) { return v < menor ? menor : v > maior ? maior : v; }
+
+void som_iniciar(SomTaxa *s, float alvo)
 {
-    float erro = na_fila / alvo - 1.0f;
-    if (erro >= -0.5f)
-        return 1.0f + 0.005f * (erro > 1.0f ? 1.0f : erro);
-    // De 0,9975 (meia fila) até 0,5 (fila vazia).
-    float falta = (-0.5f - erro) * 2.0f;
-    return 0.9975f - 0.4975f * (falta > 1.0f ? 1.0f : falta);
+    s->fila = alvo;
+    s->atraso = 1.0f;
+}
+
+float som_taxa(SomTaxa *s, float na_fila, float alvo, float atraso)
+{
+    s->fila += (na_fila - s->fila) * 0.5f;
+    s->atraso += (limitar(atraso, 0.0f, 2.0f) - s->atraso) / 16.0f;
+
+    float cheia = s->fila / alvo;
+    float fino = 1.0f + 0.005f * limitar(cheia - 1.0f, -1.0f, 1.0f);
+    float velocidade = 1.0f / limitar(s->atraso, 1.0f, 2.0f);
+    // Um engasgo isolado quase não baixa a fila. Só a lentidão que dura chega a 70% dela.
+    float lento = limitar((1.0f - cheia) / 0.3f, 0.0f, 1.0f);
+    // Reserva de segurança: abaixo de meia fila, freia mais.
+    float freio = limitar(0.5f + cheia, 0.5f, 1.0f);
+    return (fino + (velocidade - fino) * lento) * freio;
 }
 
 void medidor_iniciar(Medidor *m) { memset(m, 0, sizeof *m); }

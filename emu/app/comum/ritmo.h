@@ -16,9 +16,13 @@ uint32_t ritmo_proximo(Ritmo *r, uint32_t vblank);
 float ritmo_fps_real(float fps_jogo);   // quadros por segundo que o jogo terá na tela
 
 // --- Som ---
-// Multiplicador da taxa, conforme quanto som há na fila. Perto do alvo, ajusta até 0,5%,
-// que não se ouve. Com a fila quase vazia (jogo lento), toca mais devagar em vez de estalar.
-float som_ajuste(float na_fila, float alvo);
+typedef struct { float fila, atraso; } SomTaxa;    // médias
+
+void som_iniciar(SomTaxa *s, float alvo);
+// Multiplicador da taxa do som. `na_fila`: amostras esperando. `atraso`: duração do último quadro
+// sobre a duração normal. Com a fila perto do alvo, ajusta até 0,5%, que não se ouve. Se o jogo não
+// dá conta de encher a fila, o som acompanha a velocidade dele (mais grave) em vez de estalar.
+float som_taxa(SomTaxa *s, float na_fila, float alvo, float atraso);
 
 // --- FPS ---
 typedef struct {
