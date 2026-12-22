@@ -39,7 +39,7 @@ Prompt Luma 1 (base):
 - [x] 2. luma/CLAUDE.md
 - [x] 3. Compilar o original e gerar o boot.firm
 - [x] 4. boot.firm avulso na pré-release rhos3ds-teste
-- [ ] 5. luma/docs/NOTAS.md
+- [x] 5. luma/docs/NOTAS.md
 - [ ] 6. Seção "RH Luma: base" em docs/teste-final.md
 
 ## transfer/
