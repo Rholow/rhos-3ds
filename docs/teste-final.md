@@ -278,7 +278,7 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 | Mega Drive 2 | [ ] | [ ] | [ ] | [ ] |
 | Mega Drive 3 | [ ] | [ ] | [ ] | [ ] |
 
-- [ ] Na tela de baixo, o botão "Pular quadros" mostra "Desligado".
+- [ ] Na tela de baixo, toque em "Mais": o botão "Pular quadros" mostra "Desligado".
 
 **SNES e Mega Drive no Old 3DS**, 1 jogo de cada. Podem ficar lentos, e o Mega Drive deve ficar bem lento: o teste aqui é o aviso e se dá para jogar.
 
@@ -288,11 +288,11 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 | "Voltar" volta para a lista de sistemas | [ ] | [ ] |
 | Abra de novo: o aviso aparece outra vez, com "Voltar" já marcado. Escolha "Continuar": o jogo abre, com imagem e som certos | [ ] | [ ] |
 | Feche e abra de novo: agora abre direto, sem o aviso | [ ] | [ ] |
-| Na tela de baixo, o botão "Pular quadros" mostra "Ligado". Toque nele: passa a "Desligado", e o jogo fica mais lento ou igual. Toque de novo para ligar | [ ] | [ ] |
+| Na tela de baixo, toque em "Mais": o botão "Pular quadros" mostra "Ligado". Toque nele: passa a "Desligado", e o jogo fica mais lento ou igual. Toque de novo para ligar | [ ] | [ ] |
 
 - [ ] Anote o que achou da velocidade com o pulo ligado: dá para jogar, ou não?
 
-**Filtros de tela**, com um jogo de NES e um de SNES. Os botões ficam na tela de baixo, durante o jogo: cada toque passa para a opção seguinte. Deixe a proporção em "Original" e a borda em "Preta", e toque em "Filtro" para passar por todos.
+**Filtros de tela**, com um jogo de NES e um de SNES. Os botões ficam na tela de baixo, durante o jogo, dentro de "Mais": cada toque passa para a opção seguinte. Deixe a proporção em "Original" e a borda em "Preta", e toque em "Filtro" para passar por todos.
 
 | Filtro | O que se vê | NES | SNES |
 |---|---|---|---|
@@ -313,10 +313,35 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 - [ ] Um jogo de Game Boy abre em "Suave", com a imagem na altura toda da tela.
 - [ ] Anote qual intensidade do CRT ficou melhor e se alguma está forte ou fraca demais.
 
+**Avanço rápido e câmera lenta**, com um jogo de Game Boy ou de NES. No Old, o avanço rende pouco ou nada nos sistemas marcados como lentos.
+- [ ] Na tela de baixo, segure o dedo em "Avançar (segure)": o botão fica laranja, o jogo acelera e o som fica baixo e abafado. Solte: tudo volta ao normal.
+- [ ] Segure o **R** no Old, ou o **ZR** no New: faz o mesmo.
+- [ ] Toque em "Mais" e em "Velocidade do avanço" até "3x", e depois até "Máximo". Volte e avance em cada um: o jogo não trava, e a imagem continua andando.
+- [ ] Em "Mais", toque em "Botão do avanço": passa a "Alternar". Agora um toque em "Avançar" liga, e outro desliga.
+- [ ] Toque em "Câmera lenta": 75%, depois 50%, depois "Desligada". O jogo fica mais lento em cada um, e o som, mais grave. No New, o **ZL** faz o mesmo.
+- [ ] Anote se o som do avanço está baixo demais, alto demais ou bom.
+
+**Save states**, com um jogo de SNES, um de Mega Drive e um de Game Gear, se houver:
+
+| Passo | SNES | Mega Drive | Game Gear |
+|---|---|---|---|
+| Toque em "Save states": o jogo para, e aparecem 4 espaços vazios | [ ] | [ ] | [ ] |
+| Aperte A: aparece a miniatura da cena no espaço 1, com o dia e a hora certos | [ ] | [ ] | [ ] |
+| Aperte B, jogue até outra cena, abra a tela de novo e aperte X: o jogo volta à cena salva, com imagem e som certos | [ ] | [ ] | [ ] |
+| Abra a tela, escolha o espaço 2 e salve. Aperte A de novo: ele pergunta "substituir?" antes de gravar por cima | [ ] | [ ] | [ ] |
+| Feche o jogo, abra de novo e carregue o espaço 1: volta à cena salva | [ ] | [ ] | [ ] |
+
+**Atalhos**, com um jogo de SNES:
+- [ ] Em "Mais", toque em "Atalhos". Com "Avançar" marcado, aperte A e depois SELECT + R juntos: aparece "SELECT + R" e "Gravado".
+- [ ] Aperte B e volte ao jogo: SELECT + R avança.
+- [ ] Abra outro jogo de SNES: o atalho continua valendo.
+
 **Save**, com o jogo que salva no cartucho:
 - [ ] Salve dentro do jogo, feche com L + R + START e abra de novo: o progresso está lá.
 - [ ] Salve, aperte HOME, feche o app pelo HOME Menu e abra de novo: o progresso está lá.
 - [ ] Salve, feche a tampa por alguns segundos e abra: o jogo continua, com som. Desligue o console pelo botão POWER e abra o jogo de novo: o progresso está lá.
+- [ ] Salve dentro do jogo, espere **pouco mais de 1 minuto** jogando e desligue o console segurando o POWER, sem fechar nada: ao abrir de novo, o progresso está lá. Durante a espera, o jogo não engasgou.
+- [ ] No `log.txt`, cada um desses casos tem uma linha "save gravado": "ao sair", "HOME Menu", "tampa fechada" e "a cada 60 s".
 - [ ] Se houver um New 3DS: com o mesmo microSD, o progresso feito no Old aparece nele.
 
 **Homebrew Launcher**
@@ -327,6 +352,7 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 - [ ] No Old 3DS, o log diz "Old 3DS" e 268 MHz. No New, "New 3DS" e 804 MHz, e a linha "processador acelerado" mostra perto de 3,0.
 - [ ] **Guarde uma cópia do `log.txt`**: é a primeira medição de verdade no Old, e ela decide o que acelerar depois. Os AVISOS de FPS abaixo de 55 no Old são esperados nos sistemas marcados como lentos.
 - [ ] As linhas "imagem (...)" trazem o tempo de cada filtro. O do processador fica abaixo de 1 ms, e o da GPU, abaixo de 8 ms.
+- [ ] As linhas "avanço 2x", "avanço 3x" e "avanço Máximo" mostram quantas vezes o jogo ficou mais rápido de verdade.
 - [ ] Nos jogos que foram na velocidade normal, "som falhou" traz 0 ou um número bem pequeno.
 
 **Sistemas que ainda não existem:** o passo a passo entra quando ficarem prontos.
