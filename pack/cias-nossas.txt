@@ -9,3 +9,4 @@ rh-emu-pce.cia 000400000ff3e600
 rh-emu-stella.cia 000400000ff3e700
 rh-emu-snes2002.cia 000400000ff3e800
 rh-emu-snes2005.cia 000400000ff3e900
+3ds-transfer.cia 000400000ff6a000
