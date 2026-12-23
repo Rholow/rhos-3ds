@@ -69,6 +69,15 @@ Prompt Luma 4 (desempenho):
 - [x] 7. Actions verde (build 31). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 8. Seção "RH Luma: desempenho" em docs/teste-final.md
 
+Prompt Luma 5 (ajustes por jogo), plano em luma/docs/por-jogo.md:
+- [x] 1. Plano: arquivo por title ID, formato e como o loader aplica
+- [ ] 2. Seção Jogo atual
+- [ ] 3. Aplicar ao abrir o jogo
+- [ ] 4. Arquivo corrompido vira `.bak`
+- [ ] 5. "Abra um jogo para ajustar" fora de um jogo
+- [ ] 6. Actions e pré-release
+- [ ] 7. Seção "RH Luma: ajustes por jogo" em docs/teste-final.md
+
 Onde parou: Luma 4 concluído. Nada foi testado no console: compilado, conferido no Actions, com a config e a seção Desempenho testadas na sessão com o sistema simulado.
 
 Próximo passo: prompt Luma 5, que preenche a seção Jogo atual: troque o item "Em breve" de `jogoAtualMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O Luma 6 faz o mesmo em `redeMenu`. O texto dos prompts 5 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha nova que precise ficar gravada vai em `luma/include/rh_config.h`.
