@@ -82,14 +82,12 @@ Prompt Luma 6 (rede):
 - [x] 1. Seção Rede: situação, sinal, IP e nome, a cada segundo e só com a tela aberta
 - [x] 2. Dicas para o roteador
 - [x] 3. "Wi-Fi desligado", sem chamar nenhum serviço de rede
-- [ ] 4. Actions e pré-release: **bloqueado pela cobrança da conta no GitHub**. Compilado e testado na sessão, e o pacote inteiro monta
+- [x] 4. Actions verde (build 41). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 5. Seção "RH Luma: rede" em docs/teste-final.md
 
-Onde parou: Luma 6 pronto no código, falta só o item 4. O build 38 falhou duas vezes sem começar: "recent account payments have failed or your spending limit needs to be increased". A pré-release rhos3ds-teste continua com o build 37, sem a seção Rede. Nada foi testado no console.
+Onde parou: Luma 6 concluído. Nada foi testado no console: compilado, conferido no Actions e testado na sessão com o sistema simulado. Os valores reais de sinal, IP e nome só o teste final mostra.
 
-Pendência do dono: acertar o pagamento ou o limite de gasto do GitHub, em Settings > Billing & plans. Vale para todas as pastas.
-
-Próximo passo: com a cobrança resolvida, disparar o build (comando em docs/build.md), conferir se ele fica verde e se o `boot.firm` avulso é igual ao do zip e ao compilado na sessão, e marcar o item 4. O SHA-256 do compilado no commit f2946a8 é `3269ffa7dfed79fa6021077dbd00376b7782f360afc48c0d0ce77e9c2ab2b370`. Depois, o prompt Luma 7, cujo texto não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha geral nova vai em `luma/include/rh_config.h`, e ajuste por jogo em `luma/include/rh_jogo.h`. A Rosalina está em 340 KB, 4 KB a mais que a original, e o build só avisa.
+Próximo passo: prompt Luma 7, cujo texto não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha geral nova vai em `luma/include/rh_config.h`, e ajuste por jogo em `luma/include/rh_jogo.h`. A Rosalina está em 340 KB, 4 KB a mais que a original, e o build só avisa.
 
 Para o `emu/`: "Miscellaneous options" > "Dump DSP firmware" agora é Ferramentas > Diversos > "Salvar o firmware do DSP no microSD". O caminho antigo ainda aparece em `emu/app/ctr/main.c`, em `emu/docs/estudo.md` e na seção do emulador em docs/teste-final.md.
 
