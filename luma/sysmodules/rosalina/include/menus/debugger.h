@@ -32,6 +32,7 @@
 extern Menu debuggerMenu;
 
 void debuggerFetchAndSetNextApplicationDebugHandleTask(void *argdata);
+Result debuggerEnable(void);
 Result debuggerDisable(s64 timeout);
 
 void DebuggerMenu_EnableDebugger(void);

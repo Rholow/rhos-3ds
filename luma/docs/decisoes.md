@@ -47,3 +47,12 @@ A árvore nova e o lugar de cada função estão em [menu-rh.md](menu-rh.md).
 - **Risco conhecido:** o próprio Luma3DS avisa que clock + L2 pode revelar defeitos em alguns jogos. Se um jogo travar no New 3DS, a volta ao padrão de fábrica está na seção.
 - **No Old 3DS nada mexe no clock.** O valor fica guardado no arquivo, mas o arm9 e o loader só o usam no New 3DS.
 - **A escolha é gravada antes de valer.** Se o cartão falhar, aparece um aviso e nada muda.
+- **Chaves na seção: depurador, InputRedirection e carregador de plugins.** Todos desligados por padrão. Chave ligada = liga na hora e em todo boot, quando o Wi-Fi conectar. Os itens antigos, em Ferramentas, continuam valendo só até desligar.
+- **Serviços do NOTAS.md que ficaram sem chave, e por quê:**
+  - Menu, fila de tarefas, tela de erro, porta dos plugins e avisos do sistema: sem eles o menu não abre, ou o console trava ao abrir um aplicativo ou ao desligar.
+  - Trapaças: não gastam nada enquanto o usuário não carrega uma. Uma chave desligada só faria a tela de trapaças parecer quebrada.
+  - Hora pela internet (NTP): não fica rodando. Roda uma vez, quando pedida no menu.
+- **A chave dos plugins é a mesma opção de Ferramentas** e continua no `config.ini` do Luma3DS (`plugin_loader_enabled`), porque homebrews também mudam esse valor. Duas cópias poderiam discordar.
+- **O serviço liga uma vez por boot.** Se a rede cair depois, a chave mostra "Ligado, mas parado agora", e o RH Luma não fica tentando de novo com um jogo aberto.
+- **Correção no InputRedirection:** no original, se a rede caía, os patches dos botões ficavam aplicados, e ligar de novo os tirava. Agora eles são desfeitos antes.
+- **Testado na sessão, fora do console:** a leitura da config com o arquivo cortado em cada ponto possível, e a seção com o sistema simulado (Old e New, Wi-Fi que cai, cartão que não grava).

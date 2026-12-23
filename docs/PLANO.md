@@ -63,11 +63,11 @@ Prompt Luma 4 (desempenho):
 - [x] 1. Uma função só de detecção Old/New: `rhIsN3DS()`, em `luma/include/rh_modelo.h`
 - [x] 2. New 3DS: 804 MHz + L2 por padrão, com volta ao padrão de fábrica
 - [x] 3. Old 3DS: "Clock fixo em 268 MHz neste modelo"
-- [ ] 4. Serviços de fundo desligados por padrão, com uma chave para cada um
+- [x] 4. Serviços de fundo desligados por padrão, com uma chave para cada um
 - [x] 5. Modelo, clock atual e memória livre na seção
 - [x] 6. Escolhas em `luma/rh/config.ini`, no microSD
 - [ ] 7. Actions verde e pré-release conferida
-- [ ] 8. Seção "RH Luma: desempenho" em docs/teste-final.md
+- [x] 8. Seção "RH Luma: desempenho" em docs/teste-final.md
 
 Onde parou: Luma 3 concluído. Nada foi testado no console: compilado, conferido no Actions e com a navegação e as telas do menu simuladas na sessão a partir do código.
 

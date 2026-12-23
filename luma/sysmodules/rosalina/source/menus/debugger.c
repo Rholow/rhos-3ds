@@ -86,6 +86,22 @@ void debuggerFetchAndSetNextApplicationDebugHandleTask(void *argdata)
     GDB_UnlockAllContexts(&gdbServer);
 }
 
+Result debuggerEnable(void)
+{
+    Result res = GDB_InitializeServer(&gdbServer);
+    Handle handles[3] = { gdbServer.super.started_event, gdbServer.super.shall_terminate_event, preTerminationEvent };
+    s32 idx;
+    if(R_SUCCEEDED(res))
+    {
+        debuggerCreateSocketThread();
+        debuggerCreateDebugThread();
+        res = svcWaitSynchronizationN(&idx, handles, 3, false, 5 * 1000 * 1000 * 1000LL);
+        if(res == 0) res = gdbServer.super.init_result;
+    }
+
+    return res;
+}
+
 Result debuggerDisable(s64 timeout)
 {
     Result res = 0;
@@ -139,16 +155,7 @@ void DebuggerMenu_EnableDebugger(void)
 
             if(!done)
             {
-                res = GDB_InitializeServer(&gdbServer);
-                Handle handles[3] = { gdbServer.super.started_event, gdbServer.super.shall_terminate_event, preTerminationEvent };
-                s32 idx;
-                if(R_SUCCEEDED(res))
-                {
-                    debuggerCreateSocketThread();
-                    debuggerCreateDebugThread();
-                    res = svcWaitSynchronizationN(&idx, handles, 3, false, 5 * 1000 * 1000 * 1000LL);
-                    if(res == 0) res = gdbServer.super.init_result;
-                }
+                res = debuggerEnable();
 
                 if(res != 0)
                     sprintf(buf, "Starting debugger... failed (0x%08lx).", (u32)res);

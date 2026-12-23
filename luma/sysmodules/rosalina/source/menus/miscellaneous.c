@@ -88,6 +88,12 @@ void MiscellaneousMenu_UpdateTemperatureUnitEntry(void)
         miscellaneousMenu.items[6].title = "Mostrar a temperatura em Fahrenheit";
 }
 
+// A seção Desempenho também liga e desliga, e a rede pode cair: o texto segue o estado de verdade
+void MiscellaneousMenu_UpdateInputRedirectionEntry(void)
+{
+    miscellaneousMenu.items[2].title = inputRedirectionEnabled ? "Desligar o InputRedirection" : "Ligar o InputRedirection";
+}
+
 void MiscellaneousMenu_ToggleTemperatureUnit(void)
 {
     // Stored in MCU, saved immediately
@@ -218,8 +224,6 @@ void MiscellaneousMenu_InputRedirection(void)
         res = InputRedirection_Disable(5 * 1000 * 1000 * 1000LL);
         if(res != 0)
             sprintf(buf, "Failed to stop InputRedirection (0x%08lx).", (u32)res);
-        else
-            miscellaneousMenu.items[2].title = "Ligar o InputRedirection";
     }
     else
     {
@@ -254,31 +258,10 @@ void MiscellaneousMenu_InputRedirection(void)
             Draw_DrawString(10, 30, COLOR_WHITE, "Starting InputRedirection...");
             if(!done)
             {
-                res = InputRedirection_DoOrUndoPatches();
-                if(R_SUCCEEDED(res))
-                {
-                    res = svcCreateEvent(&inputRedirectionThreadStartedEvent, RESET_STICKY);
-                    if(R_SUCCEEDED(res))
-                    {
-                        inputRedirectionCreateThread();
-                        res = svcWaitSynchronization(inputRedirectionThreadStartedEvent, 10 * 1000 * 1000 * 1000LL);
-                        if(res == 0)
-                            res = (Result)inputRedirectionStartResult;
-
-                        if(res != 0)
-                        {
-                            svcCloseHandle(inputRedirectionThreadStartedEvent);
-                            InputRedirection_DoOrUndoPatches();
-                            inputRedirectionEnabled = false;
-                        }
-                        inputRedirectionStartResult = 0;
-                    }
-                }
+                res = InputRedirection_Enable();
 
                 if(res != 0)
                     sprintf(buf, "Starting InputRedirection... failed (0x%08lx).", (u32)res);
-                else
-                    miscellaneousMenu.items[2].title = "Desligar o InputRedirection";
 
                 done = true;
             }
@@ -314,6 +297,8 @@ void MiscellaneousMenu_InputRedirection(void)
         Draw_Unlock();
     }
     while(!(waitInput() & KEY_B) && !menuShouldExit);
+
+    MiscellaneousMenu_UpdateInputRedirectionEntry();
 }
 
 void MiscellaneousMenu_UpdateTimeDateNtp(void)

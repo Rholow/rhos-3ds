@@ -36,3 +36,6 @@ O resto veio da release. Para ver o que já mudamos no código do Luma3DS, compa
 - `preparar.sh`: instala o firmtool no container.
 - `assets/`: arte da splash em PNG, o script que a desenha e o conversor usado no build.
 - `include/rh_luma.h`: nome e versão do RH Luma, num lugar só.
+- `include/rh_modelo.h`: `rhIsN3DS()`, a única detecção de Old/New.
+- `include/rh_config.h`: config própria, `/luma/rh/config.ini` no microSD.
+- `sysmodules/rosalina/source/menus/desempenho.c`: seção Desempenho do menu.

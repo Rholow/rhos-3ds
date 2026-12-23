@@ -48,6 +48,12 @@ Cuidados:
 - **Versão do formato: 3.16.** Se a do arquivo for diferente, o arm9 volta tudo ao padrão e abre a tela de configuração. Mudar esse número zera as opções do usuário.
 - **Ao subir de versão, o arm9 também copia o `boot.firm` para a memória interna** (CTRNAND) e faz backup de arquivos do console em `/luma/backups`: `doLumaUpgradeProcess`, em `arm9/source/fs.c`. O arquivo vazio `/luma/.i_am_fine_with_outdated_luma_on_nand` desliga a parte da memória interna. A pasta de backups tem dados únicos do console e nunca pode ir para o repositório nem para o pacote.
 
+**`/luma/rh/config.ini`**: a config própria do RH Luma
+- Tudo sobre o formato fica em `include/rh_config.h`: ler, escrever e padrão. O `testes/config.c` testa a cada build.
+- O arm9 lê em todo boot e recria se faltar ou estiver corrompida (`readRhConfig`, em `arm9/source/config.c`). As escolhas vão num número de 32 bits: `rhConfig` no `CfwInfo`, lido por `svcGetSystemInfo(&x, 0x10000, RH_CFG_INFO)`.
+- A Rosalina guarda as atuais em `rhEscolhas` e grava em `R/menus/desempenho.c` (`mudarEscolhas`).
+- Opção nova: um bit e um nome em `include/rh_config.h`, um caso em `testes/config.c`, e pronto. Quem tem um arquivo antigo ganha o padrão da opção nova e mantém o resto. Só mude `RH_CFG_VERSAO` se quiser zerar as escolhas de todos.
+
 ## 3. Clock e cache L2 do New 3DS
 | O quê | Onde |
 |---|---|
@@ -57,7 +63,8 @@ Cuidados:
 | Travar no máximo | bits 2 (trava) e 3 (solta) da mesma chamada, em `K/svc/KernelSetState.c` |
 | Usar o núcleo 2 para threads de aplicativo | `app_syscore_threads_on_core_2`: `K/svc/CreateThread.c` e `sysmodules/pm/source/reslimit.c` |
 
-- O ajuste do menu não é salvo. O NS aplica a configuração de cada aplicativo ao abri-lo.
+- No RH Luma, o padrão é `clock+l2`. O valor vem de `/luma/rh/config.ini` (`cpu_new_3ds`), que entra no lugar do `config.ini` em todo boot, e se muda na seção Desempenho. Vale ao reiniciar, porque o patch no NS é feito uma vez por boot.
+- O ajuste do Menu do New 3DS não é salvo. O NS aplica a configuração de cada aplicativo ao abri-lo.
 - A escolha global não vale para jogos feitos para o New 3DS, que já pedem o seu clock.
 - **Não existe ajuste por jogo.** Quem sabe qual título está abrindo é o loader (`L/loader.c`) e o pm (`sysmodules/pm/source/launch.c`).
 - No Old 3DS a chamada `0x10001` devolve erro, e nada disso aparece.
@@ -84,10 +91,12 @@ Todos começam no `main` de `R/main.c`.
 | Tela de erro (`err:f`), com registro em `/luma/errdisp.txt` | `R/errdisp.c` | sempre |
 | Porta `plg:ldr`, dos plugins | `R/plugin/plgloader.c` | sempre |
 | Avisos do sistema: dormir, abrir a tampa, desligar | `R/main.c`, `R/sleep.c`, `R/shell.c` | sempre |
-| Controle pela rede (InputRedirection, UDP 4950) | `R/input_redirection.c` | só se ligado no menu |
-| Depurador GDB pela rede | `R/gdb.c`, `R/gdb/`, `R/menus/debugger.c` | só se ligado no menu |
+| Controle pela rede (InputRedirection, UDP 4950) | `R/input_redirection.c` | desligado; chave na seção Desempenho ou, só até desligar, em Diversos |
+| Depurador GDB pela rede | `R/gdb.c`, `R/gdb/`, `R/menus/debugger.c` | desligado; chave na seção Desempenho ou, só até desligar, em Depurador |
 | Hora pela internet (NTP) | `R/ntp.c` | só quando pedido no menu |
 | Rede usada pelos três acima | `R/minisoc.c`, `R/sock_util.c` | junto com eles |
+
+**Serviço com chave** (`Servico`, em `R/menus/desempenho.c`): a escolha é um bit da config do RH Luma. Com a chave ligada, `Desempenho_LigarServicosPendentes`, chamada pela thread do menu, liga o serviço uma vez por boot, quando o Wi-Fi fica de pé. Para dar chave a outro serviço, crie mais um `Servico` com as funções de ligar, desligar e dizer se está ligado.
 
 Cuidados para um serviço novo:
 - As threads usam pilhas pequenas e fixas (0xD00 a 0x5000 bytes). Nada de vetor grande dentro de função.

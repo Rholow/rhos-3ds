@@ -32,7 +32,13 @@ Dois limites do original:
 ## Árvore nova
 ```
 Menu da Rosalina
-├── Desempenho       "Em breve" (Luma 4)
+├── Desempenho       Luma 4, em R/menus/desempenho.c
+│   ├── Clock: [...]                       só no New 3DS
+│   ├── Clock fixo em 268 MHz neste modelo só no Old 3DS, sem função
+│   ├── Depurador (GDB): [...]
+│   ├── InputRedirection: [...]
+│   ├── Carregador de plugins: [...]       a mesma opção de Ferramentas
+│   └── (embaixo) modelo, clock atual e memória livre
 ├── Jogo atual       "Em breve" (Luma 5)
 ├── Rede             "Em breve" (Luma 6)
 ├── Ferramentas      tudo o que era do menu principal, na mesma ordem

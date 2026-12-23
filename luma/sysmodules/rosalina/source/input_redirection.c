@@ -38,6 +38,9 @@
 bool inputRedirectionEnabled = false;
 Handle inputRedirectionThreadStartedEvent;
 
+static bool hidPatched = false;
+static bool irPatched = false;
+
 static MyThread inputRedirectionThread;
 static u8 CTR_ALIGN(8) inputRedirectionThreadStack[0x4000];
 
@@ -417,9 +420,43 @@ static Result InputRedirection_DoUndoHidPatches(Handle processHandle, bool doPat
     return res;
 }
 
+Result InputRedirection_Enable(void)
+{
+    if(inputRedirectionEnabled)
+        return 0;
+
+    // Se a rede caiu, a thread terminou sozinha e deixou os patches: tira antes, senão a chamada abaixo os desfaria
+    Result res = InputRedirection_Disable(5 * 1000 * 1000 * 1000LL);
+    if(R_FAILED(res))
+        return res;
+
+    res = InputRedirection_DoOrUndoPatches();
+    if(R_SUCCEEDED(res))
+    {
+        res = svcCreateEvent(&inputRedirectionThreadStartedEvent, RESET_STICKY);
+        if(R_SUCCEEDED(res))
+        {
+            inputRedirectionCreateThread();
+            res = svcWaitSynchronization(inputRedirectionThreadStartedEvent, 10 * 1000 * 1000 * 1000LL);
+            if(res == 0)
+                res = (Result)inputRedirectionStartResult;
+
+            if(res != 0)
+            {
+                svcCloseHandle(inputRedirectionThreadStartedEvent);
+                InputRedirection_DoOrUndoPatches();
+                inputRedirectionEnabled = false;
+            }
+            inputRedirectionStartResult = 0;
+        }
+    }
+
+    return res;
+}
+
 Result InputRedirection_Disable(s64 timeout)
 {
-    if(!inputRedirectionEnabled)
+    if(!inputRedirectionEnabled && !hidPatched)
         return 0;
 
     Result res = InputRedirection_DoOrUndoPatches();
@@ -435,9 +472,6 @@ Result InputRedirection_Disable(s64 timeout)
 
 Result InputRedirection_DoOrUndoPatches(void)
 {
-    static bool hidPatched = false;
-    static bool irPatched = false;
-
     Handle hidProcHandle = 0, irProcHandle = 0;
 
     // Prevent hid and ir from running, in any case

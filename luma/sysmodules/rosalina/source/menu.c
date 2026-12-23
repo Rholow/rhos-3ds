@@ -35,6 +35,7 @@
 #include "luma_config.h"
 #include "menus/n3ds.h"
 #include "menus/desempenho.h"
+#include "menus/miscellaneous.h"
 #include "menus/cheats.h"
 #include "minisoc.h"
 #include "plugin.h"
@@ -378,6 +379,7 @@ void menuThreadMain(void)
             continue;
 
         Cheat_ApplyCheats();
+        Desempenho_LigarServicosPendentes();
 
         u32 kHeld = scanHeldKeys();
 
@@ -386,6 +388,7 @@ void menuThreadMain(void)
             menuEnter();
             if(isN3DS) N3DSMenu_UpdateStatus();
             PluginLoader__UpdateMenu();
+            MiscellaneousMenu_UpdateInputRedirectionEntry();
             menuShow(&rosalinaMenu);
             menuLeave();
         }
