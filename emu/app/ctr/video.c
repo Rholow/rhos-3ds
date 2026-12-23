@@ -5,15 +5,20 @@
 #include <string.h>
 
 #define LADO_MAX 512
+#define CORTAR_LINHA(sim) ((sim) << 2)   // a linha de entrada é maior que a de saída (a libctru não dá nome)
 
 C3D_RenderTarget *video_cima, *video_baixo;
 
 // O núcleo desenha num buffer enquanto a GPU ainda pode estar lendo o outro.
 static uint16_t *buffers[2];
 static int atual;
-static unsigned buf_l, buf_a;      // tamanho dos buffers e da textura, em potência de 2
-static C3D_Tex textura;
-static bool tem_textura, imagem_nova;
+static unsigned buf_l, buf_a;      // tamanho dos buffers, em potência de 2; a largura é a da textura
+// Imagem que já está na memória da GPU, na área do próprio núcleo (Snes9x): vai sem cópia.
+static const uint16_t *direta;
+static unsigned direta_l;          // pixels de uma linha à outra
+static C3D_Tex textura;            // uma só, para todos os quadros
+static unsigned tex_l, tex_a;      // 0: não existe
+static bool imagem_nova;
 static unsigned jogo_l, jogo_a;
 static unsigned jogo_x, jogo_y;    // onde a imagem começa no buffer: o núcleo pode pular linhas
 
@@ -54,21 +59,33 @@ void video_jogo(const Sistema *s)
     escala_l = escala_a = 0;
 }
 
+// A GPU pode estar lendo: dois quadros vazios esperam ela terminar.
+static void esperar_gpu(void)
+{
+    for (int i = 0; i < 2; i++)
+        if (C3D_FrameBegin(0))
+            C3D_FrameEnd(0);
+}
+
 static void soltar_buffers(void)
 {
-    // A GPU pode estar lendo: um quadro vazio espera ela terminar.
-    if (C3D_FrameBegin(0))
-        C3D_FrameEnd(0);
-    if (C3D_FrameBegin(0))
-        C3D_FrameEnd(0);
-    if (tem_textura)
-        C3D_TexDelete(&textura);
-    tem_textura = false;
+    if (!buf_l)
+        return;
+    esperar_gpu();
     for (int i = 0; i < 2; i++) {
         linearFree(buffers[i]);
         buffers[i] = NULL;
     }
     buf_l = buf_a = 0;
+}
+
+static void soltar_textura(void)
+{
+    if (!tex_l)
+        return;
+    esperar_gpu();
+    C3D_TexDelete(&textura);
+    tex_l = tex_a = 0;
 }
 
 void video_encerrar(void)
@@ -77,8 +94,8 @@ void video_encerrar(void)
         C3D_RenderTargetDelete(alvo_ampliada);
         C3D_TexDelete(&ampliada);
     }
-    if (buf_l)
-        soltar_buffers();
+    soltar_buffers();
+    soltar_textura();
     C2D_Fini();
     C3D_Fini();
     gfxExit();
@@ -92,28 +109,40 @@ static unsigned potencia(unsigned n)
     return p;
 }
 
-static bool preparar(unsigned largura, unsigned altura)
+static bool preparar_textura(unsigned largura, unsigned altura)
 {
     if (largura == 0 || altura == 0 || largura > LADO_MAX || altura > LADO_MAX)
         return false;
     unsigned l = potencia(largura), a = potencia(altura);
-    if (l <= buf_l && a <= buf_a)
+    if (l <= tex_l && a <= tex_a)
         return true;
-    if (buf_l)
-        soltar_buffers();
-    size_t bytes = l * a * sizeof(uint16_t);
+    soltar_textura();
+    if (!C3D_TexInitVRAM(&textura, l, a, GPU_RGB565) && !C3D_TexInit(&textura, l, a, GPU_RGB565))
+        return false;
+    tex_l = l;
+    tex_a = a;
+    return true;
+}
+
+static bool preparar(unsigned largura, unsigned altura)
+{
+    if (!preparar_textura(largura, altura))
+        return false;
+    if (buf_l == tex_l && buf_a == tex_a)
+        return true;
+    soltar_buffers();
+    size_t bytes = tex_l * tex_a * sizeof(uint16_t);
     for (int i = 0; i < 2; i++) {
         buffers[i] = linearAlloc(bytes);
         if (buffers[i])
             memset(buffers[i], 0, bytes);
     }
-    tem_textura = C3D_TexInitVRAM(&textura, l, a, GPU_RGB565) || C3D_TexInit(&textura, l, a, GPU_RGB565);
-    if (!buffers[0] || !buffers[1] || !tem_textura) {
+    buf_l = tex_l;
+    buf_a = tex_a;
+    if (!buffers[0] || !buffers[1]) {
         soltar_buffers();
         return false;
     }
-    buf_l = l;
-    buf_a = a;
     return true;
 }
 
@@ -125,9 +154,33 @@ uint16_t *video_destino(unsigned largura, unsigned altura, size_t *passo_bytes)
     return buffers[atual];
 }
 
+extern u32 __ctru_linear_heap, __ctru_linear_heap_size;
+
+// A GPU consegue ler a imagem de onde ela está? O bloco tem de ser da memória linear, alinhado, e a
+// textura não pode ser mais larga que a linha dele.
+static bool serve_direto(const uint16_t *imagem, unsigned largura, unsigned altura, size_t passo_bytes)
+{
+    u32 inicio = (u32)imagem, fim = inicio + passo_bytes * ((altura + 7) & ~7u);
+    return inicio >= __ctru_linear_heap && fim <= __ctru_linear_heap + __ctru_linear_heap_size &&
+           inicio % 16 == 0 && passo_bytes % 32 == 0 && passo_bytes / 2 <= 1024 &&
+           preparar_textura(largura, altura) && tex_l <= passo_bytes / 2;
+}
+
 void video_receber(const uint16_t *imagem, unsigned largura, unsigned altura, size_t passo_bytes)
 {
-    if (!imagem || !preparar(largura, altura))
+    if (!imagem)
+        return;
+    direta = NULL;
+    if (serve_direto(imagem, largura, altura, passo_bytes)) {
+        direta = imagem;
+        direta_l = passo_bytes / sizeof(uint16_t);
+        jogo_x = jogo_y = 0;
+        jogo_l = largura;
+        jogo_a = altura;
+        imagem_nova = true;
+        return;
+    }
+    if (!preparar(largura, altura))
         return;
     const uint16_t *b = buffers[atual];
     if (imagem >= b && imagem < b + buf_l * buf_a) {
@@ -151,6 +204,7 @@ void video_limpar_jogo(void)
 {
     jogo_l = jogo_a = 0;
     imagem_nova = false;
+    direta = NULL;                 // a memória é do núcleo, que vai fechar
 }
 
 static void desenhar(C3D_Tex *tex, unsigned x, unsigned y, unsigned l, unsigned a, float para_x, float para_y,
@@ -167,20 +221,25 @@ static void desenhar(C3D_Tex *tex, unsigned x, unsigned y, unsigned l, unsigned 
 
 void video_desenhar_jogo(void)
 {
-    bool mostrar = jogo_l && buf_l && sistema;
+    bool mostrar = jogo_l && tex_l && sistema;
     bool ampliar = false;
     if (mostrar) {
         if (imagem_nova) {
-            // A GPU converte a imagem em linhas para o formato em blocos da textura.
-            size_t bytes = buf_l * (jogo_y + jogo_a) * sizeof(uint16_t);
-            GSPGPU_FlushDataCache(buffers[atual], bytes);
-            C3D_SyncDisplayTransfer((u32 *)buffers[atual], GX_BUFFER_DIM(buf_l, buf_a),
-                                    (u32 *)textura.data, GX_BUFFER_DIM(buf_l, buf_a),
+            // O formato é o mesmo (RGB565). A GPU só rearruma as linhas nos blocos da textura.
+            // O núcleo pode começar o próximo quadro com a GPU ainda lendo `direta`: ela lê a imagem
+            // inteira em menos tempo do que ele leva para chegar à primeira linha visível.
+            const uint16_t *origem = direta ? direta : buffers[atual];
+            unsigned linha = direta ? direta_l : buf_l, linhas = (jogo_y + jogo_a + 7) & ~7u;
+            GSPGPU_FlushDataCache(origem, linha * linhas * sizeof(uint16_t));
+            C3D_SyncDisplayTransfer((u32 *)origem, GX_BUFFER_DIM(linha, linhas),
+                                    (u32 *)textura.data, GX_BUFFER_DIM(tex_l, linhas),
                                     GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(1) |
+                                    CORTAR_LINHA(linha != tex_l) |
                                     GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGB565) |
                                     GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB565) |
                                     GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO));
-            atual ^= 1;
+            if (!direta)
+                atual ^= 1;
             imagem_nova = false;
         }
         bool mudou = escala_l != jogo_l || escala_a != jogo_a;
