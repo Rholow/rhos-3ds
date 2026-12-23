@@ -8,7 +8,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 |---|---|---|---|
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
-| 2 | 3ds-transfer | transfer/ | em andamento: T1 a T4 feitos, falta do T5 em diante |
+| 2 | 3ds-transfer | transfer/ | pronto: T1 a T5 feitos |
 | 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 4 de 9 feitos |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
@@ -130,16 +130,22 @@ Prompt T4 (segurança, erros e FTP opcional):
 - [x] 8. Seção "Segurança e FTP (T4)" em transfer/docs/teste-final.md
 - [x] 9. Plano em dia
 
-Onde parou: T4 concluído, app na versão 0.4.0. Conferido no Chromium, no FileZilla e no emulador Azahar (Old e New). Nada foi testado no console, no Safari ou no Firefox, e a velocidade de verdade só sai no teste final.
+Prompt T5 (`.cia` e fechamento):
+- [x] 1. Ícone, banner e som próprios, em transfer/gfx/
+- [x] 2. `.cia` com bannertool e makerom, title ID `000400000FF6A000`
+- [x] 3. `.3dsx` e `.cia` no Makefile e no testar-ci.sh, que confere se os antigos sumiram
+- [x] 4. Os dois no zip e avulsos na pré-release rhos3ds-teste
+- [x] 5. transfer/docs/teste-final.md numa lista única, de 58 passos
+- [x] 6. transfer/CLAUDE.md e transfer/docs/decisoes.md revistos para o fechamento da v0.1
+- [x] 7. Plano em dia
 
-Para o T5:
-- O texto do prompt T5 não está no repositório.
-- Ainda falta o `.cia`, que precisa de title ID, ícone, banner e cadastro em pack/cias-nossas.txt.
-- As regras de gravação (espaço, nome, arquivo repetido) ficam só em `transfer/source/core/recepcao.c`, usada pela página e pelo FTP. Uma opção nova entra em `transfer/source/core/config.h`.
-- As rotas do servidor estão no começo de `transfer/source/core/servidor.h`. Para ver a página num navegador da sessão, use `transfer/tools/servir.c`.
-- As ROMs do `emu/` ficam em `sdmc:/rhos-3ds/roms/<sistema>/`. O `destinos.ini` tem só os destinos pedidos no T3; dá para acrescentar uma seção por sistema.
+Onde parou: 3ds-transfer pronto, na versão 0.5.0. Falta só conferir o build 35 e a pré-release. Nada foi testado no console: o `.cia` foi instalado e usado no emulador Azahar, como Old e como New. O artefato do Actions depende da cota da conta (veja a pendência na seção Base).
 
-Próximo passo: Prompt T5.
+Próximo passo: nenhum aqui até o fechamento. O resumo para a v0.1 está no fim de [transfer/docs/decisoes.md](../transfer/docs/decisoes.md).
+
+Para o `scan/`: o unique ID `0xFF6A0` é do 3ds-transfer. Ele aparece no HOME Menu como um app comum, e o lugar dele é a pasta de utilitários.
+Para o `emu/`: o `destinos.ini` do 3ds-transfer ainda não tem as pastas de `sdmc:/rhos-3ds/roms/`. Dá para acrescentar uma seção por sistema em `transfer/source/core/destinos.c`.
+Para o fechamento: o pacote não traz o FBI, e sem ele os `.cia` do grupo não são instalados.
 
 ## emu/
 
