@@ -551,14 +551,19 @@ static void cmd_pwd(Ftp *f, FtpSessao *s, const char *texto)
     responder_pasta(s, 257, s->pasta, "");
 }
 
+// Sem a barra do fim, menos na raiz: nem todo sistema aceita.
+static void pasta_completa(const Ftp *f, const char *pasta, char saida[COMPLETO])
+{
+    int n = snprintf(saida, COMPLETO, "%s%s", f->ambiente->raiz, pasta);
+    if (*pasta)
+        saida[n - 1] = '\0';
+}
+
 static bool pasta_existe(const Ftp *f, const char *pasta)
 {
     char completo[COMPLETO];
     struct stat info;
-    int n = snprintf(completo, sizeof completo, "%s%s", f->ambiente->raiz, pasta);
-    // Sem a barra do fim, menos na raiz.
-    if (*pasta)
-        completo[n - 1] = '\0';
+    pasta_completa(f, pasta, completo);
     return stat(completo, &info) == 0 && S_ISDIR(info.st_mode);
 }
 
@@ -641,7 +646,7 @@ static void listar(Ftp *f, FtpSessao *s, const char *texto, FtpFormato formato)
     }
     if (!pronta_para_dados(s))
         return;
-    snprintf(completo, sizeof completo, "%s%s", f->ambiente->raiz, s->lista_pasta);
+    pasta_completa(f, s->lista_pasta, completo);
     s->lista = opendir(completo);
     if (!s->lista) {
         parar_dados(f, s, "");

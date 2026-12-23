@@ -177,3 +177,8 @@
 - **Sem data nos arquivos do 3DS**: a libctru não informa a data junto com o tamanho, e perguntar à parte deixaria a lista mais lenta no Old.
 - **Sem criptografia**: o FileZilla avisa disso na primeira conexão.
 - **Conferido na sessão** com o FileZilla, o curl e o ftplib do Python, contra o mesmo servidor rodando no Linux.
+
+### Conferência no Azahar (T4)
+- **Conferido nos modos Old e New 3DS**: as telas novas, o X ligando e desligando o FTP, a escolha lembrada ao abrir de novo, envio e leitura por FTP, B no meio de um envio pela página e pelo FTP, e o aviso "Esta rede não é local" com um IP de fora.
+- **Queda da rede no meio de um envio**: tirando o emulador da rede, o arquivo pela metade é apagado em 30 segundos, e o app volta a atender quando a rede volta. O emulador não avisa o app de que o Wi-Fi caiu; por isso a tela "Sem rede" no meio de um envio só sai no teste final.
+- **Para repetir**: o Azahar descobre o próprio IP abrindo uma conexão com 8.8.8.8 na porta 53. Numa rede fechada, isso pede `ip route add local 8.8.8.8 dev lo src <ip>` e algo escutando na porta 53.
