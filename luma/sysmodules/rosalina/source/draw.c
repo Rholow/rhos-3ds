@@ -119,6 +119,15 @@ u32 Draw_DrawFormattedString(u32 posX, u32 posY, u32 color, const char *fmt, ...
     return Draw_DrawString(posX, posY, color, buf);
 }
 
+void Draw_FillRect(u32 posX, u32 posY, u32 width, u32 height, u32 color)
+{
+    u16 *const fb = (u16 *)FB_BOTTOM_VRAM_ADDR;
+
+    for(u32 x = posX; x < posX + width; x++)
+        for(u32 y = posY; y < posY + height; y++)
+            fb[x * SCREEN_BOT_HEIGHT + SCREEN_BOT_HEIGHT - 1 - y] = color;
+}
+
 void Draw_FillFramebuffer(u32 value)
 {
     memset(FB_BOTTOM_VRAM_ADDR, value, FB_BOTTOM_SIZE);

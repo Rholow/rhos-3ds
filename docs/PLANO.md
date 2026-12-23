@@ -78,6 +78,13 @@ Prompt Luma 5 (ajustes por jogo), plano em luma/docs/por-jogo.md:
 - [x] 6. Actions verde (build 36). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 7. Seção "RH Luma: ajustes por jogo" em docs/teste-final.md
 
+Prompt Luma 6 (rede):
+- [x] 1. Seção Rede: situação, sinal, IP e nome, a cada segundo e só com a tela aberta
+- [x] 2. Dicas para o roteador
+- [x] 3. "Wi-Fi desligado", sem chamar nenhum serviço de rede
+- [ ] 4. Actions e pré-release
+- [ ] 5. Seção "RH Luma: rede" em docs/teste-final.md
+
 Onde parou: Luma 5 concluído. Nada foi testado no console: compilado, conferido no Actions e testado na sessão com o sistema simulado (Old e New). Se o plugin e o patch carregam de verdade, só o teste final mostra.
 
 Próximo passo: prompt Luma 6, que preenche a seção Rede: troque o item "Em breve" de `redeMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O texto dos prompts 6 e 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha geral nova vai em `luma/include/rh_config.h`, e ajuste por jogo em `luma/include/rh_jogo.h`. A Rosalina está em 336 KB, o mesmo que a original: o que entrar agora passa dela, e o build só avisa.

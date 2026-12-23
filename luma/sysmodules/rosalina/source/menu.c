@@ -584,6 +584,8 @@ void menuShow(Menu *root)
             switch(currentMenu->items[selectedItem].action_type)
             {
                 case METHOD:
+                    if (nbPreviousMenus == 0)
+                        lastSection = selectedItem;
                     if(currentMenu->items[selectedItem].method != NULL)
                         currentMenu->items[selectedItem].method();
                     break;

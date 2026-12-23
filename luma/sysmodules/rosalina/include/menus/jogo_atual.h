@@ -23,3 +23,6 @@ void JogoAtualMenu_AlternarCpu(void);
 void JogoAtualMenu_AlternarPlugin(void);
 void JogoAtualMenu_AlternarIps(void);
 void JogoAtualMenu_VoltarAoPadrao(void);
+
+// Uma letra de Unicode para a fonte do menu, também usada na seção Rede. 0 = não mostrar
+char letraDoMenu(u16 c);

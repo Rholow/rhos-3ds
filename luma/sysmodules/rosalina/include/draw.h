@@ -95,6 +95,7 @@ u32 Draw_DrawString(u32 posX, u32 posY, u32 color, const char *string);
 __attribute__((format(printf,4,5)))
 u32 Draw_DrawFormattedString(u32 posX, u32 posY, u32 color, const char *fmt, ...);
 
+void Draw_FillRect(u32 posX, u32 posY, u32 width, u32 height, u32 color);
 void Draw_FillFramebuffer(u32 value);
 void Draw_ClearFramebuffer(void);
 Result Draw_AllocateFramebufferCache(u32 size);

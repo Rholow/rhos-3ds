@@ -58,7 +58,7 @@ POSICOES = [
 ]
 SECOES = ["Desempenho", "Jogo atual", "Rede", "Ferramentas", "Sistema"]
 # Itens sem função: A não faz nada.
-SO_TEXTO = [b"Em breve", b"Clock fixo em 268 MHz neste modelo", b"Abra um jogo para ajustar"]
+SO_TEXTO = [b"Clock fixo em 268 MHz neste modelo", b"Abra um jogo para ajustar"]
 # Menus sem item fixo: um destes dois sempre aparece, porque uma condição é o contrário da outra.
 OPOSTAS = {"jogoAtualMenu": {"JogoAtualMenu_TemJogo", "JogoAtualMenu_SemJogo"}}
 # Cada ajuste por jogo, e a condição para aparecer. O clock nunca aparece no Old 3DS.
@@ -164,6 +164,7 @@ for nome, funcoes in ORIGINAIS.items():
     confere(nome in menus, f"{nome} sumiu do menu")
     achadas = [elf.funcoes.get(i[2] & ~1) for i in menus[nome][1] if i[1] == METODO]
     confere(achadas == funcoes.split(), f"{nome}: funções diferentes das originais: {achadas}")
+confere(elf.funcoes.get(menus["rosalinaMenu"][1][SECOES.index("Rede")][2] & ~1) == "RedeMenu_Mostrar", "seção Rede")
 confere([(elf.funcoes.get(i[2] & ~1), elf.funcoes.get(i[3] & ~1)) for i in menus["jogoAtualMenu"][1]] == JOGO_ATUAL,
         "itens da seção Jogo atual")
 for nome in EM_USO:

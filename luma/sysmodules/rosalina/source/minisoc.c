@@ -90,7 +90,7 @@ void miniSocUnlockState(bool force)
     }
 }
 
-Result miniSocInit(void)
+static Result miniSocStart(bool soConsulta)
 {
     if(AtomicPostIncrement(&miniSocRefCount))
         return 0;
@@ -123,10 +123,13 @@ Result miniSocInit(void)
     ret = SOCU_Initialize(miniSocMemHandle, socContextSize);
     if(ret != 0) goto cleanup;
 
-    miniSocLockState();
+    if(!soConsulta)
+    {
+        miniSocLockState();
 
-    svcKernelSetState(0x10000, 0x10);
-    miniSocEnabled = true;
+        svcKernelSetState(0x10000, 0x10);
+        miniSocEnabled = true;
+    }
 
     return 0;
 
@@ -152,6 +155,16 @@ cleanup:
     return ret;
 }
 
+Result miniSocInit(void)
+{
+    return miniSocStart(false);
+}
+
+Result miniSocInitConsulta(void)
+{
+    return miniSocStart(true);
+}
+
 Result miniSocExitDirect(void)
 {
     Result ret = 0;
@@ -166,7 +179,7 @@ Result miniSocExitDirect(void)
     miniSocHandle = 0;
 
     svcControlMemory(&tmp, socContextAddr, socContextAddr, socContextSize, MEMOP_FREE, MEMPERM_DONTCARE);
-    if(ret == 0)
+    if(ret == 0 && miniSocEnabled) // falso na consulta, que não mexeu em nada disto
     {
         miniSocUnlockState(false);
 
@@ -182,6 +195,11 @@ Result miniSocExit(void)
         return 0;
 
     return miniSocExitDirect();
+}
+
+Result miniSocExitConsulta(void)
+{
+    return AtomicDecrement(&miniSocRefCount) ? 0 : miniSocExitDirect();
 }
 
 int socSocket(int domain, int type, int protocol)

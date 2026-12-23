@@ -33,6 +33,7 @@
 #include "menus/n3ds.h"
 #include "menus/desempenho.h"
 #include "menus/jogo_atual.h"
+#include "menus/rede.h"
 #include "menus/debugger.h"
 #include "menus/miscellaneous.h"
 #include "menus/sysconfig.h"
@@ -47,17 +48,6 @@
 
 // Textos em CP850, a página de código da fonte: \xA0 = á, \xA1 = í, \x82 = é, \x87 = ç, \xC6 = ã, \xE4 = õ
 // Onde ficou cada item do menu original: luma/docs/menu-rh.md
-
-// Item das seções que ainda não têm função: A não faz nada
-#define ITEM_EM_BREVE { "Em breve", METHOD, .method = NULL }
-
-static Menu redeMenu = {
-    "Rede",
-    {
-        ITEM_EM_BREVE,
-        {},
-    }
-};
 
 // O texto do item 3 vem de PluginLoader__UpdateMenu, que o acha pela posição
 Menu ferramentasMenu = {
@@ -95,7 +85,7 @@ Menu rosalinaMenu = {
     {
         { "Desempenho", MENU, .menu = &desempenhoMenu },
         { "Jogo atual", MENU, .menu = &jogoAtualMenu },
-        { "Rede", MENU, .menu = &redeMenu },
+        { "Rede", METHOD, .method = &RedeMenu_Mostrar },
         { "Ferramentas", MENU, .menu = &ferramentasMenu },
         { "Sistema", MENU, .menu = &sistemaMenu },
         {},

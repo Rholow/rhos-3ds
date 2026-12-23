@@ -49,8 +49,8 @@ bool JogoAtualMenu_TemJogo(void) { return jogoId != 0; }
 bool JogoAtualMenu_SemJogo(void) { return jogoId == 0; }
 bool JogoAtualMenu_TemJogoNoNew3ds(void) { return jogoId != 0 && isN3DS; }
 
-// Uma letra do nome, de Unicode para a fonte do menu (CP437 com ã e õ). 0 = não mostrar
-static char letraDoMenu(u16 c)
+// Uma letra, de Unicode para a fonte do menu (CP437 com ã e õ). 0 = não mostrar
+char letraDoMenu(u16 c)
 {
     // De 0x80 a 0xA8 na fonte
     static const u8 acentos[] = {

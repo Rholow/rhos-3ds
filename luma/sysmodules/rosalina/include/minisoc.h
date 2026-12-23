@@ -28,6 +28,11 @@ void miniSocUnlockState(bool force);
 Result miniSocExitDirect(void);
 Result miniSocExit(void);
 
+// Só para ler o estado da rede: não prende o ndm nem impede o console de dormir. Só na thread do menu, que é
+// quem chama o miniSocInit: assim nenhum serviço começa no meio de uma consulta
+Result miniSocInitConsulta(void);
+Result miniSocExitConsulta(void);
+
 s32 _net_convert_error(s32 sock_retval);
 
 int socSocket(int domain, int type, int protocol);

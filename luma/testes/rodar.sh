@@ -11,6 +11,11 @@ for t in config jogo; do
   gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined -o "$teste" "testes/$t.c"
   "$teste"
 done
+# A seção Rede com o sistema simulado. Os includes do 3DS saem: quem faz o papel deles é o testes/rede.c.
+R=sysmodules/rosalina/source/menus
+{ cat testes/rede.c; sed -n '/^char letraDoMenu/,/^}/p' $R/jogo_atual.c; sed '/^#include/d' $R/rede.c; } |
+  gcc -std=gnu11 -Wall -Wextra -Werror -funsigned-char -fsanitize=address,undefined -o "$teste" -x c -
+"$teste"
 cmp arm9/data/config_template.ini sysmodules/rosalina/data/config_template.ini
 
 # Old ou New 3DS: só o rhIsN3DS(), de include/rh_modelo.h, decide. O hbldr.c converte o tipo de memória, não detecta.
