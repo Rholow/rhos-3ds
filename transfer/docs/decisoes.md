@@ -96,7 +96,7 @@
 - **O destino Saves grava direto em `saves/`.** O Checkpoint separa por jogo, em `saves/<jogo>/<backup>/`: para cair na pasta de um jogo, use "Outro", que já vem preenchido com a pasta do destino anterior.
 - **Arquivo sem nenhum destino válido**: valem os padrões e o arquivo não é alterado. Para voltar ao padrão, basta apagar.
 - **Só dentro do microSD**: a pasta digitada não aceita `..`, `.` nem outro dispositivo. No nome do arquivo, o que o FAT32 não aceita vira `_`.
-- **Arquivo com o mesmo nome é substituído**, e a página avisa disso.
+- **Arquivo com o mesmo nome era substituído**, com um aviso na página. O T4 trocou isso por uma pergunta.
 
 ### Gravação
 - **Blocos de 128 KB, gravados sempre inteiros.** São 4 clusters de 32 KB (o tamanho do roteiro do teste final). Blocos menores custam mais chamadas ao sistema; maiores deixam a rede parada por mais tempo que a folga da janela. É uma escolha por conta: o log mede, e o tamanho é uma linha em `gravador.h`.
@@ -138,3 +138,10 @@
 - **A conta é feita duas vezes**: quando a página pergunta se pode enviar e quando o envio começa. Se não couber, a página e o 3DS mostram quanto precisa e quanto há, e o log também.
 - **Num arquivo repetido, o espaço do antigo não conta.** O novo é gravado inteiro antes de o antigo ser apagado. É mais seguro, mas com o cartão quase cheio é preciso apagar o antigo antes.
 - **Quem não diz o tamanho, ou mente**, é parado ao chegar no espaço que havia no começo, e o pedaço é apagado.
+
+### Arquivo repetido
+- **Quem decide é o servidor, não só a página.** Um envio que não diz o que fazer com um arquivo repetido é recusado (código 409), venha de onde vier.
+- **Substituir** grava o novo inteiro e só então apaga o antigo. **Renomear** usa o primeiro nome livre, como `jogo (2).cia`, e o botão já mostra qual é. **Pular** segue para o próximo e não conta como falha.
+- **"Fazer o mesmo com os outros repetidos"** vale até o fim da leva, para quem manda muitos arquivos.
+- **O nome é conferido de novo no fim do envio**: se outro programa ou o FTP criou o arquivo nesse meio tempo, ele não é substituído.
+- **Uma pasta com o mesmo nome nunca é substituída.**

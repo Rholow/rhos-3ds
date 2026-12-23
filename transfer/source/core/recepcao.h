@@ -14,8 +14,15 @@ typedef enum {
     RECUSA_CHEIO,   // não cabe no microSD
     RECUSA_GRANDE,  // passa do limite do FAT32
     RECUSA_NOME,    // o nome não serve
+    RECUSA_EXISTE,  // já há um arquivo com esse nome, e ninguém disse o que fazer
     RECUSA_MICROSD, // o microSD não aceitou
 } RecusaTipo;
+
+typedef enum {
+    EXISTE_RECUSAR, // o normal: nada é substituído sem perguntar
+    EXISTE_SUBSTITUIR,
+    EXISTE_RENOMEAR,
+} SeExistir;
 
 #define RECUSA_TEXTO 128
 
@@ -28,6 +35,7 @@ typedef struct {
     Gravador gravador;
     const Ambiente *ambiente;
     char nome[CAMINHO_NOME]; // com que vai ficar no microSD
+    SeExistir se_existir;
     uint64_t livre;          // no microSD, quando o arquivo começou
     uint64_t inicio_ms;
     uint32_t leituras;       // quantas vezes a rede entregou dados deste arquivo
@@ -56,13 +64,20 @@ typedef struct {
 // Falso, com o motivo, se um arquivo desse tamanho não couber agora.
 bool recepcao_cabe(const Ambiente *a, uint64_t tamanho, Recusa *recusa);
 
+// Todas as regras, sem gravar nada. O nome, como veio, é trocado pelo que vai valer no microSD.
+bool recepcao_conferir(const Ambiente *a, const char *pasta, char nome[CAMINHO_NOME], uint64_t tamanho,
+                       SeExistir se_existir, Recusa *recusa);
+
+// O primeiro nome livre nessa pasta: "jogo.cia" vira "jogo (2).cia". Falso se não achar.
+bool recepcao_nome_livre(const Ambiente *a, const char *pasta, const char *nome, char livre[CAMINHO_NOME]);
+
 void recepcao_iniciar(Recepcao *r, const Ambiente *ambiente);
 
 // Verdadeiro com um arquivo no meio.
 bool recepcao_aberta(const Recepcao *r);
 
 // tamanho: 0 se não for conhecido. Aí o limite é o espaço livre de agora.
-bool recepcao_abrir(Recepcao *r, const char *pasta, const char *nome, uint64_t tamanho);
+bool recepcao_abrir(Recepcao *r, const char *pasta, const char *nome, uint64_t tamanho, SeExistir se_existir);
 bool recepcao_dados(Recepcao *r, const uint8_t *dados, size_t n);
 // Põe o arquivo no lugar e registra o tempo e a velocidade no log.
 bool recepcao_concluir(Recepcao *r);

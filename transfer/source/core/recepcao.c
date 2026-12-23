@@ -22,6 +22,16 @@ static bool recusar_grande(Recusa *r)
     return recusar(r, RECUSA_GRANDE, "O arquivo passa de 4 GB, que é o limite do microSD (FAT32)");
 }
 
+static bool recusar_pasta(Recusa *r)
+{
+    return recusar(r, RECUSA_NOME, "Já existe uma pasta com esse nome no destino");
+}
+
+static bool recusar_existe(Recusa *r)
+{
+    return recusar(r, RECUSA_EXISTE, "Já existe um arquivo com esse nome no destino");
+}
+
 static bool recusar_microsd(const Ambiente *a, Recusa *r)
 {
     int erro = errno;
@@ -29,7 +39,9 @@ static bool recusar_microsd(const Ambiente *a, Recusa *r)
     if (erro == EFBIG)
         return recusar_grande(r);
     if (erro == EISDIR)
-        return recusar(r, RECUSA_NOME, "Já existe uma pasta com esse nome no destino");
+        return recusar_pasta(r);
+    if (erro == EEXIST)
+        return recusar_existe(r);
     // Nem todo erro de microSD cheio vem com o código certo.
     if (erro == ENOSPC || (ambiente_espaco(a, &livre) && livre < GRAVADOR_BLOCO))
         return recusar(r, RECUSA_CHEIO, "O microSD ficou cheio");
@@ -50,6 +62,50 @@ bool recepcao_cabe(const Ambiente *a, uint64_t tamanho, Recusa *recusa)
     return recusar(recusa, RECUSA_CHEIO, "Não cabe no microSD: precisa de %s e há %s livres", precisa, tem);
 }
 
+bool recepcao_nome_livre(const Ambiente *a, const char *pasta, const char *nome, char livre[CAMINHO_NOME])
+{
+    const char *extensao = strrchr(nome, '.');
+    if (!extensao || extensao == nome || strlen(extensao) > 16)
+        extensao = nome + strlen(nome);
+    for (int n = 2; n < 1000; n++) {
+        char fim[32], base[CAMINHO_NOME];
+        size_t t = snprintf(fim, sizeof fim, " (%d)%s", n, extensao);
+        snprintf(base, sizeof base, "%.*s", (int)(extensao - nome), nome);
+        texto_copiar(livre, CAMINHO_NOME - t, base); // corta o nome comprido, nunca a extensão
+        strcat(livre, fim);
+        if (gravador_o_que_ha(a->raiz, pasta, livre) == NADA_AQUI)
+            return true;
+    }
+    return false;
+}
+
+static bool conferir(const Ambiente *a, const char *pasta, const char *bruto, char nome[CAMINHO_NOME],
+                     uint64_t tamanho, SeExistir se_existir, Recusa *recusa)
+{
+    if (!caminho_nome(bruto, nome))
+        return recusar(recusa, RECUSA_NOME, "O arquivo está sem nome");
+    OQueHa ha = gravador_o_que_ha(a->raiz, pasta, nome);
+    if (ha != NADA_AQUI && se_existir == EXISTE_RENOMEAR) {
+        char livre[CAMINHO_NOME];
+        if (!recepcao_nome_livre(a, pasta, nome, livre))
+            return recusar(recusa, RECUSA_NOME, "Há arquivos demais com esse nome");
+        strcpy(nome, livre);
+    } else if (ha == PASTA_AQUI) {
+        return recusar_pasta(recusa);
+    } else if (ha == ARQUIVO_AQUI && se_existir == EXISTE_RECUSAR) {
+        return recusar_existe(recusa);
+    }
+    return recepcao_cabe(a, tamanho, recusa);
+}
+
+bool recepcao_conferir(const Ambiente *a, const char *pasta, char nome[CAMINHO_NOME], uint64_t tamanho,
+                       SeExistir se_existir, Recusa *recusa)
+{
+    char bruto[CAMINHO_NOME];
+    strcpy(bruto, nome);
+    return conferir(a, pasta, bruto, nome, tamanho, se_existir, recusa);
+}
+
 void recepcao_iniciar(Recepcao *r, const Ambiente *ambiente)
 {
     r->ambiente = ambiente;
@@ -61,14 +117,13 @@ bool recepcao_aberta(const Recepcao *r)
     return r->gravador.fd >= 0;
 }
 
-bool recepcao_abrir(Recepcao *r, const char *pasta, const char *nome, uint64_t tamanho)
+bool recepcao_abrir(Recepcao *r, const char *pasta, const char *nome, uint64_t tamanho, SeExistir se_existir)
 {
     r->recusa.tipo = RECUSA_NENHUMA;
+    r->se_existir = se_existir;
     r->leituras = 0;
     r->inicio_ms = r->ambiente->relogio_ms();
-    if (!caminho_nome(nome, r->nome))
-        return recusar(&r->recusa, RECUSA_NOME, "O arquivo está sem nome");
-    if (!recepcao_cabe(r->ambiente, tamanho, &r->recusa))
+    if (!conferir(r->ambiente, pasta, nome, r->nome, tamanho, se_existir, &r->recusa))
         return false;
     if (!ambiente_espaco(r->ambiente, &r->livre))
         r->livre = UINT64_MAX;
@@ -86,7 +141,7 @@ bool recepcao_dados(Recepcao *r, const uint8_t *dados, size_t n)
 bool recepcao_concluir(Recepcao *r)
 {
     const Gravador *g = &r->gravador;
-    if (!gravador_concluir(&r->gravador))
+    if (!gravador_concluir(&r->gravador, r->se_existir == EXISTE_SUBSTITUIR))
         return recusar_microsd(r->ambiente, &r->recusa);
 
     uint64_t ms = r->ambiente->relogio_ms() - r->inicio_ms;

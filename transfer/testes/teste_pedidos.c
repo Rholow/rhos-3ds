@@ -151,7 +151,7 @@ void testar_multipart(void)
 
     static char texto[PEDIDO_MAX], pedido[PEDIDO_MAX];
     Anotado a = {.texto = texto, .parar_em = SIZE_MAX};
-    size_t n = montar_pedido_grande(pedido);
+    size_t n = montar_pedido_grande(pedido, "");
     size_t corpo = http_fim(pedido, n);
     HttpPedido p;
     CONFERIR(http_ler(pedido, corpo, &p) && p.tamanho == n - corpo);

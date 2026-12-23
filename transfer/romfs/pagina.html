@@ -43,6 +43,9 @@ li select, li input[type=text] { margin-top: 10px; }
 .barra { height: 100%; width: 0; background: #5ab4ff; }
 .numeros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-variant-numeric: tabular-nums; }
 #cancelar { margin-top: 14px; border-color: #ff8f8f; }
+#pergunta button { margin-top: 10px; overflow-wrap: anywhere; }
+.todas { display: flex; gap: 12px; align-items: center; min-height: 48px; margin-top: 6px; }
+.todas input { width: 26px; height: 26px; flex: none; }
 #fim { font-size: 20px; font-weight: 600; text-align: center; }
 </style>
 </head>
@@ -55,9 +58,18 @@ li select, li input[type=text] { margin-top: 10px; }
 
   <section id="andamento" class="cartao" hidden>
     <div class="nome" id="atual"></div>
-    <div class="trilho" id="trilho" role="progressbar" aria-label="Arquivo atual" aria-valuemin="0" aria-valuemax="100"><div class="barra" id="barra"></div></div>
-    <div class="numeros"><span id="feito"></span><span id="ritmo"></span><span id="falta"></span></div>
-    <p class="apagado" id="fila"></p>
+    <div id="pergunta" role="group" aria-labelledby="pergunta-texto" hidden>
+      <p class="aviso" id="pergunta-texto"></p>
+      <button id="substituir" type="button">Substituir</button>
+      <button id="renomear" type="button"></button>
+      <button id="pular" type="button">Pular</button>
+      <label class="todas"><input id="para-todos" type="checkbox"> Fazer o mesmo com os outros repetidos</label>
+    </div>
+    <div id="medidas">
+      <div class="trilho" id="trilho" role="progressbar" aria-label="Arquivo atual" aria-valuemin="0" aria-valuemax="100"><div class="barra" id="barra"></div></div>
+      <div class="numeros"><span id="feito"></span><span id="ritmo"></span><span id="falta"></span></div>
+      <p class="apagado" id="fila"></p>
+    </div>
     <button id="cancelar" type="button">Cancelar</button>
   </section>
 
@@ -72,7 +84,7 @@ li select, li input[type=text] { margin-top: 10px; }
 
   <button id="enviar" class="principal" type="button" hidden></button>
   <p id="aviso" class="aviso" role="alert"></p>
-  <p class="apagado">Um arquivo com o mesmo nome no microSD é substituído. Deixe esta página aberta e a tela do aparelho ligada até o envio terminar.</p>
+  <p class="apagado">Se já houver um arquivo com o mesmo nome no microSD, a página pergunta o que fazer. Deixe esta página aberta e a tela do aparelho ligada até o envio terminar.</p>
 </main>
 
 <script>
@@ -86,6 +98,8 @@ let ultimaPasta = '';
 let enviando = false;
 let cancelado = false;
 let pedido = null;
+let responder = null; // com uma pergunta na tela
+let paraTodos = '';   // resposta para todos os repetidos desta leva
 const tentados = new Set(); // nesta leva
 
 const mb = (bytes, casas) => (bytes / 1048576).toLocaleString('pt-BR', {minimumFractionDigits: casas, maximumFractionDigits: casas}) + ' MB';
@@ -186,7 +200,7 @@ function marcar(item, estado, texto) {
   item.estado = estado;
   item.texto.hidden = !texto;
   item.texto.textContent = texto;
-  item.texto.className = 'estado ' + (estado === 'ok' ? 'ok' : estado === 'enviando' ? 'apagado' : 'erro');
+  item.texto.className = 'estado ' + (estado === 'ok' ? 'ok' : estado === 'enviando' || estado === 'pulado' ? 'apagado' : 'erro');
   const parado = estado === 'pronto' || estado === 'erro';
   item.select.hidden = !parado;
   item.campo.hidden = !parado || item.destino !== OUTRO;
@@ -208,7 +222,7 @@ function atualizar() {
 
 function escolher(arquivos) {
   if (!enviando) {
-    for (const i of itens.filter(i => i.estado === 'ok')) {
+    for (const i of itens.filter(i => i.estado === 'ok' || i.estado === 'pulado')) {
       i.li.remove();
       itens.splice(itens.indexOf(i), 1);
     }
@@ -256,7 +270,8 @@ function mostrar(item, bytes) {
 
 function parametros(item, faltam) {
   return (item.destino === OUTRO ? 'pasta=' + encodeURIComponent(item.campo.value) : 'destino=' + encodeURIComponent(item.destino)) +
-    '&nome=' + encodeURIComponent(item.nome) + '&tamanho=' + item.arquivo.size + '&faltam=' + faltam;
+    '&nome=' + encodeURIComponent(item.nome) + '&tamanho=' + item.arquivo.size + '&faltam=' + faltam +
+    (item.existe ? '&existe=' + item.existe : '');
 }
 
 function mandar(item, faltam) {
@@ -293,11 +308,47 @@ async function pedirVez(item, faltam) {
       return {ok: false, caiu: true, texto: 'Sem conexão com o 3DS.'};
     }
     if (r.situacao === 'livre') return null;
+    if (r.situacao === 'existe') return {ok: false, existe: true, novo: r.novo, texto: r.texto};
     if (r.situacao !== 'ocupado') return {ok: false, texto: r.texto};
     $('falta').textContent = 'Esperando a vez: ' + r.texto + '.';
     await esperar(2000);
   }
   return {ok: false, texto: 'Cancelado.'};
+}
+
+// Já existe um arquivo com esse nome: devolve substituir, renomear, pular ou cancelar.
+function perguntar(item, novo) {
+  $('atual').textContent = item.nome;
+  $('pergunta-texto').textContent = 'Já existe um arquivo com esse nome no microSD. O que fazer?';
+  $('renomear').textContent = novo ? 'Renomear para ' + novo : 'Renomear';
+  $('para-todos').checked = false;
+  $('medidas').hidden = true;
+  $('pergunta').hidden = false;
+  $('andamento').scrollIntoView({block: 'center'});
+  $('pular').focus({preventScroll: true});
+  document.title = 'Já existe - 3ds-transfer';
+  return new Promise(pronto => {
+    responder = resposta => {
+      responder = null;
+      $('pergunta').hidden = true;
+      $('medidas').hidden = false;
+      if ($('para-todos').checked && resposta !== 'cancelar') paraTodos = resposta;
+      pronto(resposta);
+    };
+  });
+}
+
+async function enviarUm(item, faltam) {
+  item.existe = '';
+  for (;;) {
+    const r = await pedirVez(item, faltam) || await mandar(item, faltam);
+    if (!r.existe || cancelado) return r;
+    const resposta = paraTodos || await perguntar(item, r.novo);
+    if (resposta === 'cancelar') return {ok: false, texto: 'Cancelado.'};
+    if (resposta === 'pular') return {ok: false, pulado: true, texto: 'Pulado: já existe no microSD.'};
+    item.existe = resposta;
+    mostrar(item, 0);
+  }
 }
 
 async function enviarTudo() {
@@ -309,7 +360,8 @@ async function enviarTudo() {
   }
   enviando = true;
   cancelado = false;
-  let certos = 0, errados = 0;
+  let certos = 0, errados = 0, pulados = 0;
+  paraTodos = '';
   bytesAntes = 0;
   amostras.length = 0;
   $('aviso').textContent = '';
@@ -331,13 +383,14 @@ async function enviarTudo() {
     marcar(item, 'enviando', 'Enviando...');
     mostrar(item, 0);
     atualizar();
-    const r = await pedirVez(item, fila.length - 1) || await mandar(item, fila.length - 1);
-    marcar(item, r.ok ? 'ok' : 'erro', r.texto);
+    const r = await enviarUm(item, fila.length - 1);
+    marcar(item, r.ok ? 'ok' : r.pulado ? 'pulado' : 'erro', r.texto);
     if (r.ok) {
       certos++;
       bytesAntes += item.arquivo.size;
     } else {
-      errados++;
+      if (r.pulado) pulados++;
+      else errados++;
       amostras.length = 0;
     }
     if (r.caiu) {
@@ -352,9 +405,10 @@ async function enviarTudo() {
   $('andamento').hidden = true;
   $('fim').hidden = false;
   $('fim').className = 'cartao ' + (errados || cancelado ? 'erro' : 'ok');
-  $('fim').textContent = cancelado ? 'Envio cancelado. ' + plural(certos, 'arquivo enviado', 'arquivos enviados') + '.'
-    : errados ? plural(certos, 'arquivo enviado', 'arquivos enviados') + ', ' + plural(errados, 'com falha', 'com falha') + '.'
-    : 'Concluído! ' + plural(certos, 'arquivo enviado', 'arquivos enviados') + '.';
+  $('fim').textContent = (cancelado ? 'Envio cancelado. ' : errados ? '' : 'Concluído! ') +
+    plural(certos, 'arquivo enviado', 'arquivos enviados') +
+    (pulados ? ', ' + plural(pulados, 'pulado', 'pulados') : '') +
+    (errados && !cancelado ? ', ' + errados + ' com falha' : '') + '.';
   $('fim').scrollIntoView({block: 'nearest'});
   atualizar();
 }
@@ -368,8 +422,10 @@ $('escolher').onchange = e => {
 $('enviar').onclick = enviarTudo;
 $('cancelar').onclick = () => {
   cancelado = true;
-  if (pedido) pedido.abort();
+  if (responder) responder('cancelar');
+  else if (pedido) pedido.abort();
 };
+for (const r of ['substituir', 'renomear', 'pular']) $(r).onclick = () => responder && responder(r);
 $('todos-destino').onchange = e => {
   if (e.target.value) for (const i of porEnviar()) trocarDestino(i, e.target.value);
   e.target.value = '';

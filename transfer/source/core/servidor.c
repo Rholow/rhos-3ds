@@ -55,6 +55,7 @@ static const char *nome_do_codigo(int codigo)
     case 404: return "Not Found";
     case 405: return "Method Not Allowed";
     case 408: return "Request Timeout";
+    case 409: return "Conflict";
     case 411: return "Length Required";
     case 413: return "Content Too Large";
     case 431: return "Request Header Fields Too Large";
@@ -101,6 +102,18 @@ static void responder_texto(Servidor *s, ServidorCliente *c, int codigo, const c
     responder_json(s, c, codigo, "{\"ok\":%s,\"texto\":\"%s\"}", codigo == 200 ? "true" : "false", escapado);
 }
 
+// Como terminou o último envio: a resposta de /situacao e a de /enviar.
+static void responder_resultado(Servidor *s, ServidorCliente *c, int codigo)
+{
+    const Envio *e = &s->envio;
+    char id[64], texto[1024];
+    texto_json(id, sizeof id, e->id);
+    texto_json(texto, sizeof texto, e->resultado);
+    responder_json(s, c, codigo, "{\"id\":\"%s\",\"recebendo\":%s,\"ok\":%s,\"existe\":%s,\"texto\":\"%s\"}", id,
+                   e->situacao.fase == ENVIO_RECEBENDO ? "true" : "false", e->resultado_ok ? "true" : "false",
+                   e->existe ? "true" : "false", texto);
+}
+
 static void mandar_resposta(Servidor *s, ServidorCliente *c)
 {
     size_t total = c->cabecalho_tamanho + c->corpo_tamanho;
@@ -144,6 +157,15 @@ static int numero_curto(const char *consulta, const char *nome)
     return http_parametro(consulta, nome, texto, sizeof texto) && http_numero(texto, &v) && v < 100000 ? (int)v : 0;
 }
 
+static SeExistir ler_se_existir(const char *consulta)
+{
+    char texto[16];
+    http_parametro(consulta, "existe", texto, sizeof texto);
+    return strcmp(texto, "substituir") == 0 ? EXISTE_SUBSTITUIR
+         : strcmp(texto, "renomear") == 0   ? EXISTE_RENOMEAR
+                                            : EXISTE_RECUSAR;
+}
+
 static int na_fila(const Servidor *s, int *arquivos)
 {
     int pedidos = 0;
@@ -157,7 +179,7 @@ static int na_fila(const Servidor *s, int *arquivos)
     return pedidos;
 }
 
-// Confere os parâmetros de /pode e de /enviar. Devolve o código HTTP, 200 se estiver tudo certo.
+// Confere os parâmetros de /pode e de /enviar, sem olhar o microSD. Devolve o código HTTP, 200 se estiver certo.
 static int conferir_envio(const Servidor *s, const char *consulta, char pasta[CAMINHO_PASTA],
                           uint64_t *tamanho, const char **texto)
 {
@@ -196,6 +218,7 @@ static int codigo_da_recusa(RecusaTipo tipo)
     case RECUSA_CHEIO:   return 507;
     case RECUSA_GRANDE:  return 413;
     case RECUSA_NOME:    return 400;
+    case RECUSA_EXISTE:  return 409;
     case RECUSA_NENHUMA:
     case RECUSA_MICROSD: break;
     }
@@ -204,6 +227,7 @@ static int codigo_da_recusa(RecusaTipo tipo)
 
 static bool falhar_recusa(Servidor *s, const Recusa *r)
 {
+    s->envio.existe = r->tipo == RECUSA_EXISTE;
     return envio_falhar(s, codigo_da_recusa(r->tipo), r->texto);
 }
 
@@ -212,7 +236,7 @@ static bool arquivo_comecar(void *dono, const char *bruto)
     Servidor *s = dono;
     Envio *e = &s->envio;
     // O tamanho já foi conferido no começo, pelo pedido inteiro.
-    bool ok = recepcao_abrir(&s->recepcao, e->pasta, bruto, 0);
+    bool ok = recepcao_abrir(&s->recepcao, e->pasta, bruto, 0, e->se_existir);
     texto_copiar(e->situacao.nome, sizeof e->situacao.nome, s->recepcao.nome);
     return ok || falhar_recusa(s, &s->recepcao.recusa);
 }
@@ -251,11 +275,8 @@ static void envio_encerrar(Servidor *s, bool ok, const char *resultado)
 
 static void envio_recusar(Servidor *s, ServidorCliente *c)
 {
-    // O texto é copiado antes: a resposta usa o mesmo espaço do pedido.
-    char erro[sizeof s->envio.situacao.erro];
-    texto_copiar(erro, sizeof erro, s->envio.situacao.erro);
-    envio_encerrar(s, false, erro);
-    responder_texto(s, c, s->envio.codigo, erro);
+    envio_encerrar(s, false, s->envio.situacao.erro);
+    responder_resultado(s, c, s->envio.codigo);
 }
 
 // O navegador sumiu: não há para quem responder.
@@ -294,7 +315,7 @@ static void envio_corpo(Servidor *s, ServidorCliente *c, const uint8_t *dados, s
         char texto[sizeof e->resultado];
         snprintf(texto, sizeof texto, "Gravado em sdmc:/%s%s", e->pasta, e->situacao.nome);
         envio_encerrar(s, true, texto);
-        responder_texto(s, c, 200, texto);
+        responder_resultado(s, c, 200);
     }
 }
 
@@ -319,7 +340,18 @@ static void envio_preparar(Servidor *s, const char *consulta, uint64_t total)
     e->depois = numero_curto(consulta, "faltam");
     http_parametro(consulta, "id", e->id, sizeof e->id);
     http_parametro(consulta, "nome", e->situacao.nome, sizeof e->situacao.nome); // até chegar o de verdade
+    e->se_existir = ler_se_existir(consulta);
     velocidade_iniciar(&e->velocidade, agora(s));
+}
+
+// Se não vier o nome, sobra só o espaço para conferir: o resto fica para quando o arquivo começar.
+static bool conferir_microsd(const Servidor *s, const char *consulta, const char *pasta, uint64_t tamanho,
+                             char nome[CAMINHO_NOME], Recusa *recusa)
+{
+    const Ambiente *a = &s->config.ambiente;
+    return http_parametro(consulta, "nome", nome, CAMINHO_NOME)
+               ? recepcao_conferir(a, pasta, nome, tamanho, ler_se_existir(consulta), recusa)
+               : recepcao_cabe(a, tamanho, recusa);
 }
 
 static void envio_comecar(Servidor *s, ServidorCliente *c)
@@ -334,11 +366,14 @@ static void envio_comecar(Servidor *s, ServidorCliente *c)
     uint64_t tamanho;
     const char *texto;
     Recusa recusa;
+    char nome[CAMINHO_NOME];
     int codigo = conferir_envio(s, c->pedido.consulta, e->pasta, &tamanho, &texto);
     // Sem o tamanho do arquivo, vale o do pedido, que tem o arquivo e mais uns poucos cabeçalhos.
+    if (tamanho == 0)
+        tamanho = c->pedido.tamanho;
     if (codigo != 200)
         envio_falhar(s, codigo, texto);
-    else if (!recepcao_cabe(&s->config.ambiente, tamanho ? tamanho : c->pedido.tamanho, &recusa))
+    else if (!conferir_microsd(s, c->pedido.consulta, e->pasta, tamanho, nome, &recusa))
         falhar_recusa(s, &recusa);
     if (e->codigo) {
         envio_recusar(s, c);
@@ -399,7 +434,7 @@ static void chamar_fila(Servidor *s)
 
 static void atender_pode(Servidor *s, ServidorCliente *c)
 {
-    char pasta[CAMINHO_PASTA];
+    char pasta[CAMINHO_PASTA], nome[CAMINHO_NOME], livre[CAMINHO_NOME] = "", novo[2 * CAMINHO_NOME];
     uint64_t tamanho;
     const char *texto = "";
     const char *situacao = "livre";
@@ -411,26 +446,21 @@ static void atender_pode(Servidor *s, ServidorCliente *c)
     } else if (cliente_enviando(s) || na_fila(s, &arquivos) > 0) {
         situacao = "ocupado";
         texto = "O 3DS está recebendo outro arquivo";
-    } else if (!recepcao_cabe(&s->config.ambiente, tamanho, &recusa)) {
-        situacao = "recusado";
+    } else if (!conferir_microsd(s, c->pedido.consulta, pasta, tamanho, nome, &recusa)) {
         texto = recusa.texto;
-        // A página nem vai mandar o arquivo: o 3DS também precisa avisar.
-        envio_preparar(s, c->pedido.consulta, tamanho);
-        falhar_recusa(s, &recusa);
-        envio_encerrar(s, false, texto);
+        if (recusa.tipo == RECUSA_EXISTE) {
+            situacao = "existe";
+            recepcao_nome_livre(&s->config.ambiente, pasta, nome, livre);
+        } else {
+            // A página nem vai mandar o arquivo: o 3DS também precisa avisar.
+            situacao = "recusado";
+            envio_preparar(s, c->pedido.consulta, tamanho);
+            falhar_recusa(s, &recusa);
+            envio_encerrar(s, false, texto);
+        }
     }
-    responder_json(s, c, 200, "{\"situacao\":\"%s\",\"texto\":\"%s\"}", situacao, texto);
-}
-
-static void atender_situacao(Servidor *s, ServidorCliente *c)
-{
-    const Envio *e = &s->envio;
-    char id[64], texto[1024];
-    texto_json(id, sizeof id, e->id);
-    texto_json(texto, sizeof texto, e->resultado);
-    responder_json(s, c, 200, "{\"id\":\"%s\",\"recebendo\":%s,\"ok\":%s,\"texto\":\"%s\"}", id,
-                   e->situacao.fase == ENVIO_RECEBENDO ? "true" : "false",
-                   e->resultado_ok ? "true" : "false", texto);
+    texto_json(novo, sizeof novo, livre);
+    responder_json(s, c, 200, "{\"situacao\":\"%s\",\"texto\":\"%s\",\"novo\":\"%s\"}", situacao, texto, novo);
 }
 
 static void atender_enviar(Servidor *s, ServidorCliente *c)
@@ -467,7 +497,7 @@ static void atender_pedido(Servidor *s, ServidorCliente *c)
     } else if (strcmp(caminho, "/pode") == 0) {
         atender_pode(s, c);
     } else if (strcmp(caminho, "/situacao") == 0) {
-        atender_situacao(s, c);
+        responder_resultado(s, c, 200);
     } else {
         responder_texto(s, c, 404, "Não existe");
     }

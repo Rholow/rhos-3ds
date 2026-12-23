@@ -278,17 +278,20 @@ static void testar_envios(void)
     CONFERIR(trocar(fd, pedido + corpo, n - corpo) == 200);
     CONFERIR(contem("a _b_ c.txt", "pelo curl\n", 10));
 
-    // Arquivo grande, duas vezes: a segunda substitui a primeira.
-    n = montar_pedido_grande(pedido);
+    // Arquivo grande.
+    n = montar_pedido_grande(pedido, "");
     size_t dados = n - GRANDE_TAMANHO;
     static char esperado[GRANDE_TAMANHO];
     for (size_t i = 0; i < GRANDE_TAMANHO; i++)
         esperado[i] = GRANDE_BYTE(i);
-    for (int i = 0; i < 2; i++) {
-        CONFERIR(trocar(conectar(), pedido, n) == 200);
-        CONFERIR(contem("cia/jogo grande.cia", esperado, GRANDE_TAMANHO));
-    }
+    CONFERIR(trocar(conectar(), pedido, n) == 200);
+    CONFERIR(contem("cia/jogo grande.cia", esperado, GRANDE_TAMANHO));
     CONFERIR(dados < 2048 && strstr(registro, "Recebido: jogo grande.cia, 5,00 MB") != NULL);
+
+    // Repetido, sem dizer o que fazer: recusado, e o antigo continua lá.
+    CONFERIR(trocar(conectar(), pedido, n) == 409 && tem("\"existe\":true") && tem("Já existe um arquivo"));
+    CONFERIR(contem("cia/jogo grande.cia", esperado, GRANDE_TAMANHO));
+    n = montar_pedido_grande(pedido, "&existe=substituir");
 
     // Conexão cortada em vários pontos: o arquivo antigo fica inteiro e não sobra pedaço.
     for (size_t corte = http_fim(pedido, n); corte < n; corte += n / 7) {
@@ -370,6 +373,63 @@ static void testar_recusas(void)
     CONFERIR(!existe("r/limite") && !existe("r/" GRAVADOR_PROVISORIO));
 }
 
+static void testar_repetidos(void)
+{
+    relogio += 60000;
+    CONFERIR(enviar("pasta=/rep", "", ARQUIVO("a.b.cia")) == 200);
+    CONFERIR(situacao().gravados == 1);
+
+    // A página pergunta. Ainda não é uma falha: o 3DS não mostra nada.
+    CONFERIR(pedir("GET /pode?pasta=/rep&nome=a.b.cia&tamanho=3 HTTP/1.1\r\n\r\n") == 200);
+    CONFERIR(tem("\"situacao\":\"existe\"") && tem("\"novo\":\"a.b (2).cia\""));
+    CONFERIR(situacao().fase == ENVIO_CONCLUIDO && situacao().falhas == 0);
+    CONFERIR(pedir("GET /pode?pasta=/rep&nome=a.b.cia&tamanho=3&existe=substituir HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));
+    CONFERIR(pedir("GET /pode?pasta=/rep&nome=a.b.cia&tamanho=3&existe=renomear HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));
+    CONFERIR(pedir("GET /pode?pasta=/rep&nome=outro.cia&tamanho=3 HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));
+
+#define OUTRO(nome) "--x\r\nContent-Disposition: form-data; name=a; filename=\"" nome "\"\r\n\r\nnovo\r\n--x--\r\n"
+    // Sem resposta, com e sem o nome no endereço, e com uma resposta que não existe.
+    CONFERIR(enviar("pasta=/rep", "", OUTRO("a.b.cia")) == 409 && tem("\"existe\":true"));
+    CONFERIR(enviar("pasta=/rep&nome=a.b.cia&id=r1", "", OUTRO("a.b.cia")) == 409);
+    CONFERIR(enviar("pasta=/rep&existe=sim", "", OUTRO("a.b.cia")) == 409);
+    CONFERIR(contem("rep/a.b.cia", "abc", 3) && !existe("rep/" GRAVADOR_PROVISORIO));
+    // Se a resposta se perder, a página descobre por aqui.
+    CONFERIR(enviar("pasta=/rep&nome=a.b.cia&id=r1", "", OUTRO("a.b.cia")) == 409);
+    CONFERIR(pedir("GET /situacao HTTP/1.1\r\n\r\n") == 200 && tem("\"id\":\"r1\"") && tem("\"existe\":true"));
+
+    CONFERIR(enviar("pasta=/rep&existe=renomear", "", OUTRO("a.b.cia")) == 200 && tem("Gravado em sdmc:/rep/a.b (2).cia"));
+    CONFERIR(enviar("pasta=/rep&existe=renomear", "", OUTRO("a.b.cia")) == 200 && tem("a.b (3).cia"));
+    CONFERIR(contem("rep/a.b.cia", "abc", 3) && contem("rep/a.b (2).cia", "novo", 4) && contem("rep/a.b (3).cia", "novo", 4));
+    CONFERIR(enviar("pasta=/rep&existe=renomear", "", OUTRO("livre")) == 200 && existe("rep/livre"));
+    CONFERIR(enviar("pasta=/rep&existe=renomear", "", OUTRO("livre")) == 200 && existe("rep/livre (2)"));
+    CONFERIR(enviar("pasta=/rep&existe=substituir", "", OUTRO("a.b.cia")) == 200 && contem("rep/a.b.cia", "novo", 4));
+
+    // Uma pasta nunca é substituída.
+    CONFERIR(enviar("pasta=/&existe=substituir", "", OUTRO("rep")) == 400 && tem("Já existe uma pasta") && existe("rep/livre"));
+    CONFERIR(enviar("pasta=/&existe=renomear", "", OUTRO("rep")) == 200 && contem("rep (2)", "novo", 4));
+
+    // Nome no limite: corta o meio, e a extensão fica.
+    char comprido[CAMINHO_NOME], livre[CAMINHO_NOME];
+    memset(comprido, 'n', sizeof comprido);
+    memcpy(comprido, "ação", 6);
+    strcpy(comprido + sizeof comprido - 5, ".cia");
+    CONFERIR(recepcao_nome_livre(&s->config.ambiente, "", comprido, livre));
+    CONFERIR(strlen(livre) == CAMINHO_NOME - 1 && strcmp(livre + strlen(livre) - 8, " (2).cia") == 0);
+
+    // O arquivo apareceu durante o envio: também não é substituído.
+    static Recepcao r;
+    recepcao_iniciar(&r, &s->config.ambiente);
+    CONFERIR(recepcao_abrir(&r, "rep/", "corrida", 3, EXISTE_RECUSAR));
+    CONFERIR(enviar("pasta=/rep2", "", ARQUIVO("x")) == 200);
+    CONFERIR(recepcao_dados(&r, (const uint8_t *)"xyz", 3));
+    char de[128], para[128];
+    snprintf(de, sizeof de, "%srep2/x", raiz);
+    snprintf(para, sizeof para, "%srep/corrida", raiz);
+    CONFERIR(rename(de, para) == 0);
+    CONFERIR(!recepcao_concluir(&r) && r.recusa.tipo == RECUSA_EXISTE && !recepcao_aberta(&r));
+    CONFERIR(contem("rep/corrida", "abc", 3) && !existe("rep/" GRAVADOR_PROVISORIO));
+}
+
 // O microSD do teste tem o tamanho que o teste quiser.
 static uint64_t livre;
 
@@ -383,7 +443,7 @@ static bool espaco_do_teste(const char *onde, uint64_t *bytes)
 static void testar_espaco(void)
 {
     static char grande[PEDIDO_MAX];
-    size_t n = montar_pedido_grande(grande);
+    size_t n = montar_pedido_grande(grande, "&existe=substituir");
     s->config.ambiente.espaco_livre = espaco_do_teste;
     relogio += 60000;
     CONFERIR(situacao().fase == ENVIO_NENHUM);
@@ -425,7 +485,7 @@ static void testar_espaco(void)
 static void testar_fila(void)
 {
     static char grande[PEDIDO_MAX];
-    size_t n = montar_pedido_grande(grande);
+    size_t n = montar_pedido_grande(grande, "&existe=substituir");
     relogio += 60000;
 
     // O primeiro fica no meio. Os seguintes esperam, e a página continua respondendo.
@@ -512,6 +572,7 @@ void testar_servidor(void)
     testar_rede_local();
     testar_envios();
     testar_recusas();
+    testar_repetidos();
     testar_espaco();
     testar_fila();
 

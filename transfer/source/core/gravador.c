@@ -23,6 +23,21 @@ static void criar_pastas(char *caminho, size_t raiz)
     }
 }
 
+static OQueHa o_que_ha(const char *caminho)
+{
+    struct stat info;
+    if (stat(caminho, &info) != 0)
+        return NADA_AQUI;
+    return S_ISDIR(info.st_mode) ? PASTA_AQUI : ARQUIVO_AQUI;
+}
+
+OQueHa gravador_o_que_ha(const char *raiz, const char *pasta, const char *nome)
+{
+    char caminho[CAMINHO_PASTA + CAMINHO_NOME + 16];
+    snprintf(caminho, sizeof caminho, "%s%s%s", raiz, pasta, nome);
+    return o_que_ha(caminho);
+}
+
 bool gravador_abrir(Gravador *g, const char *raiz, const char *pasta, const char *nome)
 {
     snprintf(g->final, sizeof g->final, "%s%s%s", raiz, pasta, nome);
@@ -31,8 +46,7 @@ bool gravador_abrir(Gravador *g, const char *raiz, const char *pasta, const char
     g->gravados = 0;
     g->escrita_ms = g->maior_escrita_ms = 0;
 
-    struct stat info;
-    if (stat(g->final, &info) == 0 && S_ISDIR(info.st_mode)) {
+    if (o_que_ha(g->final) == PASTA_AQUI) {
         errno = EISDIR;
         return false;
     }
@@ -82,16 +96,17 @@ bool gravador_dados(Gravador *g, const uint8_t *dados, size_t n)
     return true;
 }
 
-bool gravador_concluir(Gravador *g)
+bool gravador_concluir(Gravador *g, bool substituir)
 {
     if (!gravar_bloco(g))
         return false;
     int fd = g->fd;
     g->fd = -1;
-    // No 3DS, o rename da libctru já apaga o arquivo que estiver no lugar.
-    if (close(fd) == 0 && rename(g->provisorio, g->final) == 0)
+    // Confere de novo: o rename apaga sem perguntar o arquivo que estiver no lugar.
+    bool ocupado = !substituir && o_que_ha(g->final) != NADA_AQUI;
+    if (close(fd) == 0 && !ocupado && rename(g->provisorio, g->final) == 0)
         return true;
-    int erro = errno;
+    int erro = ocupado ? EEXIST : errno;
     remove(g->provisorio);
     errno = erro;
     return false;

@@ -1,4 +1,5 @@
 // Testes do source/core/, com gcc comum.
+#define _GNU_SOURCE // memmem
 #include "conferir.h"
 #include "endereco.h"
 #include "linha_log.h"
@@ -29,9 +30,13 @@ size_t ler_pedido_gravado(const char *nome, char *saida)
     return n;
 }
 
-size_t montar_pedido_grande(char *saida)
+size_t montar_pedido_grande(char *saida, const char *mais)
 {
-    size_t n = ler_pedido_gravado("grande.inicio.http", saida);
+    size_t n = ler_pedido_gravado("grande.inicio.http", saida), t = strlen(mais);
+    char *fim_da_linha = memmem(saida, n, " HTTP/1.1", 9);
+    memmove(fim_da_linha + t, fim_da_linha, saida + n - fim_da_linha);
+    memcpy(fim_da_linha, mais, t);
+    n += t;
     for (size_t i = 0; i < GRANDE_TAMANHO; i++)
         saida[n++] = GRANDE_BYTE(i);
     return n + ler_pedido_gravado("grande.fim.http", saida + n);

@@ -18,7 +18,8 @@
 //   GET  /pode      se um envio pode começar agora. Parâmetros: os mesmos de /enviar, menos o id
 //   GET  /situacao  como terminou o último envio
 //   POST /enviar    o arquivo, em multipart/form-data. Parâmetros: destino ou pasta, tamanho,
-//                   nome, faltam (quantos vêm depois dele) e id (qualquer texto, volta em /situacao)
+//                   nome, existe (substituir ou renomear; sem ele, um arquivo repetido é recusado),
+//                   faltam (quantos vêm depois dele) e id (qualquer texto, volta em /situacao)
 
 #define SERVIDOR_PORTA    8080 // primeira tentativa
 #define SERVIDOR_PORTAS   10   // 8080 a 8089
@@ -66,6 +67,8 @@ typedef struct {
     char pasta[CAMINHO_PASTA];
     char resultado[CAMINHO_PASTA + CAMINHO_NOME + 64]; // do último envio, para a página
     bool resultado_ok;
+    SeExistir se_existir;
+    bool existe;          // recusado porque já há um arquivo com esse nome
     int arquivos;         // gravados neste pedido
     int codigo;           // HTTP, quando dá erro
     uint64_t resta;       // bytes do corpo que ainda não chegaram
