@@ -75,12 +75,12 @@ Prompt Luma 5 (ajustes por jogo), plano em luma/docs/por-jogo.md:
 - [x] 3. Aplicar ao abrir o jogo
 - [x] 4. Arquivo corrompido vira `.bak`
 - [x] 5. "Abra um jogo para ajustar" fora de um jogo
-- [ ] 6. Actions e pré-release
+- [x] 6. Actions verde (build 36). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 7. Seção "RH Luma: ajustes por jogo" em docs/teste-final.md
 
-Onde parou: Luma 4 concluído. Nada foi testado no console: compilado, conferido no Actions, com a config e a seção Desempenho testadas na sessão com o sistema simulado.
+Onde parou: Luma 5 concluído. Nada foi testado no console: compilado, conferido no Actions e testado na sessão com o sistema simulado (Old e New). Se o plugin e o patch carregam de verdade, só o teste final mostra.
 
-Próximo passo: prompt Luma 5, que preenche a seção Jogo atual: troque o item "Em breve" de `jogoAtualMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O Luma 6 faz o mesmo em `redeMenu`. O texto dos prompts 5 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha nova que precise ficar gravada vai em `luma/include/rh_config.h`.
+Próximo passo: prompt Luma 6, que preenche a seção Rede: troque o item "Em breve" de `redeMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O texto dos prompts 6 e 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha geral nova vai em `luma/include/rh_config.h`, e ajuste por jogo em `luma/include/rh_jogo.h`. A Rosalina está em 336 KB, o mesmo que a original: o que entrar agora passa dela, e o build só avisa.
 
 Para o `emu/`: "Miscellaneous options" > "Dump DSP firmware" agora é Ferramentas > Diversos > "Salvar o firmware do DSP no microSD". O caminho antigo ainda aparece em `emu/app/ctr/main.c`, em `emu/docs/estudo.md` e na seção do emulador em docs/teste-final.md.
 
