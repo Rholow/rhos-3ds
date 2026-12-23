@@ -14,6 +14,8 @@
 #define LARGURA_BAIXO 320.0f
 #define LINHAS    9
 #define LINHA_A   20.0f
+#define BOTAO_Y   138              // botão de toque durante o jogo
+#define BOTAO_A   30
 
 static C2D_TextBuf textos;
 static const char *titulo;
@@ -145,18 +147,62 @@ TelaResposta tela_aviso(const char *mensagem, const char *detalhe)
     return TELA_SAIR;
 }
 
+TelaResposta tela_continuar(const char *mensagem, const char *detalhe, bool no_voltar)
+{
+    static const char *const ITENS[] = { "Continuar", "Voltar" };
+    int escolhido = no_voltar;
+    hidScanInput();                // o A que abriu o jogo não responde a pergunta
+    while (aptMainLoop()) {
+        hidScanInput();
+        u32 apertou = hidKeysDown();
+        if (apertou & KEY_B)
+            return TELA_VOLTAR;
+        if (apertou & KEY_A)
+            return escolhido ? TELA_VOLTAR : TELA_ESCOLHER;
+        if (apertou & (KEY_UP | KEY_DOWN))
+            escolhido = !escolhido;
+        comecar();
+        escrever(24, 92, 0.65f, ALERTA, 352, mensagem);
+        escrever_nome(24, 124, 0.5f, APAGADO, 352, detalhe);
+        escrever(24, 172, 0.5f, APAGADO, 352, "Continuar não pergunta de novo para este jogo.");
+        parte_de_baixo();
+        for (int i = 0; i < 2; i++) {
+            float y = 82 + i * 36;
+            if (i == escolhido)
+                C2D_DrawRectSolid(60, y - 5, 0.4f, LARGURA_BAIXO - 120, 30, FAIXA);
+            escrever(76, y, 0.65f, i == escolhido ? CLARO : APAGADO, 0, ITENS[i]);
+        }
+        escrever(20, 206, 0.5f, APAGADO, 0, "Direcional: escolher    A: confirmar    B: voltar");
+        C3D_FrameEnd(0);
+    }
+    return TELA_SAIR;
+}
+
 void tela_jogo_mudou(void) { mudou = true; }
 
-void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *aviso)
+bool tela_jogo_tocou(void)
+{
+    if (!(hidKeysDown() & KEY_TOUCH))
+        return false;
+    touchPosition t;
+    hidTouchRead(&t);
+    return t.py >= BOTAO_Y - 4 && t.py < BOTAO_Y + BOTAO_A + 4;
+}
+
+void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *botao, const char *aviso)
 {
     if (!mudou)
         return;
     mudou = false;
     C2D_TextBufClear(textos);
     parte_de_baixo();
-    escrever_nome(20, 18, 0.6f, CLARO, LARGURA_BAIXO - 40, jogo);
-    escrever(20, 52, 0.55f, APAGADO, 0, ajuda);
-    escrever(20, 142, 0.55f, CLARO, 0, "L + R + START: fechar o jogo");
+    escrever_nome(20, 12, 0.6f, CLARO, LARGURA_BAIXO - 40, jogo);
+    escrever(20, 38, 0.55f, APAGADO, 0, ajuda);
+    escrever(20, 112, 0.55f, CLARO, 0, "L + R + START: fechar o jogo");
+    if (botao) {
+        C2D_DrawRectSolid(12, BOTAO_Y, 0.4f, LARGURA_BAIXO - 24, BOTAO_A, FAIXA);
+        escrever(20, BOTAO_Y + 6, 0.55f, CLARO, 0, botao);
+    }
     if (aviso && aviso[0])
-        escrever(20, 172, 0.5f, ALERTA, LARGURA_BAIXO - 40, aviso);
+        escrever(20, 180, 0.5f, ALERTA, LARGURA_BAIXO - 40, aviso);
 }

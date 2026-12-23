@@ -6,6 +6,7 @@
 #include "abrir.h"
 #include "console.h"
 #include "escolha.h"
+#include "lento.h"
 #include "registro.h"
 #include "sistemas.h"
 #include "tela.h"
@@ -57,6 +58,13 @@ int main(int argc, char **argv)
             if (!escolher_jogo(NULL, &p))
                 break;
             strcpy(p.origem, "menu");
+            // Pergunta aqui, para Voltar cair direto na lista de sistemas. O núcleo também pergunta, se ninguém
+            // perguntou antes: é o caso de um ícone.
+            if (!lento_confirmar(p.rom, sistema_por_id(p.sistema))) {
+                if (aptShouldClose())
+                    break;
+                continue;
+            }
         }
         pronto = false;
         const char *erro = NULL;

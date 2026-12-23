@@ -13,6 +13,12 @@ int tela_lista(const char *assunto, const char *const *itens, int total, int sel
 // Aviso com A (escolher outro jogo) e B (voltar ao HOME Menu). `detalhe` pode ser NULL.
 TelaResposta tela_aviso(const char *mensagem, const char *detalhe);
 
+// Aviso com as escolhas Continuar (TELA_ESCOLHER) e Voltar (TELA_VOLTAR). `no_voltar`: começa em
+// Voltar. TELA_SAIR: o programa está fechando.
+TelaResposta tela_continuar(const char *mensagem, const char *detalhe, bool no_voltar);
+
 // Durante o jogo, a tela de baixo só é redesenhada quando muda.
 void tela_jogo_mudou(void);
-void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *aviso);   // dentro de um quadro
+// Dentro de um quadro. `botao`: texto do botão de toque, ou NULL se não houver.
+void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *botao, const char *aviso);
+bool tela_jogo_tocou(void);        // o botão de toque foi apertado agora? Depois de hidScanInput()
