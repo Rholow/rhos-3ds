@@ -53,8 +53,8 @@ As listas do menu estão em português. As telas que cada função abre ainda es
 Seções:
 1. No HOME Menu, aperte **L + ↓ (direcional) + Select**.
    - [ ] Aparecem cinco seções: Desempenho, Jogo atual, Rede, Ferramentas e Sistema.
-2. Entre com A em Desempenho, Jogo atual e Rede, uma de cada vez.
-   - [ ] As três mostram "Em breve". A não faz nada e B volta.
+2. Entre com A em Jogo atual e Rede, uma de cada vez. A seção Desempenho tem um roteiro próprio, mais abaixo.
+   - [ ] As duas mostram "Em breve". A não faz nada e B volta.
 3. Entre em Ferramentas, volte com B, feche o menu com B e abra de novo pelo atalho.
    - [ ] O cursor já está em Ferramentas.
 4. Entre em Sistema.
@@ -83,6 +83,61 @@ Ferramentas, na ordem da lista:
 Por último, em Sistema:
 - [ ] **Reiniciar**, com A: o console reinicia. Ao abrir o menu de novo, o cursor volta para Desempenho.
 - [ ] **Desligar**, com A: o console desliga.
+
+#### RH Luma: desempenho
+Faça depois do teste "RH Luma: menu". O menu abre com **L + ↓ (direcional) + Select**, e a seção é a primeira da lista. As escolhas ficam em `luma/rh/config.ini`, no microSD. O console cria esse arquivo sozinho ao ligar.
+
+**No Old 3DS, Old 3DS XL ou 2DS**
+1. Abra Desempenho.
+   - [ ] A primeira linha é "Clock fixo em 268 MHz neste modelo". Apertar A nela não faz nada.
+   - [ ] Não aparece nenhuma opção para mudar o clock.
+   - [ ] "Modelo:" mostra o seu console.
+   - [ ] "Clock atual:" mostra 268 MHz.
+   - [ ] "Memória livre:" mostra três valores em MB: jogos e apps, sistema e base.
+2. Abra um jogo e entre de novo na seção.
+   - [ ] O valor de "jogos e apps" mudou.
+3. Faça "Chaves dos serviços" e "Depois de desligar", abaixo.
+
+**No New 3DS, New 3DS XL ou New 2DS XL**
+1. Abra Desempenho.
+   - [ ] A primeira linha é "Clock: [804 MHz + cache L2]", sem você ter mexido em nada.
+   - [ ] "Modelo:" mostra o seu console, e "Memória livre:" mostra três valores em MB.
+2. Abra um jogo comum de 3DS, que não seja exclusivo do New 3DS, e entre na seção.
+   - [ ] "Clock atual:" mostra "804 MHz, cache L2 ligado". Antes de abrir o primeiro jogo pode aparecer 268 MHz, e isso é normal.
+3. Aperte A na linha do clock.
+   - [ ] Muda para "Clock: [Padrão de fábrica, ao reiniciar]".
+4. Volte, entre em Sistema e escolha Reiniciar. Abra o mesmo jogo e entre na seção.
+   - [ ] A linha mostra "Clock: [Padrão de fábrica]", e "Clock atual:" mostra "268 MHz, cache L2 desligado".
+5. Aperte A na linha do clock e reinicie de novo. Abra o jogo.
+   - [ ] Voltou a "804 MHz, cache L2 ligado".
+   - [ ] O jogo roda por uns 10 minutos sem travar. Se travar, anote qual é: alguns jogos não aceitam o clock mais alto.
+6. Faça "Chaves dos serviços" e "Depois de desligar", abaixo.
+
+**Chaves dos serviços** (nos dois modelos, com o Wi-Fi ligado e conectado)
+1. Entre em Desempenho.
+   - [ ] "Depurador (GDB)" e "InputRedirection" começam em [Desligado]. "Carregador de plugins" também, se você nunca o ligou.
+2. Aperte A em "Depurador (GDB)".
+   - [ ] Muda para [Ligado], e o canto de cima, à direita, troca a hora por um endereço de rede.
+3. Aperte A de novo.
+   - [ ] Volta para [Desligado], e a hora reaparece.
+4. Repita os passos 2 e 3 com "InputRedirection".
+   - [ ] Liga e desliga do mesmo jeito. Com ele desligado, os botões do console funcionam normalmente. No New 3DS, se um botão ficar repetindo no HOME Menu, aperte ZL ou ZR.
+5. Aperte A em "Carregador de plugins".
+   - [ ] Troca entre [Ligado] e [Desligado], e Ferramentas mostra o mesmo estado. Deixe em [Desligado].
+6. Desligue o Wi-Fi e ligue a chave do depurador.
+   - [ ] Mostra "[Ligado, esperando o Wi-Fi]". Feche o menu, ligue o Wi-Fi e espere uns 15 segundos: a chave passa a [Ligado].
+
+Com um desses serviços de rede ligado, o console não dorme ao fechar a tampa e gasta mais bateria. É assim no Luma3DS original.
+
+**Depois de desligar** (nos dois modelos)
+1. Deixe o depurador em [Ligado] e o InputRedirection em [Desligado]. No New 3DS, deixe também o clock no padrão de fábrica. Feche o menu, desligue o console e ligue de novo.
+2. Espere o Wi-Fi conectar e mais uns 15 segundos. Entre em Desempenho.
+   - [ ] O depurador está em [Ligado] e o InputRedirection em [Desligado].
+   - [ ] No New 3DS, o clock está em [Padrão de fábrica].
+3. Desligue, coloque o microSD no computador e apague o arquivo `luma/rh/config.ini`. Ligue o console de novo.
+   - [ ] Tudo volta ao padrão: serviços em [Desligado] e, no New 3DS, 804 MHz + cache L2.
+   - [ ] O arquivo `luma/rh/config.ini` existe outra vez.
+   - [ ] As outras opções do Luma, como a splash, continuam como estavam.
 
 ### transfer/
 Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md).
