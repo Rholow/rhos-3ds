@@ -4,23 +4,27 @@
 #include <string.h>
 #include <strings.h>
 
-// Pixel das TVs NTSC: 8:7 no Master System e no PC Engine de 256 colunas, 12:7 no Atari 2600.
+// Pixel das TVs NTSC: 8:7 no SNES, no Master System e no PC Engine de 256 colunas, 12:7 no Atari 2600.
 // Os portáteis têm tela própria: quadrado no Game Boy, 6:5 no Game Gear.
-// O NES segue com pixel quadrado, como no Emu 2.
+// O NES segue com pixel quadrado, como no Emu 2. O Mega Drive também, nas 320 colunas que quase todo
+// jogo usa: na TV a imagem é 9% mais estreita, mas assim ela fica em 1:1, nítida. Em 256, estica.
 const Sistema SISTEMAS[] = {
-    { "nes", "NES",            "nes",     "fceumm",   "fceumm",   1.0f,         0 },
-    { "gb",  "Game Boy",       "gb|gbc",  "gambatte", "gambatte", 1.0f,         0 },
-    { "gbc", "Game Boy Color", "gbc|gb",  "gambatte", "gambatte", 1.0f,         0 },
-    { "sms", "Master System",  "sms",     "gpgx",     "gpgx",     8.0f / 7.0f,  0 },
-    { "gg",  "Game Gear",      "gg",      "gpgx",     "gpgx",     6.0f / 5.0f,  0 },
-    { "pce", "PC Engine",      "pce",     "pce",      "pce",      8.0f / 7.0f,  256 },
-    { "a26", "Atari 2600",     "a26|bin", "stella",   "stella",   12.0f / 7.0f, 0 },
+    { "nes",  "NES",            "nes",           "fceumm",   "fceumm",   1.0f,         0,   false },
+    { "snes", "SNES",           "sfc|smc",       "snes2002", "snes2005", 8.0f / 7.0f,  256, true },
+    { "gb",   "Game Boy",       "gb|gbc",        "gambatte", "gambatte", 1.0f,         0,   false },
+    { "gbc",  "Game Boy Color", "gbc|gb",        "gambatte", "gambatte", 1.0f,         0,   false },
+    { "md",   "Mega Drive",     "md|gen|smd|bin", "gpgx",    "gpgx",     1.0f,         320, true },
+    { "sms",  "Master System",  "sms",           "gpgx",     "gpgx",     8.0f / 7.0f,  0,   false },
+    { "gg",   "Game Gear",      "gg",            "gpgx",     "gpgx",     6.0f / 5.0f,  0,   false },
+    { "pce",  "PC Engine",      "pce",           "pce",      "pce",      8.0f / 7.0f,  256, false },
+    { "a26",  "Atari 2600",     "a26|bin",       "stella",   "stella",   12.0f / 7.0f, 0,   false },
 };
 const int SISTEMAS_TOTAL = sizeof SISTEMAS / sizeof *SISTEMAS;
 
 static const struct { const char *nucleo; uint32_t id; } IDS[] = {
     { "", 0xFF3E0 }, { "fceumm", 0xFF3E2 }, { "gambatte", 0xFF3E3 },
     { "gpgx", 0xFF3E5 }, { "pce", 0xFF3E6 }, { "stella", 0xFF3E7 },
+    { "snes2002", 0xFF3E8 }, { "snes2005", 0xFF3E9 },
 };
 
 const Sistema *sistema_por_id(const char *id)

@@ -18,3 +18,11 @@
 	path = emu/nucleos/stella
 	url = https://github.com/libretro/stella2014-libretro
 	shallow = true
+[submodule "emu/nucleos/snes2005"]
+	path = emu/nucleos/snes2005
+	url = https://github.com/libretro/snes9x2005
+	shallow = true
+[submodule "emu/nucleos/snes2002"]
+	path = emu/nucleos/snes2002
+	url = https://github.com/libretro/snes9x2002
+	shallow = true

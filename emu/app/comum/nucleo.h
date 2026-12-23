@@ -9,14 +9,19 @@
 
 typedef struct { const char *chave, *valor; } NucleoOpcao;
 
+// Botão do núcleo (RETRO_DEVICE_ID_JOYPAD_*) para A, B, X, Y, L e R do 3DS. -1: nenhum.
+typedef struct {
+    const char *sistema;           // "md"; NULL: todos os outros sistemas do núcleo (é o último)
+    signed char botoes[6];
+    const char *ajuda;             // controles, para a tela de baixo; até 4 linhas
+} NucleoControles;
+
 // O que muda de um executável para outro: um arquivo por núcleo em app/nucleos/.
 typedef struct {
     const char *id;                // "fceumm": nome do executável sem o rh-emu-
     const char *console;           // "NES": vai no título
     const NucleoOpcao *opcoes;     // só o que difere do padrão do núcleo; termina em {0}
-    // Botão do núcleo (RETRO_DEVICE_ID_JOYPAD_*) para A, B, X, Y, L e R do 3DS. -1: nenhum.
-    signed char botoes[6];
-    const char *ajuda;             // controles, para a tela de baixo
+    const NucleoControles *controles;
 } NucleoConfig;
 
 extern const NucleoConfig NUCLEO;
@@ -43,6 +48,11 @@ typedef struct {
 bool nucleo_opcao(const char *chave, const char *valor);
 NucleoErro nucleo_abrir(const char *rom, const char *pasta_bios, const NucleoSaidas *saidas);
 void nucleo_quadro(void);
+// Com true, o próximo quadro roda (com som) sem desenhar, e a imagem não vem. Só vale se o núcleo
+// souber pular, com a opção "frameskip" dele em "auto".
+void nucleo_pular(bool pular);
+bool nucleo_sabe_pular(void);
+const NucleoControles *nucleo_controles(const char *sistema);
 void nucleo_fechar(void);
 const struct retro_system_av_info *nucleo_av(void);
 // Memória do console emulado pelo endereço, ou NULL se o núcleo não a informa.

@@ -8,14 +8,20 @@ static const NucleoOpcao OPCOES[] = {
     { 0 },
 };
 
+static const NucleoControles CONTROLES[] = {
+    {
+        .botoes = {
+            RETRO_DEVICE_ID_JOYPAD_A, RETRO_DEVICE_ID_JOYPAD_B,   // A: I, B: II
+            RETRO_DEVICE_ID_JOYPAD_A, RETRO_DEVICE_ID_JOYPAD_B,
+            -1, -1,
+        },
+        .ajuda = "A ou X: botão I\nB ou Y: botão II\nDirecional ou Circle Pad: mover\nSTART: RUN; SELECT: igual",
+    },
+};
+
 const NucleoConfig NUCLEO = {
     .id = "pce",
     .console = "PC Engine",
     .opcoes = OPCOES,
-    .botoes = {
-        RETRO_DEVICE_ID_JOYPAD_A, RETRO_DEVICE_ID_JOYPAD_B,   // A: I, B: II
-        RETRO_DEVICE_ID_JOYPAD_A, RETRO_DEVICE_ID_JOYPAD_B,
-        -1, -1,
-    },
-    .ajuda = "A ou X: botão I\nB ou Y: botão II\nDirecional ou Circle Pad: mover\nSTART: RUN; SELECT: igual",
+    .controles = CONTROLES,
 };

@@ -14,6 +14,9 @@ typedef struct {
     // Consoles que mudam o número de colunas sem mudar a largura na TV (PC Engine): colunas a que
     // `pixel` se refere. 0: a largura acompanha as colunas.
     unsigned colunas;
+    // Pesado para o Old: avisa antes de abrir. Também é onde existe o pulo de quadros automático,
+    // ligado por padrão no Old e desligado no New.
+    bool pesado;
 } Sistema;
 
 extern const Sistema SISTEMAS[];

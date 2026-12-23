@@ -2,8 +2,8 @@
 # Chamado pelo tools/compilar.sh da raiz: gera o menu e um programa por núcleo, em .3dsx e .cia, em $SAIDA.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSAO=0.3.0
-REMASTER=3   # versão do .cia: aumenta a cada etapa, para o instalador aceitar a troca
+VERSAO=0.4.0
+REMASTER=4   # versão do .cia: aumenta a cada etapa, para o instalador aceitar a troca
 LIBRETRO_H="$PWD/nucleos/fceumm/src/drivers/libretro/libretro-common/include"
 
 programa() { # núcleo ("" para o menu), nome no HOME Menu, descrição, letras do ícone
@@ -41,6 +41,8 @@ nucleo fceumm   "FCEUmm"           "GPLv2"                  Copying
 nucleo gambatte "Gambatte"         "GPLv2"                  COPYING
 nucleo gpgx     "Genesis Plus GX"  "própria, não comercial" LICENSE.txt
 nucleo pce      "Beetle PCE Fast"  "GPLv2"                  COPYING
+nucleo snes2002 "Snes9x 2002"      "própria, não comercial" src/copyright.h
+nucleo snes2005 "Snes9x 2005"      "própria, não comercial, com partes GPLv2" copyright
 nucleo stella   "Stella 2014"      "GPLv2"                  stella/license.txt
 
 licencas() { # o pacote leva os programas, então leva também as licenças deles
@@ -48,8 +50,9 @@ licencas() { # o pacote leva os programas, então leva também as licenças dele
   echo "RH Emu $VERSAO"
   echo
   echo "O menu (rh-emu) e o programa em volta dos núcleos são nossos, sob a licença MIT."
-  echo "Cada executável segue a licença do seu núcleo, que entra sem alterações no código."
-  echo "Este pacote é gratuito e não pode ser vendido: a licença do Genesis Plus GX proíbe."
+  echo "Cada executável segue a licença do seu núcleo. O código dos núcleos é o original, menos as"
+  echo "linhas trocadas antes de compilar, que estão no fim deste arquivo."
+  echo "Este pacote é gratuito e não pode ser vendido: as licenças do Genesis Plus GX e dos Snes9x proíbem."
   for linha in "${NUCLEOS[@]}"; do
     IFS='|' read -r id nome licenca texto <<<"$linha"
     echo
@@ -66,6 +69,10 @@ licencas() { # o pacote leva os programas, então leva também as licenças dele
     printf '\n%s\n\n' "======== $nome ========"
     cat "nucleos/$id/$texto"
   done
+  for texto in nucleos/ajustes/*.sed; do
+    printf '\n%s\n\n' "======== Linhas trocadas (sed): $(basename "$texto" .sed) ========"
+    cat "$texto"
+  done
 }
 
 rm -rf build; mkdir -p build "$SAIDA/rhos-3ds/emu"
@@ -79,7 +86,9 @@ lancar() { programa "$@" >"build/${1:-menu}.log" 2>&1 & tarefas+=($!); nomes+=("
 lancar ""       "RH Emu"                 "Emulador de consoles antigos"           MENU
 lancar fceumm   "RH Emu: NES"            "Emulador de NES"                        NES
 lancar gambatte "RH Emu: Game Boy"       "Emulador de Game Boy e Game Boy Color"  GB
-lancar gpgx     "RH Emu: Master System"  "Emulador de Master System e Game Gear"  SMS
+lancar gpgx     "RH Emu: Mega Drive"     "Emulador de Mega Drive, Master System e Game Gear"  MD
+lancar snes2002 "RH Emu: SNES (Old)"     "Emulador de SNES para o Old 3DS"        SNES
+lancar snes2005 "RH Emu: SNES (New)"     "Emulador de SNES para o New 3DS"        SNES
 lancar pce      "RH Emu: PC Engine"      "Emulador de PC Engine (HuCard)"         PCE
 lancar stella   "RH Emu: Atari 2600"     "Emulador de Atari 2600"                 2600
 falhou=0

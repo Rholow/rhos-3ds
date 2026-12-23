@@ -15,6 +15,18 @@ rm -rf "$trabalho"; mkdir -p "$trabalho"
 trabalho="$(cd "$trabalho" && pwd)"
 git -C "$nucleo" archive HEAD | tar x -C "$trabalho"
 
+# Os poucos ajustes no código ficam em ajustes/<núcleo>.sed e valem só para esta cópia. Cada troca tem
+# de achar o seu texto: uma versão nova do núcleo que o mude derruba o build em vez de perder o ajuste.
+ajustar() { # arquivos...
+  local troca arquivos=() f
+  for f in "$@"; do arquivos+=("$trabalho/$f"); done
+  while IFS= read -r troca; do
+    [[ "$troca" == s/* ]] || continue
+    sed -i "$troca w $trabalho/trocas.txt" "${arquivos[@]}"
+    [ -s "$trabalho/trocas.txt" ] || { echo "ERRO: $nucleo: ajuste sem efeito: $troca" >&2; exit 1; }
+  done < "ajustes/$nucleo.sed"
+}
+
 # nome: prefixo da biblioteca. comum: pasta da libretro-common. lista: onde o núcleo diz quais
 # arquivos dela usa (vazio: ele já os inclui sozinho).
 makefile=Makefile; lista=Makefile.common
@@ -40,6 +52,7 @@ case "$nucleo" in
     comum=libretro/libretro-common; lista=libretro/Makefile.common
     opcoes+=(HAVE_CHD=0 HAVE_CDROM=0 MAX_ROM_SIZE=10485760)
     CFLAGS+=" -Wno-error=incompatible-pointer-types"
+    ajustar libretro/libretro.c
     ;;
   pce)
     # Só HuCard: sem CD.
@@ -51,6 +64,21 @@ case "$nucleo" in
     nome=stella2014
     comum=; lista=
     CXXFLAGS="$CFLAGS"
+    ;;
+  snes2005)
+    # O som simples do Snes9x 1.43, e não o outro (USE_BLARGG_APU), exato e bem mais pesado.
+    # O cabeçalho das opções não compila com HAVE_NO_LANGEXTRA: falta um #endif no original.
+    nome=snes9x2005
+    CFLAGS="${CFLAGS/-DHAVE_NO_LANGEXTRA /}"
+    comum=; lista=
+    ;;
+  snes2002)
+    # No 3DS o desenho usa outro código, com trechos em assembly ARM (o Makefile liga sozinho). O
+    # custo.sh liga também aqui, para medir e comparar as imagens com as do Linux comum.
+    nome=snes9x2002
+    comum=; lista=
+    ajustar src/mode7{,new}.c
+    case "$("${CC:-gcc}" -dumpmachine)" in arm*) opcoes+=(ARM_ASM=1 ASM_CPU=0 ASM_SPC700=0) ;; esac
     ;;
   *) echo "ERRO: núcleo desconhecido: $nucleo" >&2; exit 1 ;;
 esac

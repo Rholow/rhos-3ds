@@ -21,6 +21,8 @@ static struct {
     struct retro_memory_descriptor mapa[MAPA_MAX];
     unsigned mapa_total;
     void *rom;
+    retro_audio_buffer_status_callback_t fila_do_som;
+    bool pular;
     enum retro_pixel_format formato;
     int16_t avulsas[AMOSTRAS_AVULSAS * 2];   // núcleos que mandam uma amostra por vez
     size_t avulsas_total;
@@ -127,6 +129,13 @@ static bool ambiente(unsigned comando, void *dados)
         fb->format = RETRO_PIXEL_FORMAT_RGB565;
         fb->memory_flags = RETRO_MEMORY_TYPE_CACHED;
         return fb->data != NULL;
+    }
+    case RETRO_ENVIRONMENT_SET_AUDIO_BUFFER_STATUS_CALLBACK: {
+        // O núcleo pula o desenho quando o app avisa que o som vai faltar. O app usa isso para pular
+        // quando quiser: quem decide é o ritmo, e não a fila do som.
+        const struct retro_audio_buffer_status_callback *c = dados;
+        n.fila_do_som = c ? c->callback : NULL;
+        return true;
     }
     default:
         return false;
@@ -239,8 +248,21 @@ NucleoErro nucleo_abrir(const char *rom, const char *pasta_bios, const NucleoSai
     return erro;
 }
 
+void nucleo_pular(bool pular) { n.pular = pular; }
+bool nucleo_sabe_pular(void) { return n.fila_do_som != NULL; }
+
+const NucleoControles *nucleo_controles(const char *sistema)
+{
+    const NucleoControles *c = NUCLEO.controles;
+    while (c->sistema && strcmp(c->sistema, sistema) != 0)
+        c++;
+    return c;
+}
+
 void nucleo_quadro(void)
 {
+    if (n.fila_do_som)
+        n.fila_do_som(true, n.pular ? 0 : 100, n.pular);
     retro_run();
     entregar_avulsas();
 }

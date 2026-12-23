@@ -3,6 +3,7 @@
 #include <math.h>
 
 #define LINHAS_CHEIAS 200          // a partir daqui a imagem já enche a tela e fica em 1:1
+#define LINHAS_DOBRO  400          // imagem entrelaçada (SNES): duas linhas por linha da tela
 
 static int repeticoes(int tela, unsigned original)
 {
@@ -13,10 +14,11 @@ static int repeticoes(int tela, unsigned original)
 Escala escala_calcular(const Sistema *s, unsigned largura, unsigned altura)
 {
     Escala e = { 0 };
-    float vertical = altura < LINHAS_CHEIAS ? (float)TELA_A / altura : 1.0f;
+    float crescer = altura < LINHAS_CHEIAS ? (float)TELA_A / altura : 1.0f;
+    float linha = altura >= LINHAS_DOBRO ? 0.5f : 1.0f;
     float colunas = s->colunas ? s->colunas : largura;
-    e.altura = (int)lroundf(altura * vertical);
-    e.largura = (int)lroundf(colunas * s->pixel * vertical);
+    e.altura = (int)lroundf(altura * linha * crescer);
+    e.largura = (int)lroundf(colunas * s->pixel * crescer);
     if (e.largura > TELA_L)
         e.largura = TELA_L;
     e.x = (TELA_L - e.largura) / 2;

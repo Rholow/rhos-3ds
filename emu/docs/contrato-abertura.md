@@ -106,17 +106,19 @@ Prontos. A primeira extensão é a principal; as outras só valem dentro da past
 | `gg` | Game Gear | gg | Genesis Plus GX | Genesis Plus GX |
 | `pce` | PC Engine (HuCard) | pce | Beetle PCE Fast | Beetle PCE Fast |
 | `a26` | Atari 2600 | a26, bin | Stella 2014 | Stella 2014 |
+| `md` | Mega Drive | md, gen, smd, bin | Genesis Plus GX | Genesis Plus GX |
+| `snes` | SNES | sfc, smc | Snes9x 2002 | Snes9x 2005 |
 
 Previstos, com nomes que ainda podem mudar:
 
 | `sistema` | Console | Extensões | Old | New |
 |---|---|---|---|---|
-| `md` | Mega Drive | md, gen, smd, bin | PicoDrive | Genesis Plus GX |
-| `snes` | SNES | sfc, smc | Snes9x 2002 | Snes9x 2005 |
 | `gba` | Game Boy Advance | gba | mGBA | mGBA |
 
 - A pasta e o sistema do Atari 2600 se chamam `a26` (no Emu 1, eram `a2600`).
-- `.bin` serve a Atari 2600 e, no futuro, a Mega Drive. Quem cria o ícone decide pela pasta da ROM.
+- `.bin` serve a Atari 2600 e a Mega Drive. Quem decide é a pasta da ROM. Fora das duas pastas, conta como Mega Drive.
+- **SNES tem um executável para cada modelo.** Quem cria o ícone pega o title ID na coluna certa do `nucleos.txt`. Se o microSD mudar de console e o ícone abrir o "errado", o jogo funciona do mesmo jeito e o save é o mesmo.
+- **No Old, SNES e Mega Drive perguntam antes de abrir** ("Este jogo pode ficar lento neste modelo"). O ícone não precisa fazer nada: quem pergunta é o emulador, até o dono escolher "Continuar" naquele jogo.
 - ROM compactada (`.zip`, `.7z`) não é aceita nesta versão.
 
 ### Executáveis
@@ -131,8 +133,8 @@ Previstos, com nomes que ainda podem mudar:
 | `rh-emu-gpgx` | 0xFF3E5 | 000400000FF3E500 |
 | `rh-emu-pce` | 0xFF3E6 | 000400000FF3E600 |
 | `rh-emu-stella` | 0xFF3E7 | 000400000FF3E700 |
-| `rh-emu-snes2002` (previsto) | 0xFF3E8 | 000400000FF3E800 |
-| `rh-emu-snes2005` (previsto) | 0xFF3E9 | 000400000FF3E900 |
+| `rh-emu-snes2002` | 0xFF3E8 | 000400000FF3E800 |
+| `rh-emu-snes2005` | 0xFF3E9 | 000400000FF3E900 |
 | `rh-emu-mgba` (previsto) | 0xFF3EA | 000400000FF3EA00 |
 
 `0xFF3EB` a `0xFF3EF` ficam reservados. Os ícones criados pelo `scan/` usam uma faixa própria, fora desta.
