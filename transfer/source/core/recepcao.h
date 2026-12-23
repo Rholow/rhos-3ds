@@ -54,9 +54,9 @@ typedef enum {
 typedef struct {
     EnvioFase fase;
     char nome[CAMINHO_NOME]; // do arquivo atual ou do último
-    uint64_t recebidos, total;
+    uint64_t recebidos, total; // total 0: não dá para saber
     uint32_t bytes_por_s;
-    int faltam;              // na fila, sem contar o atual
+    int faltam;              // na fila, sem contar o atual; -1 se não der para saber
     int gravados, falhas;    // desta leva de arquivos
     bool cancelado;          // o último foi cancelado por alguém, e não por um erro
     char erro[RECUSA_TEXTO];
@@ -72,7 +72,8 @@ bool recepcao_conferir(const Ambiente *a, const char *pasta, char nome[CAMINHO_N
 // O primeiro nome livre nessa pasta: "jogo.cia" vira "jogo (2).cia". Falso se não achar.
 bool recepcao_nome_livre(const Ambiente *a, const char *pasta, const char *nome, char livre[CAMINHO_NOME]);
 
-void recepcao_iniciar(Recepcao *r, const Ambiente *ambiente);
+// numero: ver gravador_iniciar().
+void recepcao_iniciar(Recepcao *r, const Ambiente *ambiente, int numero);
 
 // Verdadeiro com um arquivo no meio.
 bool recepcao_aberta(const Recepcao *r);

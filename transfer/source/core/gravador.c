@@ -4,13 +4,22 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-void gravador_iniciar(Gravador *g, uint64_t (*relogio_ms)(void))
+void gravador_iniciar(Gravador *g, uint64_t (*relogio_ms)(void), int numero)
 {
+    g->numero = numero;
     g->fd = -1;
     g->relogio_ms = relogio_ms;
+}
+
+bool gravador_reservado(const char *nome)
+{
+    size_t n = strlen(nome);
+    return n >= sizeof GRAVADOR_PROVISORIO - 1 && strncasecmp(nome, "3ds-transfer", 12) == 0 &&
+           strcasecmp(nome + n - 6, ".parte") == 0;
 }
 
 static void criar_pastas(char *caminho, size_t raiz)
@@ -41,7 +50,10 @@ OQueHa gravador_o_que_ha(const char *raiz, const char *pasta, const char *nome)
 bool gravador_abrir(Gravador *g, const char *raiz, const char *pasta, const char *nome)
 {
     snprintf(g->final, sizeof g->final, "%s%s%s", raiz, pasta, nome);
-    snprintf(g->provisorio, sizeof g->provisorio, "%s%s%s", raiz, pasta, GRAVADOR_PROVISORIO);
+    char provisorio[32] = GRAVADOR_PROVISORIO;
+    if (g->numero > 0)
+        snprintf(provisorio, sizeof provisorio, "3ds-transfer-%d.parte", g->numero);
+    snprintf(g->provisorio, sizeof g->provisorio, "%s%s%s", raiz, pasta, provisorio);
     g->usado = 0;
     g->gravados = 0;
     g->escrita_ms = g->maior_escrita_ms = 0;

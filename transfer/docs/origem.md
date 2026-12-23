@@ -15,3 +15,5 @@ As bibliotecas do devkitPro são baixadas do repositório oficial na hora do bui
 | Componente | Versão | Origem | Licença | Uso |
 |---|---|---|---|---|
 | python-qrcode | 8.3.1 | https://github.com/lincolnloop/python-qrcode | BSD-3-Clause | gerou o resultado esperado em `testes/qr_esperado.h`; o programa não está no repositório |
+
+O FTP (T4) é código próprio, em `source/core/ftp.c`. Nenhuma parte do [ftpd](https://github.com/mtheall/ftpd) (GPL-3.0) foi usada.

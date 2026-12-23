@@ -13,8 +13,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 int falhas;
+char ip_do_teste[48];
 
 size_t ler_pedido_gravado(const char *nome, char *saida)
 {
@@ -132,11 +134,12 @@ static void testar_endereco(void)
         CONFERIR(!endereco_rede_local(inet_addr(de_fora[i])));
 
     char s[ENDERECO_TAMANHO];
-    CONFERIR(endereco_montar(s, sizeof s, inet_addr("192.168.0.10"), 8080));
+    CONFERIR(endereco_montar(s, sizeof s, "http", inet_addr("192.168.0.10"), 8080));
     CONFERIR(strcmp(s, "http://192.168.0.10:8080") == 0);
-    CONFERIR(endereco_montar(s, sizeof s, inet_addr("255.255.255.255"), 65535));
+    CONFERIR(endereco_montar(s, sizeof s, "http", inet_addr("255.255.255.255"), 65535));
     CONFERIR(strcmp(s, "http://255.255.255.255:65535") == 0);
-    CONFERIR(!endereco_montar(s, 24, inet_addr("192.168.0.10"), 8080));
+    CONFERIR(endereco_montar(s, sizeof s, "ftp", inet_addr("10.0.0.2"), 5000) && strcmp(s, "ftp://10.0.0.2:5000") == 0);
+    CONFERIR(!endereco_montar(s, 24, "http", inet_addr("192.168.0.10"), 8080));
 }
 
 static void testar_qr(void)
@@ -165,6 +168,8 @@ static void testar_qr(void)
 int main(void)
 {
     signal(SIGPIPE, SIG_IGN); // no 3DS não existe
+    unsigned processo = getpid();
+    snprintf(ip_do_teste, sizeof ip_do_teste, "127.%u.%u.%u", 8 + (processo >> 14) % 200, processo >> 7 & 127, 1 + (processo & 127));
     testar_endereco();
     testar_qr();
     testar_texto();
@@ -174,6 +179,7 @@ int main(void)
     testar_caminho();
     testar_destinos();
     testar_servidor();
+    testar_ftp();
     testar_linha_log();
     if (falhas) {
         fprintf(stderr, "%d falha(s)\n", falhas);

@@ -10,7 +10,7 @@
 
 #define GRAVADOR_BLOCO      (128 * 1024) // ver transfer/docs/decisoes.md
 #define GRAVADOR_LIMITE     0xFFFFFFFFULL // maior arquivo do FAT32: 4 GB menos 1 byte
-#define GRAVADOR_PROVISORIO "3ds-transfer.parte"
+#define GRAVADOR_PROVISORIO "3ds-transfer.parte" // com um número antes do ponto, se houver mais de um gravador
 
 typedef enum {
     NADA_AQUI,
@@ -26,6 +26,7 @@ typedef struct {
     _Alignas(4096) uint8_t bloco[GRAVADOR_BLOCO];
     size_t usado;
     int fd; // -1: nenhum arquivo aberto
+    int numero;
     uint64_t gravados;
     uint64_t (*relogio_ms)(void);
     uint32_t escrita_ms;       // tempo total gasto no microSD
@@ -34,7 +35,11 @@ typedef struct {
     char final[CAMINHO_PASTA + CAMINHO_NOME + 16];
 } Gravador;
 
-void gravador_iniciar(Gravador *g, uint64_t (*relogio_ms)(void));
+// numero: um para cada gravador que possa funcionar ao mesmo tempo, a partir de 0.
+void gravador_iniciar(Gravador *g, uint64_t (*relogio_ms)(void), int numero);
+
+// Verdadeiro para os nomes provisórios, que nenhum arquivo enviado pode ter.
+bool gravador_reservado(const char *nome);
 
 // Todas devolvem falso, com errno, se o microSD recusar. Depois disso, só gravador_cancelar().
 

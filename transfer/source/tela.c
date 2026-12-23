@@ -133,12 +133,35 @@ static void desenhar_cima(const RedeSituacao *rede)
 {
     if (rede->endereco[0]) {
         desenhar_qr(rede->endereco);
-        escrever(rede->endereco, LARGURA_CIMA, 207, 0.9f, COR_TEXTO);
+        if (!rede->ftp_endereco[0]) {
+            escrever(rede->endereco, LARGURA_CIMA, 207, 0.9f, COR_TEXTO);
+            return;
+        }
+        // Duas linhas no lugar de uma: sobram 38 pixels embaixo do QR Code.
+        escrever(rede->endereco, LARGURA_CIMA, 202, 0.62f, COR_TEXTO);
+        escrever(rede->ftp_endereco, LARGURA_CIMA, 220, 0.62f, COR_TEXTO);
         return;
     }
     escrever(aviso(rede->motivo), LARGURA_CIMA, 90, 1.1f, COR_TEXTO);
     if (rede->motivo != REDE_PROCURANDO)
         escrever("Tentando de novo a cada 2 segundos", LARGURA_CIMA, 132, 0.65f, COR_APAGADO);
+}
+
+static void desenhar_ritmo(const EnvioSituacao *envio)
+{
+    char texto[96], velocidade[32];
+    texto_mb(velocidade, sizeof velocidade, envio->bytes_por_s);
+    snprintf(texto, sizeof texto, "%s/s", velocidade);
+    escrever(texto, LARGURA_BAIXO, 138, 0.9f, COR_TEXTO);
+
+    if (envio->faltam < 0)
+        strlcpy(texto, "Pelo FTP", sizeof texto);
+    else if (envio->faltam == 0)
+        strlcpy(texto, "Último da fila", sizeof texto);
+    else
+        snprintf(texto, sizeof texto, envio->faltam == 1 ? "Falta %d na fila" : "Faltam %d na fila", envio->faltam);
+    escrever(texto, LARGURA_BAIXO, 172, 0.65f, COR_TEXTO);
+    escrever("B cancela o envio    START sai", LARGURA_BAIXO, 206, 0.65f, COR_APAGADO);
 }
 
 static void desenhar_recebendo(const EnvioSituacao *envio)
@@ -147,7 +170,15 @@ static void desenhar_recebendo(const EnvioSituacao *envio)
     texto_encurtar(texto, sizeof texto, envio->nome, 34);
     escrever(texto, LARGURA_BAIXO, 58, 0.7f, COR_TEXTO);
 
-    float parte = envio->total ? (float)envio->recebidos / envio->total : 0;
+    if (envio->total == 0) { // o FTP não diz o tamanho: sem barra
+        texto_mb(recebidos, sizeof recebidos, envio->recebidos);
+        snprintf(texto, sizeof texto, "%s recebidos", recebidos);
+        escrever(texto, LARGURA_BAIXO, 98, 0.7f, COR_TEXTO);
+        desenhar_ritmo(envio);
+        return;
+    }
+
+    float parte = (float)envio->recebidos / envio->total;
     C2D_DrawRectSolid(BARRA_X, 88, 0, LARGURA_BAIXO - 2 * BARRA_X, 22, COR_TRILHO);
     C2D_DrawRectSolid(BARRA_X, 88, 0, (LARGURA_BAIXO - 2 * BARRA_X) * parte, 22, COR_AZUL);
 
@@ -156,16 +187,7 @@ static void desenhar_recebendo(const EnvioSituacao *envio)
     snprintf(texto, sizeof texto, "%d%%   %s de %s", (int)(parte * 100), recebidos, total);
     escrever(texto, LARGURA_BAIXO, 116, 0.6f, COR_APAGADO);
 
-    texto_mb(recebidos, sizeof recebidos, envio->bytes_por_s);
-    snprintf(texto, sizeof texto, "%s/s", recebidos);
-    escrever(texto, LARGURA_BAIXO, 138, 0.9f, COR_TEXTO);
-
-    if (envio->faltam == 0)
-        strlcpy(texto, "Último da fila", sizeof texto);
-    else
-        snprintf(texto, sizeof texto, envio->faltam == 1 ? "Falta %d na fila" : "Faltam %d na fila", envio->faltam);
-    escrever(texto, LARGURA_BAIXO, 172, 0.65f, COR_TEXTO);
-    escrever("B cancela o envio    START sai", LARGURA_BAIXO, 206, 0.65f, COR_APAGADO);
+    desenhar_ritmo(envio);
 }
 
 static void desenhar_fim(const EnvioSituacao *envio)
@@ -221,7 +243,10 @@ static void desenhar_baixo(const RedeSituacao *rede, bool novo_3ds, bool log_ok)
         escrever_linhas(rede->envio.erro, LARGURA_BAIXO, 124, 0.6f, COR_APAGADO);
     } else {
         escrever(titulo, LARGURA_BAIXO, 50, 1.5f, cor);
-        escrever(novo_3ds ? "New 3DS" : "Old 3DS", LARGURA_BAIXO, 112, 0.8f, COR_APAGADO);
+        escrever(novo_3ds ? "New 3DS" : "Old 3DS", LARGURA_BAIXO, 104, 0.8f, COR_APAGADO);
+        escrever(!rede->ftp ? "FTP desligado: X liga" : rede->ftp_falhou ? "FTP: a porta 5000 está ocupada. X desliga"
+                                                                         : "FTP ligado: X desliga",
+                 LARGURA_BAIXO, 142, 0.65f, rede->ftp_falhou ? COR_AMARELO : COR_APAGADO);
     }
     escrever("START para sair", LARGURA_BAIXO, 176, 0.95f, COR_TEXTO);
     if (!log_ok)

@@ -5,7 +5,7 @@ Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `transfer/` do docs
 ## O que é o app
 - Ao abrir, mostra um QR Code e o endereço IP:porta na tela de cima.
 - O celular ou o computador abre a página no navegador e envia jogos, homebrew, temas e saves direto para a pasta certa no microSD.
-- FTP só como extra, desligado por padrão.
+- FTP só como extra, desligado por padrão: o botão X liga e desliga. As regras de gravação são as mesmas da página, em `source/core/recepcao.c`.
 - O envio por QR Code é só deste app. Não existe no 3ds-luma.
 - Sai como `.3dsx` (teste pelo Homebrew Launcher) e `.cia` (o dono põe numa pasta de utilitários no HOME Menu).
 

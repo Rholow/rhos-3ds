@@ -3,6 +3,9 @@
 
 extern int falhas;
 
+// Endereço só desta máquina e só desta execução: dois testes ao mesmo tempo não disputam as portas.
+extern char ip_do_teste[48];
+
 #define CONFERIR(cond)                                                  \
     do {                                                                \
         if (!(cond)) {                                                  \
@@ -24,3 +27,4 @@ void testar_multipart(void);
 void testar_caminho(void);
 void testar_destinos(void);
 void testar_servidor(void);
+void testar_ftp(void);

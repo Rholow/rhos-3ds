@@ -5,6 +5,7 @@
 #include "ambiente.h"
 #include "conexao.h"
 #include "destinos.h"
+#include "ftp.h"
 #include "http.h"
 #include "multipart.h"
 #include "recepcao.h"
@@ -83,6 +84,8 @@ typedef struct {
     ServidorConfig config;
     int escuta;
     int porta;
+    uint32_t ip;
+    Ftp ftp; // desligado até servidor_ftp_ligar()
     uint64_t conectado_ate_ms;
     uint32_t proxima_ordem;
     Recusado recusado;
@@ -103,7 +106,11 @@ bool servidor_conectado(const Servidor *s);
 
 void servidor_envio(const Servidor *s, EnvioSituacao *situacao);
 
-// Cancela o envio atual, apaga o que chegou dele e conta o motivo para a página. Sem envio, não faz nada.
+// Liga o FTP na porta 5000. Falso, com errno, se ela não abrir. Ligado de novo, não faz nada.
+bool servidor_ftp_ligar(Servidor *s);
+void servidor_ftp_desligar(Servidor *s);
+
+// Cancela o envio atual, da página ou do FTP, apaga o que chegou dele e conta o motivo para a página. Sem envio, não faz nada.
 void servidor_cancelar(Servidor *s, const char *motivo);
 
 // Também interrompe o envio que estiver no meio e apaga o que chegou dele.

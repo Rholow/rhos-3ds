@@ -17,10 +17,10 @@ bool endereco_rede_local(uint32_t ip)
     return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
 }
 
-bool endereco_montar(char *saida, size_t tamanho, uint32_t ip, int porta)
+bool endereco_montar(char *saida, size_t tamanho, const char *protocolo, uint32_t ip, int porta)
 {
     uint8_t b[4];
     memcpy(b, &ip, sizeof b);
-    int n = snprintf(saida, tamanho, "http://%u.%u.%u.%u:%d", b[0], b[1], b[2], b[3], porta);
+    int n = snprintf(saida, tamanho, "%s://%u.%u.%u.%u:%d", protocolo, b[0], b[1], b[2], b[3], porta);
     return n > 0 && (size_t)n < tamanho;
 }

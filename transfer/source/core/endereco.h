@@ -15,5 +15,5 @@ bool endereco_ip_valido(uint32_t ip);
 // Verdadeiro só para as redes locais: 10.x.x.x, 172.16.x.x a 172.31.x.x e 192.168.x.x.
 bool endereco_rede_local(uint32_t ip);
 
-// Monta "http://IP:porta". Falso se não couber.
-bool endereco_montar(char *saida, size_t tamanho, uint32_t ip, int porta);
+// Monta "http://IP:porta", com o protocolo dado. Falso se não couber.
+bool endereco_montar(char *saida, size_t tamanho, const char *protocolo, uint32_t ip, int porta);

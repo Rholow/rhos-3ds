@@ -1,4 +1,5 @@
 #include "rede.h"
+#include "config.h"
 #include "log.h"
 #include "pagina.h"
 
@@ -17,11 +18,14 @@
 #define ESPERA_MS       100      // o máximo que a thread demora para notar a saída
 #define SAIDA_NS        5000000000ULL
 #define DESTINOS        "sdmc:/3ds/3ds-transfer/destinos.ini"
+#define CONFIG          "sdmc:/3ds/3ds-transfer/config.ini"
 
 static LightLock s_trava;
 static RedeSituacao s_situacao;
 static LightEvent s_sair;
 static atomic_bool s_cancelar;
+static atomic_bool s_ftp; // o que o dono escolheu; a thread de rede põe em prática
+static Config s_config;   // o que está gravado
 static Thread s_thread;
 static u32 *s_soc_memoria;
 static bool s_ac_aberto;
@@ -38,6 +42,10 @@ static void publicar(RedeEstado estado, RedeMotivo motivo, const char *endereco,
     s_situacao.estado = estado;
     s_situacao.motivo = motivo;
     strlcpy(s_situacao.endereco, endereco, sizeof s_situacao.endereco);
+    if (!endereco[0]) {
+        s_situacao.ftp_endereco[0] = '\0';
+        s_situacao.ftp_falhou = false;
+    }
     LightLock_Unlock(&s_trava);
 }
 
@@ -46,6 +54,7 @@ RedeSituacao rede_situacao(void)
     LightLock_Lock(&s_trava);
     RedeSituacao copia = s_situacao;
     LightLock_Unlock(&s_trava);
+    copia.ftp = atomic_load(&s_ftp);
     return copia;
 }
 
@@ -112,6 +121,54 @@ void rede_cancelar(void)
     atomic_store(&s_cancelar, true);
 }
 
+void rede_alternar_ftp(void)
+{
+    atomic_store(&s_ftp, !atomic_load(&s_ftp)); // só a thread da tela muda
+}
+
+static void guardar_ftp(void)
+{
+    bool ftp = atomic_load(&s_ftp);
+    if (ftp == s_config.ftp)
+        return;
+    s_config.ftp = ftp;
+    log_escrever("FTP %s", ftp ? "ligado" : "desligado");
+    if (!config_salvar(&s_config, CONFIG))
+        log_escrever("O config.ini não pôde ser gravado");
+}
+
+// Deixa o FTP como o dono escolheu. Se a porta não abrir, tenta de novo de tempos em tempos.
+static void acertar_ftp(u32 ip)
+{
+    static u64 tentar_ms;
+    guardar_ftp();
+    bool aberto = ftp_aberto(&s_servidor.ftp), falhou = s_situacao.ftp_falhou;
+    if (!s_config.ftp) {
+        if (aberto)
+            servidor_ftp_desligar(&s_servidor);
+        aberto = falhou = false;
+        tentar_ms = 0;
+    } else if (!aberto && osGetTime() >= tentar_ms) {
+        aberto = servidor_ftp_ligar(&s_servidor);
+        tentar_ms = osGetTime() + INTERVALO_MS;
+        if (!aberto && !falhou)
+            log_escrever("O FTP não abriu a porta %d (%d)", FTP_PORTA, errno);
+        falhou = !aberto;
+    }
+
+    char endereco[ENDERECO_TAMANHO] = "";
+    if (aberto)
+        endereco_montar(endereco, sizeof endereco, "ftp", ip, FTP_PORTA);
+    if (falhou == s_situacao.ftp_falhou && strcmp(endereco, s_situacao.ftp_endereco) == 0)
+        return;
+    if (aberto)
+        log_escrever("FTP em %s", endereco);
+    LightLock_Lock(&s_trava);
+    s_situacao.ftp_falhou = falhou;
+    strlcpy(s_situacao.ftp_endereco, endereco, sizeof s_situacao.ftp_endereco);
+    LightLock_Unlock(&s_trava);
+}
+
 // Atende até a rede cair ou o app sair. Devolve o motivo, para quem estiver no meio de um envio.
 static const char *atender(u32 ip, const char *endereco)
 {
@@ -119,6 +176,7 @@ static const char *atender(u32 ip, const char *endereco)
     while (!LightEvent_TryWait(&s_sair)) {
         if (atomic_exchange(&s_cancelar, false))
             servidor_cancelar(&s_servidor, "Cancelado no 3DS");
+        acertar_ftp(ip);
         if (!servidor_passo(&s_servidor, ESPERA_MS)) {
             sem_rede(REDE_FALHOU, "o servidor parou", errno);
             return "A rede do 3DS falhou";
@@ -173,7 +231,7 @@ static void tentar(void)
     } else {
         reservar_wifi();
         char endereco[ENDERECO_TAMANHO];
-        endereco_montar(endereco, sizeof endereco, ip, s_servidor.porta);
+        endereco_montar(endereco, sizeof endereco, "http", ip, s_servidor.porta);
         log_escrever("Servidor em %s%s", endereco,
                      s_servidor.porta == SERVIDOR_PORTA ? "" : " (as portas anteriores não abriram)");
         servidor_fechar(&s_servidor, atender(ip, endereco));
@@ -206,9 +264,11 @@ static void thread_rede(void *arg)
     pagina_carregar(&s_pagina);
     s_ac_aberto = R_SUCCEEDED(acInit());
     s_ndm_aberto = R_SUCCEEDED(ndmuInit());
-    do
+    do {
         tentar();
-    while (LightEvent_WaitTimeout(&s_sair, INTERVALO_MS * 1000000LL));
+        guardar_ftp();
+    } while (LightEvent_WaitTimeout(&s_sair, INTERVALO_MS * 1000000LL));
+    guardar_ftp(); // X logo antes de sair
     if (s_ndm_aberto)
         ndmuExit();
     if (s_ac_aberto)
@@ -220,6 +280,8 @@ void rede_iniciar(bool novo_3ds)
 {
     LightLock_Init(&s_trava);
     LightEvent_Init(&s_sair, RESET_STICKY);
+    config_carregar(&s_config, CONFIG); // antes da thread: a tela já abre mostrando se o FTP está ligado
+    atomic_store(&s_ftp, s_config.ftp);
 
     s_soc_memoria = memalign(SOC_ALINHAMENTO, SOC_TAMANHO);
     if (!s_soc_memoria) {

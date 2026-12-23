@@ -84,6 +84,8 @@ static bool conferir(const Ambiente *a, const char *pasta, const char *bruto, ch
 {
     if (!caminho_nome(bruto, nome))
         return recusar(recusa, RECUSA_NOME, "%s", caminho_motivo(bruto));
+    if (gravador_reservado(nome))
+        return recusar(recusa, RECUSA_NOME, "Esse nome é usado pelo próprio 3ds-transfer");
     OQueHa ha = gravador_o_que_ha(a->raiz, pasta, nome);
     if (ha != NADA_AQUI && se_existir == EXISTE_RENOMEAR) {
         char livre[CAMINHO_NOME];
@@ -106,10 +108,10 @@ bool recepcao_conferir(const Ambiente *a, const char *pasta, char nome[CAMINHO_N
     return conferir(a, pasta, bruto, nome, tamanho, se_existir, recusa);
 }
 
-void recepcao_iniciar(Recepcao *r, const Ambiente *ambiente)
+void recepcao_iniciar(Recepcao *r, const Ambiente *ambiente, int numero)
 {
     r->ambiente = ambiente;
-    gravador_iniciar(&r->gravador, ambiente->relogio_ms);
+    gravador_iniciar(&r->gravador, ambiente->relogio_ms, numero);
 }
 
 bool recepcao_aberta(const Recepcao *r)

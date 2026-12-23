@@ -12,8 +12,6 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define LOCAL "127.8.0.1" // só desta máquina e longe do 127.0.0.1, que outros usam
-
 static uint64_t relogio = 1000; // só anda quando o teste manda
 static char registro[65536];
 static char raiz[64];
@@ -44,7 +42,7 @@ static int conectar_de(const char *ip)
 {
     struct sockaddr_in de = {.sin_family = AF_INET, .sin_addr.s_addr = inet_addr(ip)};
     struct sockaddr_in d = {.sin_family = AF_INET, .sin_port = htons(s->porta),
-                            .sin_addr.s_addr = inet_addr(LOCAL)};
+                            .sin_addr.s_addr = inet_addr(ip_do_teste)};
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     CONFERIR(bind(fd, (struct sockaddr *)&de, sizeof de) == 0);
     CONFERIR(connect(fd, (struct sockaddr *)&d, sizeof d) == 0);
@@ -389,7 +387,7 @@ static void testar_recusas(void)
 
     // O limite também vale para o que chega de fato, sem confiar no que foi declarado.
     static Gravador g;
-    gravador_iniciar(&g, ver_relogio);
+    gravador_iniciar(&g, ver_relogio, 0);
     CONFERIR(gravador_abrir(&g, raiz, "r/", "limite"));
     g.gravados = GRAVADOR_LIMITE - 3;
     CONFERIR(gravador_dados(&g, (const uint8_t *)"abc", 3));
@@ -443,7 +441,7 @@ static void testar_repetidos(void)
 
     // O arquivo apareceu durante o envio: também não é substituído.
     static Recepcao r;
-    recepcao_iniciar(&r, &s->config.ambiente);
+    recepcao_iniciar(&r, &s->config.ambiente, 0);
     CONFERIR(recepcao_abrir(&r, "rep/", "corrida", 3, EXISTE_RECUSAR));
     CONFERIR(enviar("pasta=/rep2", "", ARQUIVO("x")) == 200);
     CONFERIR(recepcao_dados(&r, (const uint8_t *)"xyz", 3));
@@ -505,7 +503,7 @@ static void testar_espaco(void)
     livre = 1 << 30;
     static Recepcao r;
     static uint8_t bloco[GRAVADOR_BLOCO];
-    recepcao_iniciar(&r, &s->config.ambiente);
+    recepcao_iniciar(&r, &s->config.ambiente, 0);
     CONFERIR(recepcao_abrir(&r, "e/", "cheio", 0, EXISTE_RECUSAR));
     int cheio = open("/dev/full", O_WRONLY);
     CONFERIR(dup2(cheio, r.gravador.fd) >= 0);
@@ -644,7 +642,7 @@ static void testar_fila(void)
     // Reaberto em seguida, volta na mesma porta.
     int porta = s->porta;
     ServidorConfig config = s->config;
-    CONFERIR(servidor_abrir(s, &config, inet_addr(LOCAL)) && s->porta == porta);
+    CONFERIR(servidor_abrir(s, &config, inet_addr(ip_do_teste)) && s->porta == porta);
     CONFERIR(pedir("GET / HTTP/1.1\r\n\r\n") == 200);
     servidor_fechar(s, "");
 }
@@ -662,7 +660,7 @@ void testar_servidor(void)
     static char pagina[200001];
     memset(pagina, 'p', sizeof pagina - 1);
     ServidorConfig config = {pagina, sizeof pagina - 1, &destinos, {raiz, ver_relogio, anotar, permitido, NULL}};
-    uint32_t ip = inet_addr(LOCAL);
+    uint32_t ip = inet_addr(ip_do_teste);
 
     // Cada servidor aberto ocupa uma porta e o seguinte passa para a próxima.
     // Algum outro programa da máquina de teste pode já ter uma delas: pular também é o certo.

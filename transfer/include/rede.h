@@ -27,6 +27,9 @@ typedef struct {
     RedeMotivo motivo;
     char endereco[ENDERECO_TAMANHO]; // vazio em REDE_SEM_REDE
     EnvioSituacao envio;
+    bool ftp;                            // ligado pelo dono, mesmo que ainda não haja rede
+    bool ftp_falhou;                     // ligado, mas a porta 5000 não abriu
+    char ftp_endereco[ENDERECO_TAMANHO]; // vazio enquanto não estiver no ar
 } RedeSituacao;
 
 // Cria a thread de rede. Ela procura o Wi-Fi, abre o servidor e tenta de novo
@@ -35,6 +38,9 @@ void rede_iniciar(bool novo_3ds);
 
 // Cópia da situação atual. Pode ser chamada de qualquer thread.
 RedeSituacao rede_situacao(void);
+
+// Liga ou desliga o FTP e guarda a escolha no config.ini. Vale na hora, com ou sem rede.
+void rede_alternar_ftp(void);
 
 // Cancela o envio atual. Só faz o pedido: quem cancela é a thread de rede, em até 0,1 segundo.
 void rede_cancelar(void);

@@ -20,7 +20,8 @@ static void encerrar(void)
 
 static bool mudou(const RedeSituacao *a, const RedeSituacao *b)
 {
-    return a->estado != b->estado || a->motivo != b->motivo || strcmp(a->endereco, b->endereco) != 0;
+    return a->estado != b->estado || a->motivo != b->motivo || strcmp(a->endereco, b->endereco) != 0 ||
+           a->ftp != b->ftp || a->ftp_falhou != b->ftp_falhou || strcmp(a->ftp_endereco, b->ftp_endereco) != 0;
 }
 
 int main(void)
@@ -52,6 +53,8 @@ int main(void)
         if (teclas & KEY_START)
             break;
 
+        if (teclas & KEY_X)
+            rede_alternar_ftp();
         RedeSituacao atual = rede_situacao();
         if ((teclas & KEY_B) && atual.estado == REDE_RECEBENDO)
             rede_cancelar();

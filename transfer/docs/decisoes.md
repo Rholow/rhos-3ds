@@ -161,3 +161,19 @@
 ### Testes no CI
 - **Cada regra é testada no servidor de verdade**, com conexões locais e uma pasta temporária no lugar do microSD: rede de fora, cartão cheio (antes e no meio da gravação), arquivo repetido, nomes e pastas ruins, cancelamento e queda.
 - **O teste só troca duas coisas**: quem é "da rede local" (no computador tudo é 127.x) e o espaço livre. O app usa as regras reais, que têm teste próprio.
+
+### FTP
+- **Servidor próprio, em `source/core/ftp.c`, e não o ftpd.** O ftpd é um programa inteiro em C++, com telas e rede próprias. Trazer só o miolo dele deixaria as regras de gravação em dois lugares. O nosso usa a mesma `recepcao.c` da página, roda na mesma thread e é testado no CI. Nada do ftpd foi copiado, então não há licença GPL a cumprir.
+- **Desligado por padrão.** O X liga e desliga em qualquer tela, e a escolha fica em `config.ini` (`ftp=sim` ou `ftp=nao`). Desligar no meio de um envio cancela o envio.
+- **Qualquer usuário e senha servem.** Quem está na mesma rede Wi-Fi pode ler, gravar e apagar no microSD enquanto o FTP estiver ligado. Por isso ele fica desligado até alguém pedir.
+- **Porta 5000 fixa.** Se ela não abrir, a página continua no ar, a tela avisa e o app tenta de novo a cada 2 segundos.
+- **Só modo passivo, nas portas 5001 a 5100**, uma depois da outra: o 3DS não escolhe porta livre sozinho. Só o aparelho que deu o comando pode abrir a conexão dos dados.
+- **Arquivo repetido é recusado.** O FTP não tem como perguntar, e o servidor não sabe se o programa perguntou. No FileZilla, "Substituir" dá erro com o motivo; "Renomear" e "Pular" funcionam. Para trocar um arquivo, apague o antigo antes.
+- **Renomear só trocando maiúsculas e minúsculas é recusado**: no FAT32 é o mesmo arquivo, e a libctru o apagaria.
+- **O FTP não diz quando um envio foi cancelado**: o programa só fecha as conexões. No fim de cada arquivo, o servidor espera 50 ms para ver se a conexão de comandos também fechou. Se fechou, o arquivo é apagado.
+- **Depois do botão B, o mesmo computador espera 10 segundos** para enviar de novo. Sem isso, o FileZilla recomeça sozinho na mesma hora.
+- **Até 3 conexões ao mesmo tempo**, cada uma com o seu arquivo provisório (`3ds-transfer-1.parte` a `-3`). Esses nomes não podem ser enviados.
+- **Espaço**: quase nenhum programa avisa o tamanho antes. Sem o aviso, o envio para quando chega no espaço que havia livre, e o pedaço é apagado.
+- **Sem data nos arquivos do 3DS**: a libctru não informa a data junto com o tamanho, e perguntar à parte deixaria a lista mais lenta no Old.
+- **Sem criptografia**: o FileZilla avisa disso na primeira conexão.
+- **Conferido na sessão** com o FileZilla, o curl e o ftplib do Python, contra o mesmo servidor rodando no Linux.

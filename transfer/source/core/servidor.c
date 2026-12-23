@@ -20,8 +20,10 @@ bool servidor_abrir(Servidor *s, const ServidorConfig *config, uint32_t ip)
 {
     memset(s, 0, sizeof *s);
     s->config = *config;
+    s->ip = ip;
     s->escuta = -1;
-    recepcao_iniciar(&s->recepcao, &s->config.ambiente);
+    recepcao_iniciar(&s->recepcao, &s->config.ambiente, 0);
+    ftp_iniciar(&s->ftp, &s->config.ambiente, s->entrada, sizeof s->entrada);
     destinos_json(config->destinos, s->destinos, sizeof s->destinos);
 
     for (int i = 0; i < SERVIDOR_PORTAS && s->escuta < 0; i++) {
@@ -292,8 +294,10 @@ static void envio_cortado(Servidor *s, ServidorCliente *c, const char *motivo)
 void servidor_cancelar(Servidor *s, const char *motivo)
 {
     ServidorCliente *c = cliente_enviando(s);
-    if (!c)
+    if (!c) {
+        ftp_cancelar(&s->ftp, motivo);
         return;
+    }
     s->envio.situacao.cancelado = true;
     s->envio.depois = 0;
     envio_falhar(s, 503, motivo);
@@ -590,7 +594,7 @@ bool servidor_passo(Servidor *s, int espera_ms)
     chamar_fila(s);
 
     // Só entram conexões abertas: nem todo sistema aceita vagas vazias no poll.
-    struct pollfd fds[SERVIDOR_CLIENTES + 1];
+    struct pollfd fds[SERVIDOR_CLIENTES + 1 + FTP_FDS];
     int total = 0, lugar[SERVIDOR_CLIENTES];
     ServidorCliente *vaga = NULL;
     for (int i = 0; i < SERVIDOR_CLIENTES; i++) {
@@ -610,10 +614,13 @@ bool servidor_passo(Servidor *s, int espera_ms)
     *escuta = (struct pollfd){.fd = s->escuta, .events = POLLIN};
     if (vaga)
         total++;
+    const struct pollfd *fds_ftp = &fds[total];
+    total += ftp_esperar(&s->ftp, &fds[total], &espera_ms);
 
     if (poll(fds, total, espera_ms) < 0)
         return errno == EINTR;
-    if (escuta->revents & (POLLERR | POLLHUP | POLLNVAL))
+    short novidade = vaga ? escuta->revents : 0;
+    if (novidade & (POLLERR | POLLHUP | POLLNVAL))
         return false;
 
     for (int i = 0; i < SERVIDOR_CLIENTES; i++) {
@@ -637,15 +644,17 @@ bool servidor_passo(Servidor *s, int espera_ms)
     if (s->envio.situacao.fase == ENVIO_RECEBENDO)
         velocidade_somar(&s->envio.velocidade, agora(s), s->envio.situacao.recebidos);
 
-    return !(escuta->revents & POLLIN) || aceitar(s, vaga);
+    ftp_atender(&s->ftp, fds_ftp);
+
+    return !(novidade & POLLIN) || aceitar(s, vaga);
 }
 
 bool servidor_conectado(const Servidor *s)
 {
-    return agora(s) < s->conectado_ate_ms;
+    return agora(s) < s->conectado_ate_ms || ftp_conectado(&s->ftp);
 }
 
-void servidor_envio(const Servidor *s, EnvioSituacao *situacao)
+static void envio_da_pagina(const Servidor *s, EnvioSituacao *situacao)
 {
     const Envio *e = &s->envio;
     int arquivos;
@@ -666,8 +675,31 @@ void servidor_envio(const Servidor *s, EnvioSituacao *situacao)
         situacao->fase = situacao->falhas > 0 ? ENVIO_FALHOU : ENVIO_CONCLUIDO;
 }
 
+void servidor_envio(const Servidor *s, EnvioSituacao *situacao)
+{
+    EnvioSituacao ftp;
+    envio_da_pagina(s, situacao);
+    ftp_envio(&s->ftp, &ftp);
+    // Quem está recebendo aparece primeiro. Com os dois parados, o que terminou por último.
+    if (situacao->fase == ENVIO_RECEBENDO || ftp.fase == ENVIO_NENHUM)
+        return;
+    if (ftp.fase == ENVIO_RECEBENDO || situacao->fase == ENVIO_NENHUM || s->ftp.fim_ms > s->envio.fim_ms)
+        *situacao = ftp;
+}
+
+bool servidor_ftp_ligar(Servidor *s)
+{
+    return ftp_aberto(&s->ftp) || ftp_abrir(&s->ftp, s->ip);
+}
+
+void servidor_ftp_desligar(Servidor *s)
+{
+    ftp_fechar(&s->ftp, "O FTP foi desligado");
+}
+
 void servidor_fechar(Servidor *s, const char *motivo)
 {
+    ftp_fechar(&s->ftp, motivo);
     for (int i = 0; i < SERVIDOR_CLIENTES; i++) {
         ServidorCliente *c = &s->clientes[i];
         if (c->estado == CLIENTE_ENVIANDO)
