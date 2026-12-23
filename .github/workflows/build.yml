@@ -125,6 +125,16 @@ jobs:
           tools/anexar.sh rhos3ds-teste transfer/saida/3ds/3ds-transfer/3ds-transfer.3dsx
           tools/anexar.sh rhos3ds-teste transfer/saida/cias/3ds-transfer.cia
 
+      # O scan/ já foi compilado e testado com as outras pastas, e o .3dsx já está no zip. Aqui sai avulso.
+      - name: "RH Scan: anexar o .3dsx à pré-release"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          if [[ "$VERSAO" =~ ^v[0-9] ]]; then echo "Release final: o app vai no zip."; exit 0; fi
+          tools/anexar.sh rhos3ds-teste scan/saida/3ds/rhscan/rhscan.3dsx
+
       # Cópia extra: a cota de artefatos é da conta toda, e se ela estiver cheia o build não para.
       - name: Guardar o artefato por 3 dias
         id: artefato
