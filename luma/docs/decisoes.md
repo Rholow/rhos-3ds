@@ -71,3 +71,14 @@ O formato do arquivo e o caminho de cada ajuste estão em [por-jogo.md](por-jogo
 - **Nome do jogo lido na hora do próprio título**, em português ou em inglês. O ícone inteiro (14 KB) fica na memória só durante a leitura.
 - **Correção na seção Desempenho:** no Old 3DS, o cursor começava no item do clock, que ali fica escondido. A tela aparecia sem cursor, e um A mudava a escolha do New 3DS sem mostrar. Agora o cursor começa no primeiro item visível de qualquer seção.
 - **Testado na sessão, fora do console:** o menu, o loader e a parte do clock da extensão, com o código real e o sistema simulado (Old e New): salvar, reabrir, outro jogo, voltar ao padrão, arquivos estragados, cartão que falha e o NS pedindo o clock antes ou depois do loader. O carregamento de verdade do plugin e do patch só o console mostra.
+
+## Luma 6: rede
+- **O sinal vai de 0 a 3**, com três barras e o número. É tudo o que o sistema informa de forma documentada, e é o mesmo valor das barras do HOME Menu. A resposta do comando `GetCurrentAPInfo` tem campos sem descrição no 3dbrew que talvez sejam o sinal em dBm. Não usei: um número errado na tela é pior que um número simples.
+- **"Wi-Fi desligado" sai antes de qualquer serviço de rede.** A tela olha o estado que o HOME Menu mostra e o registrador do rádio, o mesmo de "Ligar ou desligar a rede sem fio". Desligado, não pergunta mais nada, e assim não tem onde travar.
+- **O IP vem de uma sessão de rede só para consulta.** Ligar a rede da Rosalina inteira, como o depurador faz, prenderia o estado do Wi-Fi e impediria o console de dormir só para mostrar um número. Se faltar memória, a linha diz "não foi possível ler", e o resto da tela continua.
+- **Rede é uma tela, não uma lista.** Não há nada para escolher nela. O menu lembra a seção do mesmo jeito.
+- **Uma leitura por segundo, contada no relógio.** Apertar botões não adianta a próxima. Sair com B, fechar a tampa ou desligar encerra a leitura e fecha a sessão.
+- **Nome da rede na fonte do menu:** acentos do português aparecem. Emoji, japonês e outras letras viram `?`.
+- **"Em jogo local, sem internet"** aparece quando o rádio está em uso entre consoles. É um dos estados que o HOME Menu também mostra.
+- **A Rosalina passou a 340 KB**, 4 KB a mais que a original. O código novo tem menos de 3 KB, mas passou do fim de uma página de memória. O build avisa e não falha, como decidido no Luma 3.
+- **Testado na sessão, fora do console:** a tela com o sistema simulado (ligado, desligado, desligando com a tela aberta, sem conexão, jogo local, cada leitura falhando, tampa fechada e nomes estranhos), a cada build. O valor real do sinal, do IP e do nome só o console mostra.

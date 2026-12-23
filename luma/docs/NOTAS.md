@@ -103,6 +103,12 @@ Todos começam no `main` de `R/main.c`.
 
 **Serviço com chave** (`Servico`, em `R/menus/desempenho.c`): a escolha é um bit da config do RH Luma. Com a chave ligada, `Desempenho_LigarServicosPendentes`, chamada pela thread do menu, liga o serviço uma vez por boot, quando o Wi-Fi fica de pé. Para dar chave a outro serviço, crie mais um `Servico` com as funções de ligar, desligar e dizer se está ligado.
 
+**Seção Rede** (`R/menus/rede.c`): não é serviço de fundo. Lê uma vez por segundo, só com a tela aberta.
+- Ligado ou desligado, e o sinal: memória compartilhada do sistema (`OS_SharedConfig`), a mesma do HOME Menu. Não chama serviço.
+- Conexão e nome: serviço `ac`, aberto e fechado a cada leitura.
+- IP: `miniSocInitConsulta`, em `R/minisoc.c`. É o `miniSocInit` sem prender o `ndm` nem impedir o console de dormir. Usa 384 KB da memória do sistema enquanto a tela está aberta e conectada, e devolve ao sair.
+- O `testes/rede.c` testa a tela a cada build, com o sistema simulado.
+
 Cuidados para um serviço novo:
 - As threads usam pilhas pequenas e fixas (0xD00 a 0x5000 bytes). Nada de vetor grande dentro de função.
 - A memória vem da região BASE do sistema, que no Old 3DS é apertada.
@@ -141,7 +147,7 @@ Tudo em `L/patcher.c`, chamado por `loadCode`, em `L/loader.c`. Só vale com `en
 - `code.bin`, `exheader.bin` e `.cxi` são conteúdo da Nintendo: nunca no repositório nem no pacote. O `pack/checar.py` barra.
 
 ## Arquivos que os prompts Luma 2 a 7 vão mexer
-Os textos dos prompts não estão no repositório, e a lista supõe um tema por prompt, na ordem deste arquivo. A ordem real é outra: o Luma 2 foi a identidade, o Luma 3 foi o menu, e o menu tem lugar reservado para o Luma 4 (Desempenho), o Luma 5 (Jogo atual) e o Luma 6 (Rede). Use a coluna do tema.
+Os textos dos prompts não estão no repositório, e a lista supõe um tema por prompt, na ordem deste arquivo. A ordem real é outra: o Luma 2 foi a identidade, o Luma 3 foi o menu, e o Luma 4 (Desempenho), o Luma 5 (Jogo atual) e o Luma 6 (Rede) preencheram as seções do menu. Use a coluna do tema.
 
 | Prompt (suposto) | Tema | Arquivos |
 |---|---|---|

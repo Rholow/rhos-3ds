@@ -53,8 +53,8 @@ As listas do menu estão em português. As telas que cada função abre ainda es
 Seções:
 1. No HOME Menu, aperte **L + ↓ (direcional) + Select**.
    - [ ] Aparecem cinco seções: Desempenho, Jogo atual, Rede, Ferramentas e Sistema.
-2. Entre com A em Rede. As seções Desempenho e Jogo atual têm roteiros próprios, mais abaixo.
-   - [ ] Mostra "Em breve". A não faz nada e B volta.
+2. Entre com A em Rede. As seções Desempenho, Jogo atual e Rede têm roteiros próprios, mais abaixo.
+   - [ ] A tela abre, e B volta.
 3. Entre em Ferramentas, volte com B, feche o menu com B e abra de novo pelo atalho.
    - [ ] O cursor já está em Ferramentas.
 4. Entre em Sistema.
@@ -185,6 +185,37 @@ Faça depois do teste "RH Luma: desempenho". Você precisa de dois jogos de 3DS,
    - [ ] Embaixo aparece "Patch no cartão: code.ips".
 3. Mude "Patch .ips" para "[ligado]", feche e abra o jogo. Depois mude para "[desligado]" e repita.
    - [ ] Ligado, o patch funciona. Desligado, o jogo fica como o original.
+
+#### RH Luma: rede
+Faça depois do teste "RH Luma: menu", com o Wi-Fi ligado e uma internet já configurada nas Configurações do console. O menu abre com **L + ↓ (direcional) + Select**, e a seção é a terceira da lista. O roteiro é o mesmo no Old 3DS e no New 3DS.
+
+**Conectado**
+1. Perto do roteador, no HOME Menu, espere o ícone de internet aparecer no alto da tela. Abra o menu e entre em Rede.
+   - [ ] "Situação:" mostra "Conectado".
+   - [ ] "Sinal:" mostra três barras e um número de 0 a 3. O número combina com as barras do HOME Menu.
+   - [ ] "IP:" mostra o endereço do console, como 192.168.0.10. Se der, confira com o que aparece no roteador.
+   - [ ] "Nome:" mostra o nome da sua rede.
+   - [ ] As dicas para o roteador aparecem inteiras embaixo.
+
+**Andar pela casa**
+1. Com a tela Rede aberta, ande devagar até o cômodo mais longe do roteador. Pare uns 10 segundos em cada lugar.
+   - [ ] As barras e o número caem ao se afastar e sobem ao voltar, sem apertar nada. O console só informa de 0 a 3, então a mudança é em degraus.
+2. Fique a uns 2 metros do roteador.
+   - [ ] Mostra 3 de 3. Se ficar em 0 ou 1 aqui, anote: pode ser o cabo da antena.
+
+**Desligar o Wi-Fi**
+1. Com a tela Rede aberta, desligue o Wi-Fi. No Old 3DS e no Old 3DS XL, é a chave na lateral direita. Nos outros modelos, volte com B, vá em Ferramentas > Configuração do sistema > "Ligar ou desligar a rede sem fio", aperte A e entre de novo em Rede.
+   - [ ] Mostra "Wi-Fi desligado" em até uns 2 segundos, e sinal, IP e nome viram "-".
+   - [ ] O menu não trava: B volta e as outras seções abrem.
+2. Ligue o Wi-Fi do mesmo jeito e entre em Rede.
+   - [ ] Pode aparecer "Wi-Fi ligado, sem conexão" até o console achar a rede. Se não conectar, feche o menu e espere no HOME Menu. Depois, volta a "Conectado", com sinal, IP e nome.
+
+**Com um jogo aberto**
+1. Abra um jogo, entre em Rede, espere uns 10 segundos, saia com B e feche o menu.
+   - [ ] O jogo continua normalmente.
+   - [ ] No Old 3DS, o IP aparece. Se aparecer "não foi possível ler", anote o jogo: faltou memória para essa leitura, e o resto da tela vale.
+2. Com a tela Rede aberta, feche a tampa por uns 10 segundos e abra. No 2DS, use a chave de dormir.
+   - [ ] O console dorme e acorda normalmente, e o menu abre de novo.
 
 ### transfer/
 Siga a lista única em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md): 58 passos, do Homebrew Launcher ao `.cia` instalado com o FBI, na pasta de utilitários, e o que anotar.

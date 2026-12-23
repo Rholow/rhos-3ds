@@ -83,7 +83,7 @@ Prompt Luma 6 (rede):
 - [x] 2. Dicas para o roteador
 - [x] 3. "Wi-Fi desligado", sem chamar nenhum serviço de rede
 - [ ] 4. Actions e pré-release
-- [ ] 5. Seção "RH Luma: rede" em docs/teste-final.md
+- [x] 5. Seção "RH Luma: rede" em docs/teste-final.md
 
 Onde parou: Luma 5 concluído. Nada foi testado no console: compilado, conferido no Actions e testado na sessão com o sistema simulado (Old e New). Se o plugin e o patch carregam de verdade, só o teste final mostra.
 

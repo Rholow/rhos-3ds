@@ -46,7 +46,9 @@ Menu da Rosalina
 │   ├── Patch .ips: [...]
 │   ├── Voltar ao padrão
 │   └── (embaixo) nome, title ID, ajustes e patch no cartão
-├── Rede             "Em breve" (Luma 6)
+├── Rede             Luma 6, em R/menus/rede.c. É uma tela, não uma lista:
+│   ├── situação, sinal, IP e nome         lidos a cada segundo
+│   └── dicas para o roteador
 ├── Ferramentas      tudo o que era do menu principal, na mesma ordem
 └── Sistema
     ├── Reiniciar
@@ -58,7 +60,7 @@ Como fica:
 - **Ferramentas** guarda a ordem original. O item dos plugins continua na posição 3, agora de `ferramentasMenu`.
 - **Submenus** ficam onde estavam, com a mesma ordem. Só os textos das listas passam para o português.
 - **"Power off / reboot"** vira dois itens, Reiniciar e Desligar. Cada um pede A para confirmar, como antes, e chama a mesma função do sistema.
-- **"Em breve"** é um item sem função: A não faz nada e B volta.
+- **Rede** abre a tela direto (`METHOD`), sem lista de itens. B volta ao menu principal.
 - **Navegação:** A entra e B volta, como no original. A seção aberta por último fica numa variável da Rosalina: ao abrir o menu, o cursor já está nela. Desligar ou reiniciar apaga.
 - **Memória:** cada `Menu` passa a ocupar só os itens que tem. Com isso as cinco seções novas cabem em menos espaço do que o menu original usava.
 
@@ -170,7 +172,7 @@ Medida no programa compilado, com os mesmos pacotes nas três linhas. O sistema 
 | Menu novo, antes de reduzir | 127.496 | 34.268 | 174.696 | 336.460 bytes | 336 KB |
 | Menu novo, como ficou | 127.544 | 34.268 | 171.104 | 332.916 bytes | **332 KB** |
 
-Com a seção Desempenho (Luma 4) continuou em 332 KB. Com a Jogo atual (Luma 5) foi a 336 KB, igual ao original.
+Com a seção Desempenho (Luma 4) continuou em 332 KB. Com a Jogo atual (Luma 5) foi a 336 KB, igual ao original. Com a Rede (Luma 6) foi a 340 KB, uma página de 4 KB a mais.
 
 O menu novo liberou 4 KB em relação ao original. Cada `Menu` reservava 25 itens, usados ou não; agora ocupa só os que tem. As pilhas das threads e a cópia da tela, feita ao abrir o menu, não mudaram.
 
