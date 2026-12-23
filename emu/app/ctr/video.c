@@ -1,10 +1,14 @@
 #include "video.h"
+#include "borda.h"
+#include "crt.h"
 #include "escala.h"
 
 #include <3ds.h>
 #include <string.h>
 
 #define LADO_MAX 512
+#define AMPLIADA_L 1024            // cabem 399 colunas e 239 linhas repetidas 2 vezes, ou 160 repetidas 3
+#define AMPLIADA_A 512
 #define CORTAR_LINHA(sim) ((sim) << 2)   // a linha de entrada é maior que a de saída (a libctru não dá nome)
 
 C3D_RenderTarget *video_cima, *video_baixo;
@@ -23,6 +27,8 @@ static unsigned jogo_l, jogo_a;
 static unsigned jogo_x, jogo_y;    // onde a imagem começa no buffer: o núcleo pode pular linhas
 
 static const Sistema *sistema;
+static Imagem opcoes;
+static BordaCor borda;
 static Escala escala;
 static unsigned escala_l, escala_a;   // tamanho para o qual `escala` foi calculada
 // Imagem ampliada em número inteiro de vezes, antes de ser reduzida para o tamanho final.
@@ -39,13 +45,14 @@ bool video_iniciar(void)
     C2D_Prepare();
     video_cima = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     video_baixo = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
+    crt_iniciar();
     return video_cima && video_baixo;
 }
 
 // Sem memória de vídeo para ela, a imagem vai direto para a tela, só um pouco mais borrada.
 static void criar_ampliada(void)
 {
-    if (alvo_ampliada || !C3D_TexInitVRAM(&ampliada, LADO_MAX, LADO_MAX, GPU_RGB565))
+    if (alvo_ampliada || !C3D_TexInitVRAM(&ampliada, AMPLIADA_L, AMPLIADA_A, GPU_RGB565))
         return;
     C3D_TexSetFilter(&ampliada, GPU_LINEAR, GPU_LINEAR);
     alvo_ampliada = C3D_RenderTargetCreateFromTex(&ampliada, GPU_TEXFACE_2D, 0, -1);
@@ -53,9 +60,12 @@ static void criar_ampliada(void)
         C3D_TexDelete(&ampliada);
 }
 
-void video_jogo(const Sistema *s)
+void video_jogo(const Sistema *s, const Imagem *o)
 {
+    if (sistema != s || opcoes.valor[OPCAO_BORDA] != o->valor[OPCAO_BORDA])
+        borda_iniciar(&borda);
     sistema = s;
+    opcoes = *o;
     escala_l = escala_a = 0;
 }
 
@@ -96,6 +106,7 @@ void video_encerrar(void)
     }
     soltar_buffers();
     soltar_textura();
+    crt_encerrar();
     C2D_Fini();
     C3D_Fini();
     gfxExit();
@@ -203,20 +214,58 @@ void video_receber(const uint16_t *imagem, unsigned largura, unsigned altura, si
 void video_limpar_jogo(void)
 {
     jogo_l = jogo_a = 0;
+    sistema = NULL;
     imagem_nova = false;
     direta = NULL;                 // a memória é do núcleo, que vai fechar
 }
 
-static void desenhar(C3D_Tex *tex, unsigned x, unsigned y, unsigned l, unsigned a, float para_x, float para_y,
-                     float para_l, float para_a)
+// Um pedaço de uma textura, esticado para um retângulo do alvo atual. `suave`: a textura está com o
+// filtro linear.
+static void desenhar(C3D_Tex *tex, unsigned x, unsigned y, unsigned l, unsigned a, int para_x, int para_y, int para_l,
+                     int para_a, bool suave)
 {
+    float rx = suave ? escala_recuo(l, para_l) : 0, ry = suave ? escala_recuo(a, para_a) : 0;
     Tex3DS_SubTexture parte = {
         .width = l, .height = a,
-        .left = (float)x / tex->width, .top = 1.0f - (float)y / tex->height,
-        .right = (float)(x + l) / tex->width, .bottom = 1.0f - (float)(y + a) / tex->height,
+        .left = (x + rx) / tex->width, .top = 1.0f - (y + ry) / tex->height,
+        .right = (x + l - rx) / tex->width, .bottom = 1.0f - (y + a - ry) / tex->height,
     };
     C2D_Image img = { tex, &parte };
-    C2D_DrawImageAt(img, para_x, para_y, 0.5f, NULL, para_l / l, para_a / a);
+    C2D_DrawImageAt(img, para_x, para_y, 0.5f, NULL, (float)para_l / l, (float)para_a / a);
+}
+
+// Quanto as linhas escuras do CRT tiram do brilho.
+static float escurecer(void)
+{
+    switch (opcoes.valor[OPCAO_FILTRO]) {
+    case FILTRO_CRT_FRACA: return 0.25f;
+    case FILTRO_CRT_MEDIA: return 0.45f;
+    case FILTRO_CRT_FORTE: return 0.70f;
+    default:               return 0;
+    }
+}
+
+// Manda a imagem nova do núcleo para a textura.
+static void enviar(void)
+{
+    // O formato é o mesmo (RGB565). A GPU só rearruma as linhas nos blocos da textura.
+    // O núcleo pode começar o próximo quadro com a GPU ainda lendo `direta`: ela lê a imagem
+    // inteira em menos tempo do que ele leva para chegar à primeira linha visível.
+    const uint16_t *origem = direta ? direta : buffers[atual];
+    unsigned linha = direta ? direta_l : buf_l, linhas = (jogo_y + jogo_a + 7) & ~7u;
+    if (opcoes.valor[OPCAO_BORDA] == BORDA_JOGO)
+        borda_quadro(&borda, origem + jogo_y * linha + jogo_x, jogo_l, jogo_a, linha);
+    GSPGPU_FlushDataCache(origem, linha * linhas * sizeof(uint16_t));
+    C3D_SyncDisplayTransfer((u32 *)origem, GX_BUFFER_DIM(linha, linhas),
+                            (u32 *)textura.data, GX_BUFFER_DIM(tex_l, linhas),
+                            GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(1) |
+                            CORTAR_LINHA(linha != tex_l) |
+                            GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGB565) |
+                            GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB565) |
+                            GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO));
+    if (!direta)
+        atual ^= 1;
+    imagem_nova = false;
 }
 
 void video_desenhar_jogo(void)
@@ -224,52 +273,42 @@ void video_desenhar_jogo(void)
     bool mostrar = jogo_l && tex_l && sistema;
     bool ampliar = false;
     if (mostrar) {
-        if (imagem_nova) {
-            // O formato é o mesmo (RGB565). A GPU só rearruma as linhas nos blocos da textura.
-            // O núcleo pode começar o próximo quadro com a GPU ainda lendo `direta`: ela lê a imagem
-            // inteira em menos tempo do que ele leva para chegar à primeira linha visível.
-            const uint16_t *origem = direta ? direta : buffers[atual];
-            unsigned linha = direta ? direta_l : buf_l, linhas = (jogo_y + jogo_a + 7) & ~7u;
-            GSPGPU_FlushDataCache(origem, linha * linhas * sizeof(uint16_t));
-            C3D_SyncDisplayTransfer((u32 *)origem, GX_BUFFER_DIM(linha, linhas),
-                                    (u32 *)textura.data, GX_BUFFER_DIM(tex_l, linhas),
-                                    GX_TRANSFER_FLIP_VERT(0) | GX_TRANSFER_OUT_TILED(1) |
-                                    CORTAR_LINHA(linha != tex_l) |
-                                    GX_TRANSFER_RAW_COPY(0) | GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGB565) |
-                                    GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB565) |
-                                    GX_TRANSFER_SCALING(GX_TRANSFER_SCALE_NO));
-            if (!direta)
-                atual ^= 1;
-            imagem_nova = false;
-        }
+        if (imagem_nova)
+            enviar();
         bool mudou = escala_l != jogo_l || escala_a != jogo_a;
         if (mudou) {
-            escala = escala_calcular(sistema, jogo_l, jogo_a);
+            escala = escala_calcular(sistema, jogo_l, jogo_a, opcoes.valor[OPCAO_FILTRO], opcoes.valor[OPCAO_PROPORCAO]);
             escala_l = jogo_l;
             escala_a = jogo_a;
         }
-        unsigned l = jogo_l * escala.repetir_x, a = jogo_a * escala.repetir_y;
-        if ((escala.repetir_x > 1 || escala.repetir_y > 1) && l <= LADO_MAX && a <= LADO_MAX)
+        if (escala.repetir_x > 1 || escala.repetir_y > 1) {
             criar_ampliada();
-        ampliar = alvo_ampliada && (escala.repetir_x > 1 || escala.repetir_y > 1) && l <= LADO_MAX && a <= LADO_MAX;
+            ampliar = alvo_ampliada != NULL;
+        }
         GPU_TEXTURE_FILTER_PARAM filtro = escala.suave && !ampliar ? GPU_LINEAR : GPU_NEAREST;
         C3D_TexSetFilter(&textura, filtro, filtro);
         if (ampliar) {
             if (mudou)
                 C2D_TargetClear(alvo_ampliada, C2D_Color32(0, 0, 0, 0xFF));
             C2D_SceneBegin(alvo_ampliada);
-            desenhar(&textura, jogo_x, jogo_y, jogo_l, jogo_a, 0, 0, l, a);
+            desenhar(&textura, jogo_x, jogo_y, jogo_l, jogo_a, 0, 0, jogo_l * escala.repetir_x,
+                     jogo_a * escala.repetir_y, false);
         }
     }
 
-    C2D_TargetClear(video_cima, C2D_Color32(0, 0, 0, 0xFF));
+    bool cor = mostrar && opcoes.valor[OPCAO_BORDA] == BORDA_JOGO;
+    C2D_TargetClear(video_cima, cor ? C2D_Color32(borda.cor[0] >> 8, borda.cor[1] >> 8, borda.cor[2] >> 8, 0xFF)
+                                    : C2D_Color32(0, 0, 0, 0xFF));
     C2D_SceneBegin(video_cima);
     if (!mostrar)
         return;
     // Posição inteira: com meia posição, a imagem perderia uma coluna ou linha.
     if (ampliar)
         desenhar(&ampliada, 0, 0, jogo_l * escala.repetir_x, jogo_a * escala.repetir_y, escala.x, escala.y,
-                 escala.largura, escala.altura);
+                 escala.largura, escala.altura, true);
     else
-        desenhar(&textura, jogo_x, jogo_y, jogo_l, jogo_a, escala.x, escala.y, escala.largura, escala.altura);
+        desenhar(&textura, jogo_x, jogo_y, jogo_l, jogo_a, escala.x, escala.y, escala.largura, escala.altura,
+                 escala.suave);
+    if (escurecer() > 0)
+        crt_linhas(escala.x, escala.y, escala.largura, escala.altura, escurecer());
 }

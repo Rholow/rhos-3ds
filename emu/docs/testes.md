@@ -21,7 +21,7 @@ Um programa pequeno em C, `emu/testes/executor/`, ligado ao núcleo (`.so`) pela
 
 O `emu/testes/rodar.py` baixa as ROMs, roda tudo em paralelo e compara. Uma falha mostra no log o texto da tela e os valores. Para ver as imagens: `rodar.sh --fotos <pasta>`.
 
-`emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves, lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo), o pulo de quadros (simulado em três níveis de lentidão) e os ajustes gravados por jogo.
+`emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves, lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo), o pulo de quadros (simulado em três níveis de lentidão) os ajustes gravados por jogo, o tamanho da imagem em cada filtro e proporção, as opções da imagem e a cor da borda.
 
 Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva perto de 1 min 20 s em 4 processadores: quase tudo é compilar os sete núcleos, em paralelo. As 161 linhas da lista rodam em 15 segundos.
 
@@ -50,9 +50,9 @@ O hash só entra na lista depois de alguém olhar a imagem.
 | QuickNES | ppu_vbl_nmi | falha no teste 3 de 10 |
 | Gambatte | cpu_instrs, instr_timing, mem_timing | todos passam |
 | mGBA | jsmolka memory | passa |
-| mGBA | jsmolka arm, thumb | falham nos testes 522 e 230: entender o motivo no Emu 6 |
+| mGBA | jsmolka arm, thumb | falham nos testes 522 e 230: entender o motivo no Emu 7 |
 | Snes9x 2002, 2005 | PeterLemon BRA, MOV, RET e SPC700 ADC | passam |
-| Snes9x 2002, 2005 | PeterLemon ADC | falha na conta decimal de 8 bits: entender o motivo no Emu 5 |
+| Snes9x 2002, 2005 | PeterLemon ADC | falha na conta decimal de 8 bits: entender o motivo no Emu 6 |
 
 Correção do Emu 2: o código de resultado em `$6000` aparece, sim, pelo mapa de memória que o FCEUmm informa ao abrir o jogo. O executor mostra o código quando existe, mas a conferência usa o texto e a imagem, que valem para todas as ROMs.
 
@@ -71,7 +71,7 @@ Correção do Emu 2: o código de resultado em `$6000` aparece, sim, pelo mapa d
 
 As falhas do mooneye são de tempo exato (tela, timer, `push` e `rst`) e de troca de banco em cartuchos MBC1 grandes e MBC2. Não houve falha de instrução.
 
-**Defeito achado para o Emu 7 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção, conferida fora do repositório, é usar sempre o segundo caminho do último `if` da função, que copia a memória e marca todos os blocos: com ela o state volta certo no Game Gear, no Mark III e no Master System. No Master System o defeito não aparece.
+**Defeito achado para o Emu 8 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção, conferida fora do repositório, é usar sempre o segundo caminho do último `if` da função, que copia a memória e marca todos os blocos: com ela o state volta certo no Game Gear, no Mark III e no Master System. No Master System o defeito não aparece.
 
 ## Resultado do Emu 4
 
@@ -119,5 +119,9 @@ Não entra no Actions: é conferência manual, para tela, menus, `.cia` e log. V
 Conferido no Emu 3: o menu com os 7 sistemas e a lista de jogos, o pedido que ele grava, cada núcleo abrindo por um pedido com a proporção certa, o save de Master System gravado ao sair, a tentativa de voltar ao menu e o modo Old.
 
 Conferido no Emu 4: o aviso no Old com "Continuar" e "Voltar", a escolha gravada (não pergunta de novo), SNES nos dois núcleos, Mega Drive em ponto a ponto, o botão do pulo de quadros e, com o processador do Azahar reduzido a 20%, o pulo chegando ao limite de 3 em cada 4 quadros sem o som falhar.
+
+Conferido no Emu 5: os filtros, as proporções e as bordas em NES, SNES e Game Boy, a troca pelos botões, a gravação no `.ini` e o aviso de falta de som com os quatro botões na tela. Dois cuidados com o Azahar:
+- O desenho por software (`graphics_api=0`) ignora o filtro linear: a imagem do Suave sai sem suavização. Para olhar os filtros, use OpenGL (`graphics_api=1`) com `LIBGL_ALWAYS_SOFTWARE=1`.
+- O tempo da GPU que ele informa não vale nada. O do processador vale como contagem: perto de um ciclo por instrução.
 
 - Tempo: nesta sessão, em 4 processadores, os 9 núcleos levaram 2 min 30 s para Linux, e os do 3DS, tempo parecido. O job tem limite de 60 minutos para o grupo todo. O emulador deve ficar abaixo de 15, com os núcleos já compilados guardados no cache do Actions pela chave do commit e dos ajustes.

@@ -2,8 +2,8 @@
 # Chamado pelo tools/compilar.sh da raiz: gera o menu e um programa por núcleo, em .3dsx e .cia, em $SAIDA.
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSAO=0.4.0
-REMASTER=4   # versão do .cia: aumenta a cada etapa, para o instalador aceitar a troca
+VERSAO=0.5.0
+REMASTER=5   # versão do .cia: aumenta a cada etapa, para o instalador aceitar a troca
 LIBRETRO_H="$PWD/nucleos/fceumm/src/drivers/libretro/libretro-common/include"
 
 programa() { # núcleo ("" para o menu), nome no HOME Menu, descrição, letras do ícone

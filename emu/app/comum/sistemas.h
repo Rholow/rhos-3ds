@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "imagem.h"
+
 typedef struct {
     const char *id;                // "gb": pasta de jogos, pasta de saves e nome no pedido
     const char *nome;              // "Game Boy"
@@ -17,6 +19,7 @@ typedef struct {
     // Pesado para o Old: avisa antes de abrir. Também é onde existe o pulo de quadros automático,
     // ligado por padrão no Old e desligado no New.
     bool pesado;
+    Filtro filtro;                 // padrão do sistema
 } Sistema;
 
 extern const Sistema SISTEMAS[];

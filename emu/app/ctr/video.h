@@ -16,6 +16,7 @@ void video_encerrar(void);
 uint16_t *video_destino(unsigned largura, unsigned altura, size_t *passo_bytes);
 void video_receber(const uint16_t *imagem, unsigned largura, unsigned altura, size_t passo_bytes);
 
-void video_jogo(const Sistema *s); // ao abrir um jogo: a proporção vem do sistema
+// Ao abrir um jogo e quando uma opção da imagem muda.
+void video_jogo(const Sistema *s, const Imagem *opcoes);
 void video_limpar_jogo(void);      // esquece a imagem do jogo anterior
 void video_desenhar_jogo(void);    // dentro de um quadro, na tela de cima, que fica escolhida no fim

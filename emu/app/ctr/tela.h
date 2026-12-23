@@ -19,6 +19,8 @@ TelaResposta tela_continuar(const char *mensagem, const char *detalhe, bool no_v
 
 // Durante o jogo, a tela de baixo só é redesenhada quando muda.
 void tela_jogo_mudou(void);
-// Dentro de um quadro. `botao`: texto do botão de toque, ou NULL se não houver.
-void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *botao, const char *aviso);
-bool tela_jogo_tocou(void);        // o botão de toque foi apertado agora? Depois de hidScanInput()
+typedef struct { const char *nome, *valor; } TelaBotao;
+#define TELA_BOTOES 4              // botões de toque: dois por linha
+// Dentro de um quadro.
+void tela_jogo_desenhar(const char *jogo, const char *ajuda, const TelaBotao *botoes, int total, const char *aviso);
+int tela_jogo_tocou(int total);    // o botão apertado agora, ou -1. Depois de hidScanInput()

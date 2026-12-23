@@ -205,3 +205,34 @@ Vale o prompt do Emu 4: SNES e Mega Drive entram agora, com o modelo detectado. 
 ### Testes
 - **240p Test Suite pelo SourceForge**, que é a página oficial, em versão fixa e com SHA-256. O repositório no GitHub não tem release.
 - **O Snes9x 2002 é testado na versão ARM**, com o qemu. A de PC usa outro código de desenho.
+
+## Emu 5 (23/12/2026)
+
+### Mudanças em relação ao plano
+Vale o prompt do Emu 5: filtros de tela. **QuickNES e PicoDrive passam para o Emu 6**, e as etapas seguintes andam um número. Nas seções acima, "Emu 5" a "Emu 9" são os números antigos.
+
+### Filtros
+| Filtro | Tamanho | Como |
+|---|---|---|
+| Nítido | escala inteira | sem suavização. O Game Boy fica pequeno, 160x144: 2x não cabe nas 240 linhas |
+| Suave | 240 linhas, na proporção da tela original | filtro linear da GPU |
+| CRT | o mesmo do Suave | Suave, mais um shader que escurece uma linha sim, uma não: 25% na Fraca, 45% na Média, 70% na Forte |
+
+- **Linhas do CRT pela tela, e não pelas linhas do jogo.** A tela tem 240 linhas e o jogo, 224: seriam precisas ao menos duas linhas da tela por linha do jogo. Tentar seguir o jogo faria faixas largas na imagem.
+- **O shader desenha as linhas por cima da imagem**, numa segunda passada. A primeira versão fazia tudo numa passada só, com duas texturas, mas derrubava o Azahar no desenho por software. A causa não ficou clara, e nada é testado no console antes do fim: fica o caminho que funciona nos dois modos do emulador.
+- **Pixel largo no Nítido:** usa o número inteiro mais perto da proporção. No Atari 2600 são 2 pontos por pixel, 17% mais largo que na TV. Nos outros, 1.
+- **SNES e PC Engine em 512 colunas:** no Nítido, cada ponto é a média de dois pixels.
+- **A proporção do NES e do Mega Drive agora é a da TV** (pixel de 8:7 e de 32:35). Antes era pixel quadrado, para ficar em 1:1. No Nítido, que é o padrão dos dois, nada muda.
+
+### Padrão por sistema
+- **Nítido em NES, SNES, Mega Drive e PC Engine:** em 1x a imagem já ocupa de 224 a 240 linhas, e a proporção muda pouco.
+- **Suave em Game Boy, Game Boy Color, Game Gear, Master System e Atari 2600:** em 1x sobraria muita tela, ou a proporção mudaria demais.
+- O SNES passa de 293x224 para 256x224. Game Boy e os outros do Suave ficam um pouco menos nítidos que no Emu 4, porque o filtro linear é o que o prompt pede.
+
+### Proporção e borda
+- **Esticada enche os 400x240** em qualquer filtro. No Nítido, isso não dá um número inteiro: a imagem é ampliada em número inteiro, sem suavizar, e depois reduzida, como no Emu 3. Só a emenda entre os pixels é suavizada.
+- **Cor do jogo é a cor média da imagem inteira.** A cor só das beiradas seria preta em muitos jogos. Ela muda aos poucos, em perto de um segundo, para uma cena que pisca não fazer a tela inteira piscar.
+
+### Escolha
+- **Botões na tela de baixo**, durante o jogo: cada toque passa ao valor seguinte e grava no jogo. A intensidade do CRT faz parte do botão do filtro, para caberem os quatro botões e o aviso de falta de som. O menu do jogo completo continua previsto.
+- **O padrão de um sistema pode ser trocado** no `config.ini`, com `filtro_snes=suave`, por exemplo. Ver microsd.md.

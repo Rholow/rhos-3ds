@@ -24,7 +24,7 @@ sdmc:/rhos-3ds/emu/
 
 ## Regras
 - **config.ini e jogos/:** texto `chave=valor`. Vale o ajuste do jogo; o que faltar nele vem do geral, e o que faltar no geral vem do padrão. Chave desconhecida é mantida.
-- **saves/:** `.srm` e `.rtc` são gravados ao sair do jogo, ao ir para o HOME Menu e ao fechar a tampa, e só se mudaram. A gravação alguns segundos depois de cada mudança fica para o Emu 7. Primeiro em `.tmp`, depois troca o nome, para a falta de bateria não estragar o save antigo.
+- **saves/:** `.srm` e `.rtc` são gravados ao sair do jogo, ao ir para o HOME Menu e ao fechar a tampa, e só se mudaram. A gravação alguns segundos depois de cada mudança fica para o Emu 8. Primeiro em `.tmp`, depois troca o nome, para a falta de bateria não estragar o save antigo.
 - **states/:** separados por núcleo, porque um núcleo não lê o state do outro. Podem deixar de funcionar quando o núcleo for atualizado; o save normal, não.
 - **log.txt:** passa a `log-anterior.txt` ao chegar a 256 KB. Só modelo, versão, pedido, avisos e erros. Nunca senha ou token.
 - **bios/:** nasce vazia e o projeto nunca põe nada nela. É opcional para tudo o que está planejado: o GBA usa a BIOS livre embutida no mGBA, e PC Engine em CD está fora.
@@ -35,6 +35,13 @@ sdmc:/rhos-3ds/emu/
 |---|---|---|---|
 | `aviso_lento` | só no jogo | `continuar` ou `voltar` | resposta ao aviso de lentidão do Old. Com `continuar`, não pergunta mais. Com `voltar`, pergunta de novo, com "Voltar" já marcado. Para o aviso voltar, apague a linha |
 | `pular_quadros` | no jogo ou no `config.ini` | `sim` ou `nao` | pulo de quadros automático, só em SNES e Mega Drive. Sem a chave: ligado no Old, desligado no New. O botão na tela de baixo grava no jogo |
+| `filtro` | no jogo ou no `config.ini` | `nitido`, `suave`, `crt_fraca`, `crt_media` ou `crt_forte` | filtro da tela. Sem a chave, o padrão do sistema |
+| `proporcao` | no jogo ou no `config.ini` | `original` ou `esticada` | sem a chave: `original` |
+| `borda` | no jogo ou no `config.ini` | `preta` ou `jogo` | `jogo` é a cor média da imagem. Sem a chave: `preta` |
+
+As três da imagem são gravadas no jogo pelos botões da tela de baixo. No `config.ini`, também aceitam um sistema só, que vale mais que a chave sem ele: `filtro_snes=crt_media` muda só o SNES. Um valor desconhecido é ignorado.
+
+Filtro padrão: `nitido` em NES, SNES, Mega Drive e PC Engine; `suave` em Game Boy, Game Boy Color, Game Gear, Master System e Atari 2600.
 
 ## Jogos
 O emulador abre uma ROM de qualquer pasta. A lista de jogos usa `sdmc:/rhos-3ds/roms/<sistema>/` (`nes`, `gb`...), que é a pasta para o `transfer/` e o `scan/` usarem também. A pasta pode ser mudada no `config.ini`.

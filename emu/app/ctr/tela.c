@@ -14,8 +14,13 @@
 #define LARGURA_BAIXO 320.0f
 #define LINHAS    9
 #define LINHA_A   20.0f
-#define BOTAO_Y   138              // botão de toque durante o jogo
-#define BOTAO_A   30
+// Botões de toque durante o jogo
+#define BOTAO_X   8
+#define BOTAO_Y   112
+#define BOTAO_L   148
+#define BOTAO_A   40
+#define ENTRE_X   8
+#define ENTRE_Y   4
 
 static C2D_TextBuf textos;
 static const char *titulo;
@@ -180,29 +185,45 @@ TelaResposta tela_continuar(const char *mensagem, const char *detalhe, bool no_v
 
 void tela_jogo_mudou(void) { mudou = true; }
 
-bool tela_jogo_tocou(void)
+static void canto_do_botao(int i, int *x, int *y)
 {
-    if (!(hidKeysDown() & KEY_TOUCH))
-        return false;
-    touchPosition t;
-    hidTouchRead(&t);
-    return t.py >= BOTAO_Y - 4 && t.py < BOTAO_Y + BOTAO_A + 4;
+    *x = BOTAO_X + i % 2 * (BOTAO_L + ENTRE_X);
+    *y = BOTAO_Y + i / 2 * (BOTAO_A + ENTRE_Y);
 }
 
-void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *botao, const char *aviso)
+int tela_jogo_tocou(int total)
+{
+    if (!(hidKeysDown() & KEY_TOUCH))
+        return -1;
+    touchPosition t;
+    hidTouchRead(&t);
+    for (int i = 0; i < total; i++) {
+        int x, y;
+        canto_do_botao(i, &x, &y);
+        if (t.px >= x && t.px < x + BOTAO_L && t.py >= y && t.py < y + BOTAO_A)
+            return i;
+    }
+    return -1;
+}
+
+void tela_jogo_desenhar(const char *jogo, const char *ajuda, const TelaBotao *botoes, int total, const char *aviso)
 {
     if (!mudou)
         return;
     mudou = false;
     C2D_TextBufClear(textos);
     parte_de_baixo();
-    escrever_nome(20, 12, 0.6f, CLARO, LARGURA_BAIXO - 40, jogo);
-    escrever(20, 38, 0.55f, APAGADO, 0, ajuda);
-    escrever(20, 112, 0.55f, CLARO, 0, "L + R + START: fechar o jogo");
-    if (botao) {
-        C2D_DrawRectSolid(12, BOTAO_Y, 0.4f, LARGURA_BAIXO - 24, BOTAO_A, FAIXA);
-        escrever(20, BOTAO_Y + 6, 0.55f, CLARO, 0, botao);
+    escrever_nome(12, 4, 0.55f, CLARO, LARGURA_BAIXO - 24, jogo);
+    escrever(12, 25, 0.5f, APAGADO, 0, ajuda);
+    escrever(12, 90, 0.5f, CLARO, 0, "L + R + START: fechar o jogo");
+    int y = BOTAO_Y;
+    for (int i = 0; i < total; i++) {
+        int x;
+        canto_do_botao(i, &x, &y);
+        C2D_DrawRectSolid(x, y, 0.4f, BOTAO_L, BOTAO_A, FAIXA);
+        escrever(x + 8, y + 3, 0.45f, CLARO, 0, botoes[i].nome);
+        escrever(x + 8, y + 17, 0.6f, CLARO, 0, botoes[i].valor);
     }
     if (aviso && aviso[0])
-        escrever(20, 180, 0.5f, ALERTA, LARGURA_BAIXO - 40, aviso);
+        escrever(12, y + BOTAO_A + 3, 0.42f, ALERTA, LARGURA_BAIXO - 24, aviso);
 }

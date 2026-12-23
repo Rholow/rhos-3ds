@@ -9,6 +9,7 @@
 #include "caminhos.h"
 #include "console.h"
 #include "escolha.h"
+#include "imagem.h"
 #include "lento.h"
 #include "nucleo.h"
 #include "pedido.h"
@@ -183,6 +184,44 @@ static bool abrir_saves(const char *rom, const Sistema *s)
     return true;
 }
 
+// --- Ajustes do jogo ---
+
+#define CONFIG PASTA_EMU "/config.ini"
+
+// A escolha feita num botão da tela de baixo fica gravada para este jogo.
+static void gravar_ajuste(const char *chave, const char *valor)
+{
+    registrar("%s: %s", chave, valor);
+    if (!ajuste_gravar(ajustes_do_jogo, chave, valor))
+        registrar("ERRO: não consegui gravar os ajustes: %s", ajustes_do_jogo);
+    ultimo_quadro = 0;             // a gravação não conta como lentidão
+    tela_jogo_mudou();
+}
+
+// --- Imagem ---
+
+static const Sistema *sistema;
+static Imagem imagem;
+// Tempo para montar e desenhar a imagem, por quadro desenhado, desde a última troca de opção.
+static struct { double cpu, gpu; unsigned quadros; } custo;
+
+static void registrar_custo(void)
+{
+    if (custo.quadros)
+        registrar("imagem (%s, %s, borda %s): %.2f ms do processador e %.2f ms da GPU por quadro desenhado",
+                  imagem_valor(&imagem, OPCAO_FILTRO), imagem_valor(&imagem, OPCAO_PROPORCAO),
+                  imagem_valor(&imagem, OPCAO_BORDA), custo.cpu / custo.quadros, custo.gpu / custo.quadros);
+    memset(&custo, 0, sizeof custo);
+}
+
+static void trocar_imagem(ImagemOpcao o)
+{
+    registrar_custo();
+    imagem_proximo(&imagem, o);
+    video_jogo(sistema, &imagem);
+    gravar_ajuste(imagem_chave(o), imagem_valor(&imagem, o));
+}
+
 // --- Pulo de quadros automático ---
 
 #define CHAVE_PULO "pular_quadros"  // sim ou nao
@@ -192,19 +231,9 @@ static bool ler_pulo(void)
 {
     char valor[8];
     if (ajuste_ler(ajustes_do_jogo, CHAVE_PULO, valor, sizeof valor) ||
-        ajuste_ler(PASTA_EMU "/config.ini", CHAVE_PULO, valor, sizeof valor))
+        ajuste_ler(CONFIG, CHAVE_PULO, valor, sizeof valor))
         return strcmp(valor, "nao") != 0;
     return !novo_3ds;
-}
-
-static void trocar_pulo(bool *pular)
-{
-    *pular = !*pular;
-    registrar("pular quadros: %s", *pular ? "ligado" : "desligado");
-    if (!ajuste_gravar(ajustes_do_jogo, CHAVE_PULO, *pular ? "sim" : "nao"))
-        registrar("ERRO: não consegui gravar os ajustes: %s", ajustes_do_jogo);
-    ultimo_quadro = 0;             // a gravação não conta como lentidão
-    tela_jogo_mudou();
 }
 
 // `pode_pular`: o sistema tem o pulo de quadros, e o botão dele na tela de baixo.
@@ -233,8 +262,13 @@ static void rodar(const char *nome, float fps_jogo, bool pode_pular)
         if ((teclas & (KEY_L | KEY_R | KEY_START)) == (KEY_L | KEY_R | KEY_START))
             break;
 
-        if (pode_pular && tela_jogo_tocou())
-            trocar_pulo(&pular);
+        int botao = tela_jogo_tocou(pode_pular ? OPCOES + 1 : OPCOES);
+        if (botao == OPCOES) {
+            pular = !pular;
+            gravar_ajuste(CHAVE_PULO, pular ? "sim" : "nao");
+        } else if (botao >= 0) {
+            trocar_imagem(botao);
+        }
         // Atrasado: roda o quadro, com som, mas sem desenhar. É o que segura a velocidade no Old.
         bool pulou = pular && ritmo_pular(&ritmo, C3D_FrameCounter(0));
         nucleo_pular(pulou);
@@ -259,10 +293,16 @@ static void rodar(const char *nome, float fps_jogo, bool pode_pular)
         ultimo_quadro = inicio;
 
         if (!pulou && C3D_FrameBegin(0)) {
-            const char *botao = pular ? "Pular quadros: ligado (toque: desligar)"
-                                      : "Pular quadros: desligado (toque: ligar)";
+            TelaBotao botoes[TELA_BOTOES];
+            for (int i = 0; i < OPCOES; i++)
+                botoes[i] = (TelaBotao){ imagem_nome(i), imagem_texto(&imagem, i) };
+            botoes[OPCOES] = (TelaBotao){ "Pular quadros", pular ? "Ligado" : "Desligado" };
+            // Os tempos são do quadro anterior: o da GPU só fecha quando este começa.
+            custo.cpu += C3D_GetProcessingTime();
+            custo.gpu += C3D_GetDrawingTime();
+            custo.quadros++;
             video_desenhar_jogo();
-            tela_jogo_desenhar(nome, controles->ajuda, pode_pular ? botao : NULL, aviso);
+            tela_jogo_desenhar(nome, controles->ajuda, botoes, pode_pular ? OPCOES + 1 : OPCOES, aviso);
             C3D_FrameEnd(0);
         }
 
@@ -302,7 +342,9 @@ static const char *jogar(const Pedido *p)
         return "Não consegui ler o save deste jogo. Para não perder o seu progresso, ele não foi aberto. Confira o microSD.";
     }
 
-    video_jogo(s);
+    sistema = s;
+    imagem_ler(&imagem, ajustes_do_jogo, CONFIG, s->id, s->filtro);
+    video_jogo(s, &imagem);
     const struct retro_system_av_info *av = nucleo_av();
     float fps = (float)av->timing.fps;
     registrar("vídeo: %ux%u a %.2f quadros por segundo; som: %.0f Hz", av->geometry.base_width,
@@ -320,6 +362,7 @@ static const char *jogar(const Pedido *p)
     em_jogo = false;
     audio_parar();
 
+    registrar_custo();
     if (medidor.pulados)
         registrar("quadros pulados: %.0f%% (na tela: %.1f por segundo)", 100.0 * medidor.pulados / medidor.quadros,
                   medidor_fps(&medidor) * (1.0 - (double)medidor.pulados / medidor.quadros));

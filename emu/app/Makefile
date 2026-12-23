@@ -15,11 +15,11 @@ else
 ALVO	:=	$(SAIDA)/rh-emu-$(NUCLEO)
 FONTES	:=	$(wildcard comum/*.c ctr/*.c) nucleos/$(NUCLEO).c
 endif
-OBJ	:=	$(patsubst %.c,$(SAIDA)/%.o,$(FONTES))
+OBJ	:=	$(patsubst %.c,$(SAIDA)/%.o,$(FONTES)) $(SAIDA)/crt_shbin.o
 
 ARCH	:=	-march=armv6k -mtune=mpcore -mfloat-abi=hard -mtp=soft
 CFLAGS	:=	-g -O2 -std=gnu11 -Wall -Wextra -Werror -mword-relocations -ffunction-sections $(ARCH) \
-		-D__3DS__ -DAPP_VERSAO=\"$(VERSAO)\" -Icomum -Ictr -isystem $(LIBRETRO_H) \
+		-D__3DS__ -DAPP_VERSAO=\"$(VERSAO)\" -Icomum -Ictr -I$(SAIDA) -isystem $(LIBRETRO_H) \
 		-isystem $(CTRULIB)/include
 LDFLAGS	:=	-specs=3dsx.specs -g $(ARCH) -Wl,--gc-sections -Wl,-Map,$(ALVO).map
 LIBS	:=	$(BIBLIOTECA) -L$(CTRULIB)/lib -lcitro2d -lcitro3d -lctru -lm
@@ -38,6 +38,12 @@ $(ALVO).elf: $(OBJ) $(BIBLIOTECA)
 $(SAIDA)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+
+# O shader vira uma lista de bytes dentro do programa.
+$(SAIDA)/crt_shbin.o: ctr/crt.v.pica
+	picasso -o $(SAIDA)/crt.shbin $<
+	bin2s -a 4 -H $(SAIDA)/crt_shbin.h $(SAIDA)/crt.shbin | $(CC) $(ARCH) -x assembler-with-cpp -c - -o $@
+$(SAIDA)/ctr/crt.o: $(SAIDA)/crt_shbin.o
 
 -include $(OBJ:.o=.d)
 .PHONY: all

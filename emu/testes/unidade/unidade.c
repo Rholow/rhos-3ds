@@ -1,4 +1,4 @@
-// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, lista, ritmo, som e ajustes.
+// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, lista, ritmo, som, ajustes e imagem.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,8 +7,10 @@
 #include <unistd.h>
 
 #include "ajustes.h"
+#include "borda.h"
 #include "caminhos.h"
 #include "escala.h"
+#include "imagem.h"
 #include "lista.h"
 #include "pedido.h"
 #include "ritmo.h"
@@ -231,28 +233,143 @@ static void testar_sistemas(void)
 
 static void testar_escala(void)
 {
-#define ESCALA(id, l, a, tl, ta, rx, ry, suave_) do { Escala e = escala_calcular(sistema_por_id(id), l, a); \
-    if (e.largura != tl || e.altura != ta) printf("%s %ux%u: %dx%d\n", id, l, a, e.largura, e.altura); \
+#define ESCALA(id, l, a, f, p, tl, ta, rx, ry, suave_) do { \
+    Escala e = escala_calcular(sistema_por_id(id), l, a, f, p); \
+    if (e.largura != tl || e.altura != ta || e.repetir_x != rx || e.repetir_y != ry) \
+        printf("%s %ux%u: %dx%d %d %d\n", id, l, a, e.largura, e.altura, e.repetir_x, e.repetir_y); \
     CONFERIR(e.largura == tl && e.altura == ta && e.repetir_x == rx && e.repetir_y == ry && e.suave == suave_); \
     CONFERIR(e.x == (400 - tl) / 2 && e.y == (240 - ta) / 2); } while (0)
-    ESCALA("nes", 256u, 224u, 256, 224, 1, 1, false);    // como no Emu 2
-    ESCALA("gb", 160u, 144u, 267, 240, 2, 2, true);
-    ESCALA("gbc", 160u, 144u, 267, 240, 2, 2, true);
-    ESCALA("gg", 160u, 144u, 320, 240, 2, 2, true);      // 4:3, a forma da tela do Game Gear
-    ESCALA("sms", 256u, 192u, 366, 240, 2, 2, true);
-    ESCALA("sms", 256u, 224u, 293, 224, 2, 1, true);
-    ESCALA("pce", 256u, 240u, 293, 240, 2, 1, true);
-    ESCALA("pce", 352u, 240u, 293, 240, 1, 1, true);     // mais colunas, mesma largura na TV
-    ESCALA("pce", 512u, 240u, 293, 240, 1, 1, true);
-    ESCALA("snes", 256u, 224u, 293, 224, 2, 1, true);
-    ESCALA("snes", 256u, 239u, 293, 239, 2, 1, true);
-    ESCALA("snes", 512u, 224u, 293, 224, 1, 1, true);    // alta resolução: mesma largura na TV
-    ESCALA("snes", 512u, 448u, 293, 224, 1, 1, true);    // entrelaçado: metade das linhas
-    ESCALA("md", 320u, 224u, 320, 224, 1, 1, false);     // ponto a ponto
-    ESCALA("md", 320u, 240u, 320, 240, 1, 1, false);
-    ESCALA("md", 256u, 224u, 320, 224, 2, 1, true);
-    ESCALA("a26", 160u, 210u, 274, 210, 2, 1, true);
-    ESCALA("a26", 160u, 250u, 274, 250, 2, 1, true);     // PAL: 5 linhas cortadas em cima e embaixo
+#define NITIDO(id, l, a, tl, ta, suave_) ESCALA(id, l, a, FILTRO_NITIDO, PROPORCAO_ORIGINAL, tl, ta, 1, 1, suave_)
+// Suave e CRT têm o mesmo tamanho.
+#define CHEIA(id, l, a, tl, ta) do { ESCALA(id, l, a, FILTRO_SUAVE, PROPORCAO_ORIGINAL, tl, ta, 1, 1, true); \
+    ESCALA(id, l, a, FILTRO_CRT_MEDIA, PROPORCAO_ORIGINAL, tl, ta, 1, 1, true); } while (0)
+    NITIDO("nes", 256u, 224u, 256, 224, false);
+    NITIDO("gb", 160u, 144u, 160, 144, false);
+    NITIDO("gg", 160u, 144u, 160, 144, false);
+    NITIDO("sms", 256u, 192u, 256, 192, false);
+    NITIDO("pce", 256u, 240u, 256, 240, false);
+    NITIDO("pce", 352u, 240u, 352, 240, false);
+    NITIDO("pce", 512u, 240u, 256, 240, true);           // dois pixels por ponto, na média
+    NITIDO("snes", 256u, 224u, 256, 224, false);
+    NITIDO("snes", 512u, 224u, 256, 224, true);
+    NITIDO("snes", 512u, 448u, 256, 224, true);
+    NITIDO("md", 320u, 224u, 320, 224, false);
+    NITIDO("md", 256u, 224u, 256, 224, false);
+    NITIDO("a26", 160u, 210u, 320, 210, false);          // pixel largo: 2 pontos
+    NITIDO("a26", 160u, 250u, 320, 250, false);          // PAL: 5 linhas cortadas em cima e embaixo
+
+    CHEIA("nes", 256u, 224u, 313, 240);                  // perto de 4:3, como na TV
+    CHEIA("snes", 256u, 224u, 313, 240);
+    CHEIA("snes", 512u, 224u, 313, 240);                 // alta resolução: mesmo tamanho
+    CHEIA("snes", 512u, 448u, 313, 240);                 // entrelaçado: também
+    CHEIA("md", 320u, 224u, 313, 240);
+    CHEIA("md", 256u, 224u, 313, 240);
+    CHEIA("gb", 160u, 144u, 267, 240);
+    CHEIA("gbc", 160u, 144u, 267, 240);
+    CHEIA("gg", 160u, 144u, 320, 240);                   // 4:3, a forma da tela do Game Gear
+    CHEIA("sms", 256u, 192u, 366, 240);
+    CHEIA("pce", 256u, 240u, 293, 240);
+    CHEIA("pce", 352u, 240u, 293, 240);                  // mais colunas, mesma largura na TV
+    CHEIA("pce", 512u, 240u, 293, 240);
+    CHEIA("a26", 160u, 210u, 313, 240);
+    CHEIA("a26", 160u, 250u, 263, 240);                  // PAL: cabe inteira
+    CHEIA("sms", 256u, 160u, 400, 219);                  // larga demais: limita pela largura
+
+    for (int i = 0; i < SISTEMAS_TOTAL; i++) {
+        ESCALA(SISTEMAS[i].id, 256u, 224u, FILTRO_SUAVE, PROPORCAO_ESTICADA, 400, 240, 1, 1, true);
+        ESCALA(SISTEMAS[i].id, 256u, 224u, FILTRO_CRT_FORTE, PROPORCAO_ESTICADA, 400, 240, 1, 1, true);
+        ESCALA(SISTEMAS[i].id, 256u, 224u, FILTRO_NITIDO, PROPORCAO_ESTICADA, 400, 240, 2, 2, true);
+    }
+    ESCALA("gb", 160u, 144u, FILTRO_NITIDO, PROPORCAO_ESTICADA, 400, 240, 3, 2, true);
+    ESCALA("snes", 512u, 448u, FILTRO_NITIDO, PROPORCAO_ESTICADA, 400, 240, 1, 1, true);
+
+    // Com o recuo, a primeira e a última coluna da tela caem no meio do primeiro e do último pixel.
+    static const struct { unsigned original; int tela; } CASOS[] = { { 160, 267 }, { 224, 240 }, { 256, 400 }, { 256, 313 } };
+    for (int i = 0; i < 4; i++) {
+        float o = CASOS[i].original, t = CASOS[i].tela, r = escala_recuo(CASOS[i].original, CASOS[i].tela);
+        CONFERIR(fabsf(r + 0.5f / t * (o - 2 * r) - 0.5f) < 1e-3f);
+        CONFERIR(r > 0 && r < 0.5f);
+    }
+    CONFERIR(escala_recuo(512, 313) == 0 && escala_recuo(256, 256) == 0);
+}
+
+static void gravar_texto(const char *arquivo, const char *texto)
+{
+    FILE *f = fopen(arquivo, "wb");
+    fputs(texto, f);
+    fclose(f);
+}
+
+static void testar_imagem(void)
+{
+    Imagem i;
+    const char *jogo = "./imagem-jogo.ini", *geral = "./imagem-geral.ini";
+    // Sem arquivo nenhum: o padrão do sistema.
+    imagem_ler(&i, jogo, geral, "gb", FILTRO_SUAVE);
+    CONFERIR(i.valor[OPCAO_FILTRO] == FILTRO_SUAVE && i.valor[OPCAO_PROPORCAO] == PROPORCAO_ORIGINAL &&
+             i.valor[OPCAO_BORDA] == BORDA_PRETA);
+    // O geral, o do sistema por cima dele e o do jogo por cima dos dois.
+    gravar_texto(geral, "filtro=crt_forte\nfiltro_snes=crt_fraca\nborda=jogo\nproporcao=esticada\n");
+    imagem_ler(&i, jogo, geral, "gb", FILTRO_SUAVE);
+    CONFERIR(i.valor[OPCAO_FILTRO] == FILTRO_CRT_FORTE && i.valor[OPCAO_BORDA] == BORDA_JOGO);
+    imagem_ler(&i, jogo, geral, "snes", FILTRO_NITIDO);
+    CONFERIR(i.valor[OPCAO_FILTRO] == FILTRO_CRT_FRACA && i.valor[OPCAO_PROPORCAO] == PROPORCAO_ESTICADA);
+    gravar_texto(jogo, "aviso_lento=continuar\nfiltro=nitido\nborda=azul\nproporcao=\n");
+    imagem_ler(&i, jogo, geral, "snes", FILTRO_SUAVE);
+    CONFERIR(i.valor[OPCAO_FILTRO] == FILTRO_NITIDO);
+    CONFERIR(i.valor[OPCAO_BORDA] == BORDA_JOGO && i.valor[OPCAO_PROPORCAO] == PROPORCAO_ESTICADA);   // valor ruim: ignora
+    // O botão passa por todos os valores e volta ao primeiro. O que ele grava é lido de volta.
+    static const int TOTAL[OPCOES] = { 5, 2, 2 };
+    for (ImagemOpcao o = 0; o < OPCOES; o++) {
+        i.valor[o] = 0;
+        for (int v = 0; v < TOTAL[o]; v++) {
+            Imagem lida;
+            CONFERIR(i.valor[o] == v && imagem_texto(&i, o)[0] && imagem_nome(o)[0]);
+            CONFERIR(ajuste_gravar(jogo, imagem_chave(o), imagem_valor(&i, o)));
+            imagem_ler(&lida, jogo, geral, "snes", FILTRO_SUAVE);
+            CONFERIR(lida.valor[o] == v);
+            imagem_proximo(&i, o);
+        }
+        CONFERIR(i.valor[o] == 0);
+    }
+}
+
+static void testar_borda(void)
+{
+    enum { L = 160, A = 144, LINHA = 256 };
+    static uint16_t img[A * LINHA];
+    BordaCor b;
+    // Uma cor só, já no primeiro quadro. O que está fora da imagem (fim de cada linha) não conta.
+    for (int y = 0; y < A; y++)
+        for (int x = 0; x < LINHA; x++)
+            img[y * LINHA + x] = x < L ? 0xF800 : 0xFFFF;
+    borda_iniciar(&b);
+    borda_quadro(&b, img, L, A, LINHA);
+    CONFERIR(b.cor[0] >> 8 == 255 && b.cor[1] == 0 && b.cor[2] == 0);
+    // Metade preta, metade branca: cinza médio.
+    for (int y = 0; y < A; y++)
+        for (int x = 0; x < L; x++)
+            img[y * LINHA + x] = y < A / 2 ? 0 : 0xFFFF;
+    borda_iniciar(&b);
+    borda_quadro(&b, img, L, A, LINHA);
+    for (int i = 0; i < 3; i++)
+        CONFERIR(b.cor[i] >> 8 == 127);
+    // Preto e branco se alternando a cada quadro: a borda não pisca.
+    int menor = 255, maior = 0;
+    for (int q = 0; q < 600; q++) {
+        memset(img, q / 8 % 2 ? 0xFF : 0, sizeof img);
+        borda_quadro(&b, img, L, A, LINHA);
+        if (q > 100) {
+            menor = b.cor[0] >> 8 < menor ? b.cor[0] >> 8 : menor;
+            maior = b.cor[0] >> 8 > maior ? b.cor[0] >> 8 : maior;
+        }
+    }
+    CONFERIR(maior - menor < 70);
+    // Mudança de cena: chega à cor nova em uns 2 segundos.
+    memset(img, 0xFF, sizeof img);
+    for (int q = 0; q < 120; q++)
+        borda_quadro(&b, img, L, A, LINHA);
+    CONFERIR(b.cor[0] >> 8 >= 253);
 }
 
 static void testar_lista(void)
@@ -438,6 +555,8 @@ int main(int argc, char **argv)
     testar_saves();
     testar_sistemas();
     testar_escala();
+    testar_imagem();
+    testar_borda();
     testar_lista();
     testar_ritmo();
     testar_pulo();

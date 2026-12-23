@@ -1,0 +1,25 @@
+; Linhas de varredura por cima da imagem do jogo (crt.c). Um retângulo só: cada vértice traz o canto
+; dele, 0 ou 1.
+.fvec projecao[4]
+.fvec destino      ; x, y, largura e altura na tela
+.fvec passo        ; quanto a textura das linhas anda por ponto da tela
+.constf meio(0.5, 1.0, 0.0, 0.0)
+
+.out posicao position
+.out listra  texcoord0
+
+.in canto
+
+.proc main
+    mov r0, meio.zzxy                       ; z = 0.5 e w = 1, como a citro2d
+    mov r1, canto
+    mul r1.xy, destino.zw, r1.xy
+    add r0.xy, destino.xy, r1.xy
+    dp4 posicao.x, projecao[0], r0
+    dp4 posicao.y, projecao[1], r0
+    dp4 posicao.z, projecao[2], r0
+    dp4 posicao.w, projecao[3], r0
+    ; Pela posição na tela, e não pelo tamanho da imagem: cada linha cai inteira num ponto da textura.
+    mul listra, passo, r0
+    end
+.end
