@@ -501,6 +501,20 @@ static void testar_espaco(void)
     CONFERIR(enviar("pasta=/e&tamanho=1", "", ARQUIVO("mentira")) == 507 && tem("ficou cheio"));
     CONFERIR(!existe("e/mentira") && !existe("e/" GRAVADOR_PROVISORIO));
 
+    // O cartão enche no meio da gravação, com o erro que o sistema dá.
+    livre = 1 << 30;
+    static Recepcao r;
+    static uint8_t bloco[GRAVADOR_BLOCO];
+    recepcao_iniciar(&r, &s->config.ambiente);
+    CONFERIR(recepcao_abrir(&r, "e/", "cheio", 0, EXISTE_RECUSAR));
+    int cheio = open("/dev/full", O_WRONLY);
+    CONFERIR(dup2(cheio, r.gravador.fd) >= 0);
+    close(cheio);
+    CONFERIR(!recepcao_dados(&r, bloco, sizeof bloco) && r.recusa.tipo == RECUSA_CHEIO);
+    CONFERIR(strcmp(r.recusa.texto, "O microSD ficou cheio") == 0);
+    recepcao_cancelar(&r);
+    CONFERIR(!recepcao_aberta(&r) && !existe("e/cheio") && !existe("e/" GRAVADOR_PROVISORIO));
+
     // Vazio cabe até no cartão cheio.
     livre = 0;
     CONFERIR(pedir("GET /pode?pasta=/e&nome=v&tamanho=0 HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));

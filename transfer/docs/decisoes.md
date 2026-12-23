@@ -157,3 +157,7 @@
 - **Com o B, a página recebe o motivo.** Se a resposta se perder, ela pergunta em `/situacao`.
 - **Se o Wi-Fi do 3DS cair no meio**, a tela de baixo mostra "Sem rede", o arquivo que não chegou e o motivo.
 - **O pedaço é apagado em todos os casos**, menos se o console desligar ou travar no meio. Aí sobra `3ds-transfer.parte`, que o próximo envio para a pasta reaproveita.
+
+### Testes no CI
+- **Cada regra é testada no servidor de verdade**, com conexões locais e uma pasta temporária no lugar do microSD: rede de fora, cartão cheio (antes e no meio da gravação), arquivo repetido, nomes e pastas ruins, cancelamento e queda.
+- **O teste só troca duas coisas**: quem é "da rede local" (no computador tudo é 127.x) e o espaço livre. O app usa as regras reais, que têm teste próprio.
