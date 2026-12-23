@@ -200,25 +200,32 @@ static bool pasta_vira(const char *bruto, const char *esperado)
 void testar_caminho(void)
 {
     CONFERIR(nome_vira("jogo.cia", "jogo.cia") && nome_vira("Pokémon ポケモン.cia", "Pokémon ポケモン.cia"));
-    CONFERIR(nome_vira("../../boot.firm", "boot.firm") && nome_vira("C:\\a\\b.txt", "b.txt"));
-    CONFERIR(nome_vira("a:b*c?\"<>|\n.x", "a_b_c______.x") && nome_vira("  a. . ", "a") && nome_vira("\xFF\xE3.a", "__.a"));
+    CONFERIR(nome_vira("  a. . ", "a") && nome_vira(".nomedia", ".nomedia") && nome_vira("v1.0 (a) [b] & 'c'.x", "v1.0 (a) [b] & 'c'.x"));
 
     char s[CAMINHO_NOME], pasta[CAMINHO_PASTA];
-    CONFERIR(!caminho_nome("", s) && !caminho_nome("..", s) && !caminho_nome("a/", s) && !caminho_nome(" . ", s));
+    static const char *nomes_ruins[] = {"", " . ", "..", "../boot.firm", "../../boot.firm", "a/b", "/a", "a/", "a\\b", "C:\\a.txt",
+                                        "sdmc:/a", "nand:", "a..cia", "...", "a..", "a:b", "a*", "a?", "a\"b", "<a", "a>", "a|b",
+                                        "a\nb", "a\tb", "\x7F", "\xFF", "\xE3.a", "\xC0\xAE\xC0\xAE/a"};
+    for (size_t i = 0; i < sizeof nomes_ruins / sizeof *nomes_ruins; i++)
+        CONFERIR(!caminho_nome(nomes_ruins[i], s) && s[0] == '\0' && caminho_motivo(nomes_ruins[i]) != NULL);
 
     char longo[1024] = "";
     for (int i = 0; i < 200; i++)
         strcat(longo, "ç");
     strcat(longo, ".3dsx");
     CONFERIR(caminho_nome(longo, s) && strlen(s) >= CAMINHO_NOME - 2 && strcmp(s + strlen(s) - 7, "ç.3dsx") == 0);
-    memset(longo, '.', 600);
-    memset(longo + 300, 'a', 300);
+    memset(longo, 'a', 600);
     longo[600] = '\0';
-    CONFERIR(!caminho_nome(longo, s)); // só pontos cabem no começo
+    CONFERIR(caminho_nome(longo, s) && strlen(s) == CAMINHO_NOME - 1);
+    for (int i = 0; i < 600; i += 2)
+        longo[i] = ' ', longo[i + 1] = '.';
+    longo[599] = 'a';
+    CONFERIR(caminho_nome(longo, s) && s[strlen(s) - 1] != '.' && s[strlen(s) - 1] != ' ');
 
     CONFERIR(pasta_vira("sdmc:/cia/", "cia/") && pasta_vira("/a/b", "a/b/") && pasta_vira(" SDMC:\\a\\\\ç d\\ ", "a/ç d/"));
     CONFERIR(pasta_vira("sdmc:/", "") && pasta_vira("", "") && pasta_vira("Nintendo 3DS", "Nintendo 3DS/"));
-    static const char *ruins[] = {"..", "a/../b", "sdmc:/./a", "nand:/x", "a/b.", "a /b", "a?b", "a\tb", "\xC3"};
+    static const char *ruins[] = {"..", "a/../b", "sdmc:/./a", "nand:/x", "a/b.", "a /b", "a?b", "a\tb", "\xC3", "a..b", "..a/b", "a/..", "sdmc:/..",
+                                  "sdmc:/sdmc:/a", "romfs:/", "//../a", "a\\..\\b", "...", "a|/b"};
     for (size_t i = 0; i < sizeof ruins / sizeof *ruins; i++)
         CONFERIR(!caminho_pasta(ruins[i], pasta) && pasta[0] == '\0');
     memset(longo, 'a', sizeof longo);

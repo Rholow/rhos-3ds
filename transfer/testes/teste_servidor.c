@@ -241,6 +241,14 @@ static void testar_rede_local(void)
     s->config.ambiente.permitido = permitido;
 }
 
+// Os nomes gravados têm aspas, que o FAT32 não aceita. O navegador manda cada uma como %22.
+static void trocar_aspas(char *pedido, size_t n)
+{
+    for (size_t i = 0; i + 3 <= n; i++)
+        if (memcmp(pedido + i, "%22", 3) == 0)
+            memcpy(pedido + i, "___", 3);
+}
+
 static void testar_envios(void)
 {
     static char pedido[PEDIDO_MAX];
@@ -255,8 +263,9 @@ static void testar_envios(void)
 
     // Este diz que ainda faltam 2: a tela continua em "Recebendo" por uns segundos.
     n = ler_pedido_gravado("acentos.http", pedido);
+    trocar_aspas(pedido, n);
     CONFERIR(trocar(conectar(), pedido, n) == 200);
-    CONFERIR(contem("cia/Pokémon ação – ポケモン _1_.cia", "conte\xFA" "do", 8));
+    CONFERIR(contem("cia/Pokémon ação – ポケモン ___1___.cia", "conte\xFA" "do", 8));
     CONFERIR(situacao().fase == ENVIO_RECEBENDO && situacao().gravados == 1 && situacao().faltam == 2);
 
     // Mesma leva: a conta continua. A pasta é criada na hora.
@@ -270,13 +279,15 @@ static void testar_envios(void)
 
     // Direto na raiz. O curl espera o "100 Continue" antes de mandar o corpo.
     n = ler_pedido_gravado("curl.http", pedido);
+    CONFERIR(trocar(conectar(), pedido, n) == 400 && tem("não aceita") && !existe("a "));
+    trocar_aspas(pedido, n);
     size_t corpo = http_fim(pedido, n);
     int fd = conectar();
     CONFERIR(send(fd, pedido, corpo, 0) == (ssize_t)corpo);
     passos();
     CONFERIR(recv(fd, resposta, sizeof resposta, 0) == 25 && memcmp(resposta, "HTTP/1.1 100 Continue\r\n\r\n", 25) == 0);
     CONFERIR(trocar(fd, pedido + corpo, n - corpo) == 200);
-    CONFERIR(contem("a _b_ c.txt", "pelo curl\n", 10));
+    CONFERIR(contem("a ___b___ c.txt", "pelo curl\n", 10));
 
     // Arquivo grande.
     n = montar_pedido_grande(pedido, "");
@@ -345,11 +356,25 @@ static void testar_recusas(void)
     CONFERIR(enviar("pasta=/r", "Origin: http://a\r\n", ARQUIVO("ok")) == 200 && contem("r/ok", "abc", 3));
     CONFERIR(enviar("pasta=/r", "Origin: http://outro.site\r\n", ARQUIVO("mau")) == 403 && !existe("r/mau"));
     CONFERIR(enviar("pasta=/r/../..", "", ARQUIVO("mau")) == 400 && tem("Pasta inválida"));
-    CONFERIR(enviar("pasta=/r", "", ARQUIVO("../../fora")) == 200 && existe("r/fora"));
+    static const char *ruins[] = {"%2e%2e%2f", "/../x", "a/../../x", "sdmc%3A/a/..", "nand:/", "a%00b", "a%3Fb", "..%5C..%5C"};
+    for (size_t i = 0; i < sizeof ruins / sizeof *ruins; i++) {
+        char consulta[128];
+        snprintf(consulta, sizeof consulta, "pasta=%s", ruins[i]);
+        CONFERIR(enviar(consulta, "", ARQUIVO("mau")) == 400 && tem("Pasta inválida"));
+    }
+    CONFERIR(enviar("pasta=/r", "", ARQUIVO("../../fora")) == 400 && tem("\\\"..\\\""));
+    CONFERIR(enviar("pasta=/r", "", ARQUIVO("a..cia")) == 400 && enviar("pasta=/r", "", ARQUIVO("sub/a")) == 400);
+    CONFERIR(enviar("pasta=/r", "", ARQUIVO("a:b?")) == 400 && tem("não aceita"));
+    // Avisa antes de o arquivo sair do celular, e nos dois lados.
+    CONFERIR(pedir("GET /pode?pasta=/r&nome=..%2Fa&tamanho=1 HTTP/1.1\r\n\r\n") == 200 && tem("\"recusado\""));
+    CONFERIR(situacao().fase == ENVIO_FALHOU && strstr(situacao().erro, "não é aceito") != NULL);
+    // O nome do endereço está certo, mas o do arquivo não.
+    CONFERIR(enviar("pasta=/r&nome=bom", "", ARQUIVO("../mau")) == 400 && !existe("r/bom") && !existe("mau"));
+    CONFERIR(!existe("fora") && !existe("../fora") && !existe("r/fora") && !existe("r/" GRAVADOR_PROVISORIO));
     CONFERIR(enviar("pasta=/r&tamanho=4294967296", "", ARQUIVO("mau")) == 413 && tem("4 GB"));
     CONFERIR(enviar("pasta=/", "", ARQUIVO("r")) == 400 && tem("Já existe uma pasta"));
     CONFERIR(enviar("pasta=/r/ok", "", ARQUIVO("mau")) == 500 && tem("microSD não aceitou"));
-    CONFERIR(enviar("pasta=/r", "", ARQUIVO("..")) == 400 && tem("sem nome"));
+    CONFERIR(enviar("pasta=/r", "", ARQUIVO(" . ")) == 400 && tem("sem nome"));
     CONFERIR(enviar("pasta=/r", "", "--x--") == 400 && tem("sem nenhum arquivo"));
     CONFERIR(enviar("pasta=/r", "", "--xruim") == 400 && tem("malformado"));
     CONFERIR(enviar("pasta=/r", "", "--x\r\nContent-Disposition: form-data; filename=\"pela metade\"\r\n\r\nabc") == 400);

@@ -83,7 +83,7 @@ static bool conferir(const Ambiente *a, const char *pasta, const char *bruto, ch
                      uint64_t tamanho, SeExistir se_existir, Recusa *recusa)
 {
     if (!caminho_nome(bruto, nome))
-        return recusar(recusa, RECUSA_NOME, "O arquivo está sem nome");
+        return recusar(recusa, RECUSA_NOME, "%s", caminho_motivo(bruto));
     OQueHa ha = gravador_o_que_ha(a->raiz, pasta, nome);
     if (ha != NADA_AQUI && se_existir == EXISTE_RENOMEAR) {
         char livre[CAMINHO_NOME];

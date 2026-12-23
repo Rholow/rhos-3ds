@@ -146,8 +146,18 @@ function trocarDestino(item, valor) {
   if (valor === OUTRO && !item.campo.value) item.campo.value = ultimaPasta || (antes ? antes.pasta : 'sdmc:/');
 }
 
+// O 3DS recusa nomes que o FAT32 não aceita. No celular é difícil renomear: a página troca e avisa.
+function nomeAceito(nome) {
+  nome = nome.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').replace(/\.{2,}/g, '.').replace(/^ +|[. ]+$/g, '') || 'arquivo';
+  const bytes = s => new TextEncoder().encode(s).length, extensao = (nome.match(/\.[^. ]{1,14}$/) || [''])[0];
+  let base = Array.from(nome.slice(0, nome.length - extensao.length));
+  while (bytes(base.join('')) + bytes(extensao) > 230) base.pop();
+  return base.join('') + extensao;
+}
+
 function novoItem(arquivo) {
-  const item = {arquivo, nome: arquivo.name.normalize('NFC'), destino: '', estado: 'pronto'};
+  const original = arquivo.name.normalize('NFC');
+  const item = {arquivo, nome: nomeAceito(original), destino: '', estado: 'pronto'};
   const li = item.li = document.createElement('li');
   const linha = document.createElement('div');
   linha.className = 'linha';
@@ -190,6 +200,12 @@ function novoItem(arquivo) {
   item.texto.hidden = true;
   li.append(linha, select, campo, item.texto);
   trocarDestino(item, sugerir(item.nome));
+  if (item.nome !== original) {
+    const troca = document.createElement('p');
+    troca.className = 'estado aviso';
+    troca.textContent = 'O microSD não aceita o nome original. Vai com o nome acima.';
+    linha.after(troca);
+  }
 
   if (arquivo.size > LIMITE) marcar(item, 'recusado', 'Passa de 4 GB, que é o limite do microSD (FAT32).');
   itens.push(item);

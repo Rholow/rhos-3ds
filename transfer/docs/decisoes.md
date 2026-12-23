@@ -95,7 +95,7 @@
 - **Extensões dos padrões**: `.cia`, `.3dsx`, `.zip` para temas (o Anemone lê temas em zip) e `.sav` para saves.
 - **O destino Saves grava direto em `saves/`.** O Checkpoint separa por jogo, em `saves/<jogo>/<backup>/`: para cair na pasta de um jogo, use "Outro", que já vem preenchido com a pasta do destino anterior.
 - **Arquivo sem nenhum destino válido**: valem os padrões e o arquivo não é alterado. Para voltar ao padrão, basta apagar.
-- **Só dentro do microSD**: a pasta digitada não aceita `..`, `.` nem outro dispositivo. No nome do arquivo, o que o FAT32 não aceita vira `_`.
+- **Só dentro do microSD**: a pasta digitada não aceita `..`, `.` nem outro dispositivo. No nome do arquivo, o que o FAT32 não aceita virava `_`; desde o T4, é recusado.
 - **Arquivo com o mesmo nome era substituído**, com um aviso na página. O T4 trocou isso por uma pergunta.
 
 ### Gravação
@@ -145,3 +145,8 @@
 - **"Fazer o mesmo com os outros repetidos"** vale até o fim da leva, para quem manda muitos arquivos.
 - **O nome é conferido de novo no fim do envio**: se outro programa ou o FTP criou o arquivo nesse meio tempo, ele não é substituído.
 - **Uma pasta com o mesmo nome nunca é substituída.**
+
+### Nomes e pastas
+- **O servidor recusa, em vez de consertar**: nome ou pasta com `..` em qualquer lugar, barra no nome, outro dispositivo que não `sdmc:`, caractere que o FAT32 não aceita e UTF-8 inválido. Por isso `jogo..cia` também não passa.
+- **A página troca o nome antes de enviar e mostra o novo na lista**, porque renomear um arquivo no celular é trabalhoso. O que o FAT32 não aceita vira `_`, e `..` vira `.`.
+- **Espaços no começo e pontos ou espaços no fim** são tirados: o FAT32 já os ignora.
