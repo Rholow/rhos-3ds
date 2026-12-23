@@ -12,7 +12,13 @@ float ritmo_fps_real(float fps_jogo)
 
 void ritmo_iniciar(Ritmo *r, float fps_jogo, uint32_t vblank)
 {
-    r->passo = TELA_HZ / ritmo_fps_real(fps_jogo);
+    r->normal = TELA_HZ / ritmo_fps_real(fps_jogo);
+    ritmo_velocidade(r, 1.0f, vblank);
+}
+
+void ritmo_velocidade(Ritmo *r, float vezes, uint32_t vblank)
+{
+    r->passo = vezes > 0 ? r->normal / vezes : 0;
     r->alvo = r->proximo = vblank;
     r->perdido = false;
     r->pulados = 0;
@@ -61,6 +67,35 @@ float som_taxa(SomTaxa *s, float na_fila, float alvo, float atraso)
     // Reserva de segurança: abaixo de meia fila, freia mais.
     float freio = limitar(0.5f + cheia, 0.5f, 1.0f);
     return (fino + (velocidade - fino) * lento) * freio;
+}
+
+void som_reduzido_iniciar(SomReduzido *s, float fator) { *s = (SomReduzido){ .fator = fator }; }
+
+size_t som_reduzir(SomReduzido *s, const int16_t *entrada, size_t quadros, int16_t *saida)
+{
+    size_t total = 0;
+    for (size_t i = 0; i < quadros; i++) {
+        s->soma[0] += entrada[i * 2];
+        s->soma[1] += entrada[i * 2 + 1];
+        s->somadas++;
+        s->fase += 1.0f;
+        if (s->fase >= s->fator) {
+            saida[total * 2] = (int16_t)(s->soma[0] / s->somadas);
+            saida[total * 2 + 1] = (int16_t)(s->soma[1] / s->somadas);
+            total++;
+            s->soma[0] = s->soma[1] = 0;
+            s->somadas = 0;
+            s->fase -= s->fator;
+        }
+    }
+    return total;
+}
+
+void som_seguir(SomReduzido *s, float medida, float na_fila, float alvo)
+{
+    // Fila cheia demais: junta mais amostras. Vazia demais: menos.
+    float certo = medida * (1.0f + 0.25f * limitar(na_fila / alvo - 1.0f, -1.0f, 1.0f));
+    s->fator = limitar(s->fator + (certo - s->fator) / 8.0f, 1.0f, 64.0f);
 }
 
 void medidor_iniciar(Medidor *m) { memset(m, 0, sizeof *m); }

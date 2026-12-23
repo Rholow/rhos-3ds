@@ -278,6 +278,37 @@ void nucleo_fechar(void)
 
 const struct retro_system_av_info *nucleo_av(void) { return &n.av; }
 
+EstadoDono nucleo_estado_dono(void)
+{
+    return (EstadoDono){ NUCLEO.id, nucleo_versao(), (uint32_t)n.jogo.size };
+}
+
+EstadoResultado nucleo_estado_salvar(const char *arquivo, int64_t hora, const Miniatura *mini)
+{
+    size_t tamanho = retro_serialize_size();
+    void *dados = tamanho ? calloc(1, tamanho) : NULL;
+    EstadoDono dono = nucleo_estado_dono();
+    EstadoResultado r = ESTADO_RECUSADO;
+    if (dados && retro_serialize(dados, tamanho))
+        r = estado_gravar(arquivo, &dono, hora, mini, dados, tamanho);
+    free(dados);
+    return r;
+}
+
+EstadoResultado nucleo_estado_carregar(const char *arquivo)
+{
+    void *dados;
+    size_t tamanho;
+    EstadoDono dono = nucleo_estado_dono();
+    EstadoResultado r = estado_ler(arquivo, &dono, &dados, &tamanho);
+    if (r != ESTADO_OK)
+        return r;
+    if (!retro_unserialize(dados, tamanho))
+        r = ESTADO_RECUSADO;
+    free(dados);
+    return r;
+}
+
 const uint8_t *nucleo_memoria(const char *espaco, size_t endereco, size_t *restante)
 {
     for (unsigned i = 0; i < n.mapa_total; i++) {

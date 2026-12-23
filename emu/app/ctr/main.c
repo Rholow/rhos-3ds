@@ -5,6 +5,7 @@
 
 #include "abrir.h"
 #include "ajustes.h"
+#include "atalhos_tela.h"
 #include "audio.h"
 #include "caminhos.h"
 #include "console.h"
@@ -15,49 +16,28 @@
 #include "pedido.h"
 #include "registro.h"
 #include "ritmo.h"
-#include "saves.h"
+#include "salvador.h"
 #include "sistemas.h"
+#include "states.h"
 #include "tela.h"
+#include "velocidade.h"
 #include "video.h"
 
 #define FPS_MINIMO 55.0f           // para um jogo de 60; num PAL, a mesma proporção
 #define REPETIR_AVISO 60.0         // segundos entre avisos de lentidão no log
-#define SAVES 2                    // o save do jogo e o relógio do cartucho
+#define RECADO_SEGUNDOS 3          // tempo de uma mensagem curta na tela de baixo
 
 // O padrão da libctru (32 KB) é pouco para um núcleo.
 u32 __stacksize__ = 512 * 1024;
 
-static Save saves[SAVES];
 static Medidor medidor;
 static u64 ultimo_quadro;          // 0: não conta o intervalo (acabou de abrir ou de voltar)
 static bool em_jogo;
-static char aviso[256];
-static u32 teclas;
+static u32 teclas;                 // o que o jogo pode ver
 static const NucleoControles *controles;
 static char ajustes_do_jogo[AJUSTE_ARQUIVO_MAX];
 
-// --- Saves ---
-
-static bool gravar_save(const char *quando)
-{
-    bool ok = true;
-    for (int i = 0; i < SAVES; i++) {
-        switch (save_gravar(&saves[i])) {
-        case SAVE_GRAVADO:
-            registrar("save gravado (%s): %s", quando, saves[i].arquivo);
-            break;
-        case SAVE_ERRO:
-            registrar("ERRO: não consegui gravar o save (%s): %s", quando, saves[i].arquivo);
-            snprintf(aviso, sizeof aviso, "O save não foi gravado. Confira o espaço no microSD.");
-            tela_jogo_mudou();
-            ok = false;
-            break;
-        default:
-            break;
-        }
-    }
-    return ok;
-}
+// --- HOME Menu e tampa ---
 
 // Chamado pelo aptMainLoop, na mesma linha de execução do jogo.
 static void ao_mudar_de_estado(APT_HookType tipo, void *dado)
@@ -67,11 +47,11 @@ static void ao_mudar_de_estado(APT_HookType tipo, void *dado)
         return;
     switch (tipo) {
     case APTHOOK_ONSUSPEND:
-        gravar_save("HOME Menu");
+        salvador_gravar("HOME Menu");
         audio_parar();
         break;
     case APTHOOK_ONSLEEP:
-        gravar_save("tampa fechada");
+        salvador_gravar("tampa fechada");
         audio_parar();
         break;
     case APTHOOK_ONRESTORE:
@@ -86,9 +66,10 @@ static void ao_mudar_de_estado(APT_HookType tipo, void *dado)
 
 // --- Ligação com o núcleo ---
 
+static const u32 DO_3DS[6] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R };
+
 static uint16_t ler_botoes(void)
 {
-    static const u32 DO_3DS[6] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R };
     uint16_t b = 0;
     for (int i = 0; i < 6; i++)
         if ((teclas & DO_3DS[i]) && controles->botoes[i] >= 0)
@@ -102,6 +83,16 @@ static uint16_t ler_botoes(void)
     if (direita && !esquerda) b |= 1u << RETRO_DEVICE_ID_JOYPAD_RIGHT;
     if (teclas & KEY_START)   b |= 1u << RETRO_DEVICE_ID_JOYPAD_START;
     if (teclas & KEY_SELECT)  b |= 1u << RETRO_DEVICE_ID_JOYPAD_SELECT;
+    return b;
+}
+
+// Botões que o jogo aberto usa: os atalhos padrão ficam longe deles.
+static u32 botoes_do_jogo(void)
+{
+    u32 b = KEY_START | KEY_SELECT | KEY_DUP | KEY_DDOWN | KEY_DLEFT | KEY_DRIGHT;
+    for (int i = 0; i < 6; i++)
+        if (controles->botoes[i] >= 0)
+            b |= DO_3DS[i];
     return b;
 }
 
@@ -161,29 +152,6 @@ static const Sistema *sistema_do_pedido(const Pedido *p)
     return NULL;
 }
 
-// false: o save existe e não deu para ler.
-static bool abrir_saves(const char *rom, const Sistema *s)
-{
-    static const struct { const char *tipo; unsigned memoria; } TIPOS[SAVES] = {
-        { "srm", RETRO_MEMORY_SAVE_RAM }, { "rtc", RETRO_MEMORY_RTC },
-    };
-    char pasta[96];
-    snprintf(pasta, sizeof pasta, PASTA_EMU "/saves/%s", s->id);
-    for (int i = 0; i < SAVES; i++) {
-        SaveResultado r = save_abrir(&saves[i], pasta, rom, TIPOS[i].tipo, retro_get_memory_data(TIPOS[i].memoria),
-                                     retro_get_memory_size(TIPOS[i].memoria));
-        if (r == SAVE_ERRO) {
-            registrar("ERRO: o save existe, mas não deu para ler: %s", saves[i].arquivo);
-            return false;
-        }
-        if (r == SAVE_CARREGADO)
-            registrar("save: %s", saves[i].arquivo);
-        else if (i == 0)
-            registrar("save: %s", saves[i].memoria ? "ainda não existe" : "este jogo não usa");
-    }
-    return true;
-}
-
 // --- Ajustes do jogo ---
 
 #define CONFIG PASTA_EMU "/config.ini"
@@ -236,48 +204,237 @@ static bool ler_pulo(void)
     return !novo_3ds;
 }
 
-// `pode_pular`: o sistema tem o pulo de quadros, e o botão dele na tela de baixo.
-static void rodar(const char *nome, float fps_jogo, bool pode_pular)
+// --- Tela de baixo ---
+
+typedef enum {
+    BOTAO_FILTRO, BOTAO_PROPORCAO, BOTAO_BORDA,   // os mesmos números de ImagemOpcao
+    BOTAO_AVANCO, BOTAO_MODO, BOTAO_ATALHOS, BOTAO_VOLTAR, BOTAO_PULO,
+    BOTAO_AVANCAR, BOTAO_LENTA, BOTAO_STATES, BOTAO_MAIS, BOTAO_NENHUM,
+} Botao;
+_Static_assert((int)BOTAO_BORDA == (int)OPCAO_BORDA && (int)OPCOES == 3, "os botões da imagem vêm primeiro");
+
+static Velocidade velocidade;
+static Atalhos atalhos;
+static bool pode_pular;            // o sistema tem o pulo de quadros
+static bool pular;                 // automático, escolhido pelo dono
+static bool mais;                  // segunda página de botões
+static char recado[96];
+static u64 recado_fim;             // 0: não há recado
+
+static int botoes_da_pagina(Botao *b)
 {
-    bool pular = pode_pular && ler_pulo();
+    int total = 0;
+    if (!mais) {
+        for (Botao i = BOTAO_AVANCAR; i <= BOTAO_MAIS; i++)
+            b[total++] = i;
+        return total;
+    }
+    for (Botao i = BOTAO_FILTRO; i <= BOTAO_PULO; i++)
+        if (i != BOTAO_PULO || pode_pular)
+            b[total++] = i;
+    return total;
+}
+
+static TelaBotao descrever(Botao b)
+{
+    switch (b) {
+    case BOTAO_AVANCO:  return (TelaBotao){ "Velocidade do avanço", avanco_texto(velocidade.avanco), false };
+    case BOTAO_MODO:    return (TelaBotao){ "Botão do avanço", avanco_modo_texto(velocidade.modo), false };
+    case BOTAO_ATALHOS: return (TelaBotao){ "Atalhos", "Trocar", false };
+    case BOTAO_PULO:    return (TelaBotao){ "Pular quadros", pular ? "Ligado" : "Desligado", false };
+    case BOTAO_VOLTAR:  return (TelaBotao){ "Voltar", "Controles", false };
+    case BOTAO_AVANCAR:
+        return (TelaBotao){ velocidade.modo == MODO_SEGURAR ? "Avançar (segure)" : "Avançar (liga e desliga)",
+                            avanco_texto(velocidade.avanco), velocidade.avancando };
+    case BOTAO_LENTA:   return (TelaBotao){ "Câmera lenta", lenta_texto(velocidade.lenta), velocidade.lenta != LENTA_NAO };
+    case BOTAO_STATES:  return (TelaBotao){ "Save states", "Abrir", false };
+    case BOTAO_MAIS:    return (TelaBotao){ "Mais", "Tela e atalhos", false };
+    default:            return (TelaBotao){ imagem_nome((ImagemOpcao)b), imagem_texto(&imagem, (ImagemOpcao)b), false };
+    }
+}
+
+static const char *aviso_da_tela(void)
+{
+    if (recado_fim)
+        return recado;
+    if (salvador_falhou())
+        return "O save não foi gravado. Confira o espaço no microSD.";
+    if (!audio_ligado())
+        return "Sem som: falta o arquivo dspfirm.cdc. Gere pelo menu da Rosalina (L + baixo + SELECT): Ferramentas, "
+               "Diversos, Salvar o firmware do DSP.";
+    return "";
+}
+
+static void desenhar_baixo(const char *nome)
+{
+    Botao b[TELA_BOTOES];
+    TelaBotao botoes[TELA_BOTOES];
+    int total = botoes_da_pagina(b);
+    for (int i = 0; i < total; i++)
+        botoes[i] = descrever(b[i]);
+    char avancar[64], fechar[64], linha[176];
+    atalho_escrever(avancar, sizeof avancar, atalhos.botoes[ATALHO_AVANCAR], " + ");
+    atalho_escrever(fechar, sizeof fechar, atalhos.botoes[ATALHO_FECHAR], " + ");
+    snprintf(linha, sizeof linha, "%s%s%s: fechar", atalhos.botoes[ATALHO_AVANCAR] ? avancar : "",
+             atalhos.botoes[ATALHO_AVANCAR] ? ": avançar    " : "", fechar);
+    tela_jogo_desenhar(nome, mais ? NULL : controles->ajuda, linha, botoes, total, aviso_da_tela());
+}
+
+static void mostrar_recado(void)
+{
+    recado_fim = svcGetSystemTick() + RECADO_SEGUNDOS * (u64)SYSCLOCK_ARM11;
+    tela_jogo_mudou();
+}
+
+// --- Rodar ---
+
+// Quanto o avanço rendeu de verdade, por velocidade escolhida, para o log.
+static struct { double segundos; u64 quadros; } avancado[AVANCOS];
+
+static void registrar_avanco(float fps_jogo)
+{
+    for (int i = 0; i < AVANCOS; i++)
+        if (avancado[i].segundos >= 1.0)
+            registrar("avanço %s: %.1f vezes a velocidade normal, em %.0f s", avanco_texto(i),
+                      avancado[i].quadros / avancado[i].segundos / ritmo_fps_real(fps_jogo), avancado[i].segundos);
+    memset(avancado, 0, sizeof avancado);
+}
+
+// Para o jogo e o som, e abre uma tela por cima.
+static void pausar(Botao b)
+{
+    audio_parar();
+    if (b == BOTAO_STATES)
+        states_tela();
+    else
+        atalhos_tela(&atalhos, CONFIG, sistema, botoes_do_jogo());
+    velocidade.avancando = false;
+    tela_jogo_mudou();
+}
+
+// Um toque na tela de baixo. true: o jogo ficou parado, e o ritmo recomeça.
+static bool tocar(Botao b)
+{
+    switch (b) {
+    case BOTAO_FILTRO: case BOTAO_PROPORCAO: case BOTAO_BORDA:
+        trocar_imagem((ImagemOpcao)b);
+        return true;
+    case BOTAO_AVANCO:
+        velocidade.avanco = (velocidade.avanco + 1) % AVANCOS;
+        gravar_ajuste(CHAVE_AVANCO, avanco_valor(velocidade.avanco));
+        return true;
+    case BOTAO_MODO:
+        velocidade.modo = (velocidade.modo + 1) % MODOS;
+        velocidade.avancando = false;
+        gravar_ajuste(CHAVE_AVANCO_MODO, avanco_modo_valor(velocidade.modo));
+        return true;
+    case BOTAO_PULO:
+        pular = !pular;
+        gravar_ajuste(CHAVE_PULO, pular ? "sim" : "nao");
+        return true;
+    case BOTAO_ATALHOS: case BOTAO_STATES:
+        pausar(b);
+        return true;
+    case BOTAO_LENTA:
+        velocidade.lenta = (velocidade.lenta + 1) % LENTAS;
+        tela_jogo_mudou();
+        return false;
+    case BOTAO_MAIS: case BOTAO_VOLTAR:
+        mais = b == BOTAO_MAIS;
+        tela_jogo_mudou();
+        return false;
+    default:
+        return false;
+    }
+}
+
+// Os atalhos de um toque só. true: o jogo ficou parado.
+static bool usar_atalhos(u32 apertou)
+{
+    bool parou = false;
+    if (apertou & 1u << ATALHO_LENTA)
+        tocar(BOTAO_LENTA);
+    if (apertou & (1u << ATALHO_SALVAR | 1u << ATALHO_CARREGAR)) {
+        audio_parar();
+        if (apertou & 1u << ATALHO_SALVAR)
+            states_salvar(recado, sizeof recado);
+        else
+            states_carregar(recado, sizeof recado);
+        mostrar_recado();
+        parou = true;
+    }
+    if (apertou & 1u << ATALHO_STATES)
+        parou = tocar(BOTAO_STATES);
+    return parou;
+}
+
+static void rodar(const char *nome, float fps_jogo)
+{
+    pular = pode_pular && ler_pulo();
     if (pode_pular)
         registrar("pular quadros: %s", pular ? "ligado" : "desligado");
     Ritmo ritmo;
     ritmo_iniciar(&ritmo, fps_jogo, C3D_FrameCounter(0));
     medidor_iniciar(&medidor);
     ultimo_quadro = 0;
-    // O botão que abriu o jogo só vale depois de solto.
+    float vezes = 1.0f;            // velocidade em que o ritmo e o som estão agora
+    unsigned escondidos = 0;       // no avanço, quadros seguidos sem aparecer
+    u32 ultima_tela = 0;           // atualização da tela em que saiu a última imagem
+    // O botão que abriu o jogo, ou que fechou uma tela, só vale depois de solto.
     u32 presas = 0;
-    bool primeira = true;
+    bool prender = true;
+    bool recomecar = false;
 
     while (aptMainLoop()) {
         hidScanInput();
-        teclas = hidKeysHeld();
-        if (primeira) {
-            presas = teclas;
-            primeira = false;
-        }
-        presas &= teclas;
-        teclas &= ~presas;
-        if ((teclas & (KEY_L | KEY_R | KEY_START)) == (KEY_L | KEY_R | KEY_START))
+        u32 apertadas = hidKeysHeld(), apertou;
+        if (prender)
+            presas = apertadas;
+        prender = false;
+        presas &= apertadas;
+        teclas = atalhos_quadro(&atalhos, apertadas & ~presas, &apertou);
+        if (apertou & 1u << ATALHO_FECHAR)
             break;
 
-        int botao = tela_jogo_tocou(pode_pular ? OPCOES + 1 : OPCOES);
-        if (botao == OPCOES) {
-            pular = !pular;
-            gravar_ajuste(CHAVE_PULO, pular ? "sim" : "nao");
-        } else if (botao >= 0) {
-            trocar_imagem(botao);
+        Botao botoes[TELA_BOTOES];
+        int total = botoes_da_pagina(botoes), toque = tela_jogo_tocou(total), dedo = tela_jogo_segurando();
+        Botao tocado = toque >= 0 ? botoes[toque] : BOTAO_NENHUM;
+        bool no_avancar = !mais && dedo >= 0 && botoes[dedo] == BOTAO_AVANCAR;
+        velocidade_botao(&velocidade, no_avancar || (atalhos.ativos & 1u << ATALHO_AVANCAR),
+                         tocado == BOTAO_AVANCAR || (apertou & 1u << ATALHO_AVANCAR));
+        if (usar_atalhos(apertou) || tocar(tocado)) {
+            prender = recomecar = true;
+            continue;              // lê os botões de novo antes de rodar
         }
-        // Atrasado: roda o quadro, com som, mas sem desenhar. É o que segura a velocidade no Old.
-        bool pulou = pular && ritmo_pular(&ritmo, C3D_FrameCounter(0));
-        nucleo_pular(pulou);
-        medidor.pulados += pulou;
+        if (recado_fim && svcGetSystemTick() > recado_fim) {
+            recado_fim = 0;
+            tela_jogo_mudou();
+        }
+        if (recomecar || vezes != velocidade_vezes(&velocidade)) {
+            recomecar = false;
+            vezes = velocidade_vezes(&velocidade);
+            ritmo_velocidade(&ritmo, vezes, C3D_FrameCounter(0));
+            audio_velocidade(vezes);
+            ultimo_quadro = 0;
+            escondidos = 0;
+            tela_jogo_mudou();
+        }
+
+        // Quadro que não aparece: no avanço, porque passam vários por atualização da tela; fora dele, porque
+        // está atrasado, e é o que segura a velocidade no Old. Ele roda inteiro, com som. Só em SNES e Mega
+        // Drive o núcleo também deixa de desenhar.
+        bool avancando = velocidade.avancando;
+        bool pulou = avancando ? !velocidade_mostrar(&velocidade, escondidos, C3D_FrameCounter(0) != ultima_tela)
+                               : pular && ritmo_pular(&ritmo, C3D_FrameCounter(0));
+        nucleo_pular(pulou && pode_pular);
 
         u64 inicio = svcGetSystemTick();
         nucleo_quadro();
         float ms = (float)((svcGetSystemTick() - inicio) / CPU_TICKS_PER_MSEC);
-        audio_fim_do_quadro();
+        // No avanço, o som entra na fila junto com a imagem: um pedaço do tamanho normal por vez.
+        if (!avancando || !pulou)
+            audio_fim_do_quadro(escondidos + 1);
+        escondidos = avancando && pulou ? escondidos + 1 : 0;
         // Alguns núcleos só descobrem se o jogo é de 50 ou 60 quadros depois de começar.
         const struct retro_system_timing *t = &nucleo_av()->timing;
         if (fabsf((float)t->fps - fps_jogo) > 0.5f) {
@@ -285,32 +442,43 @@ static void rodar(const char *nome, float fps_jogo, bool pode_pular)
             registrar("o jogo passou a %.2f quadros por segundo", fps_jogo);
             ritmo_iniciar(&ritmo, fps_jogo, C3D_FrameCounter(0));
             audio_jogo((float)t->sample_rate, fps_jogo);
+            recomecar = true;
         }
         if (ultimo_quadro) {
-            if (medidor_quadro(&medidor, (inicio - ultimo_quadro) / (CPU_TICKS_PER_MSEC * 1000.0), ms))
-                avisar_lentidao(ritmo_fps_real(fps_jogo));
+            double intervalo = (inicio - ultimo_quadro) / (CPU_TICKS_PER_MSEC * 1000.0);
+            if (avancando) {
+                avancado[velocidade.avanco].segundos += intervalo;
+                avancado[velocidade.avanco].quadros++;
+            } else if (vezes == 1.0f) {
+                // Só a velocidade normal entra no FPS médio.
+                medidor.pulados += pulou;
+                if (medidor_quadro(&medidor, intervalo, ms))
+                    avisar_lentidao(ritmo_fps_real(fps_jogo));
+            }
         }
         ultimo_quadro = inicio;
 
         if (!pulou && C3D_FrameBegin(0)) {
-            TelaBotao botoes[TELA_BOTOES];
-            for (int i = 0; i < OPCOES; i++)
-                botoes[i] = (TelaBotao){ imagem_nome(i), imagem_texto(&imagem, i) };
-            botoes[OPCOES] = (TelaBotao){ "Pular quadros", pular ? "Ligado" : "Desligado" };
             // Os tempos são do quadro anterior: o da GPU só fecha quando este começa.
             custo.cpu += C3D_GetProcessingTime();
             custo.gpu += C3D_GetDrawingTime();
             custo.quadros++;
             video_desenhar_jogo();
-            tela_jogo_desenhar(nome, controles->ajuda, botoes, pode_pular ? OPCOES + 1 : OPCOES, aviso);
+            desenhar_baixo(nome);
             C3D_FrameEnd(0);
+            ultima_tela = C3D_FrameCounter(0);
+            // No máximo, nada mais espera a tela: sem isto, o sistema não teria vez para ver o botão HOME.
+            if (vezes == 0)
+                svcSleepThread(100000);
         }
+        salvador_quadro();
 
         // Espera só o que falta: um quadro atrasado é compensado pelos seguintes.
         uint32_t alvo = ritmo_proximo(&ritmo, C3D_FrameCounter(0));
         while ((int32_t)(alvo - C3D_FrameCounter(0)) > 0)
             gspWaitForEvent(GSPGPU_EVENT_VBlank0, false);
     }
+    registrar_avanco(fps_jogo);
 }
 
 // Abre e roda um jogo. Devolve NULL se deu certo, ou a mensagem para a tela.
@@ -335,8 +503,7 @@ static const char *jogar(const Pedido *p)
         return m;
     }
 
-    if (!abrir_saves(p->rom, s)) {
-        memset(saves, 0, sizeof saves);
+    if (!salvador_abrir(p->rom, s)) {
         nucleo_fechar();
         video_limpar_jogo();
         return "Não consegui ler o save deste jogo. Para não perder o seu progresso, ele não foi aberto. Confira o microSD.";
@@ -349,16 +516,18 @@ static const char *jogar(const Pedido *p)
     float fps = (float)av->timing.fps;
     registrar("vídeo: %ux%u a %.2f quadros por segundo; som: %.0f Hz", av->geometry.base_width,
               av->geometry.base_height, fps, av->timing.sample_rate);
-    aviso[0] = '\0';
-    if (!audio_ligado())
-        snprintf(aviso, sizeof aviso, "Sem som: falta o arquivo dspfirm.cdc. Gere pelo menu da Rosalina (L + baixo "
-                                      "+ SELECT): Ferramentas, Diversos, Salvar o firmware do DSP.");
+    velocidade_ler(&velocidade, ajustes_do_jogo, CONFIG, s->id);
+    atalhos_ler(&atalhos, CONFIG, s->id, novo_3ds, botoes_do_jogo());
+    states_jogo(p->rom, s);
+    pode_pular = s->pesado && nucleo_sabe_pular();
+    mais = false;
+    recado_fim = 0;
     tela_jogo_mudou();
     audio_jogo((float)av->timing.sample_rate, fps);
 
     em_jogo = true;
-    rodar(caminho_nome(p->rom), fps, s->pesado && nucleo_sabe_pular());
-    bool salvou = gravar_save("ao sair");
+    rodar(caminho_nome(p->rom), fps);
+    bool salvou = salvador_gravar("ao sair");
     em_jogo = false;
     audio_parar();
 
@@ -368,8 +537,8 @@ static const char *jogar(const Pedido *p)
                   medidor_fps(&medidor) * (1.0 - (double)medidor.pulados / medidor.quadros));
     registrar("FPS médio: %.1f em %.0f s; núcleo: %.1f ms por quadro, pior %.1f ms; som falhou %u vezes",
               medidor_fps(&medidor), medidor.segundos, medidor_ms(&medidor), medidor.ms_pior, audio_falhas());
+    salvador_fechar();
     nucleo_fechar();
-    memset(saves, 0, sizeof saves);
     video_limpar_jogo();
     return salvou ? NULL : "O save deste jogo não foi gravado. Confira o espaço no microSD.";
 }

@@ -8,6 +8,9 @@
 #define BLOCOS       16
 #define BLOCO_MAX    1024          // quadros de som por bloco (32 kHz: 533 por quadro do jogo)
 #define ALVO_QUADROS 3.0f          // atraso do som: 3 quadros do jogo, 50 ms
+#define ALVO_MAXIMO  6.0f          // no avanço máximo, a velocidade varia mais
+#define ABAFADO      0.3f          // volume no avanço
+#define ABAFADO_HZ   2000.0f       // e só as frequências abaixo desta
 #define SUBIDA       160           // amostras da subida de volume depois de um silêncio
 
 static bool ligado, tocando;
@@ -15,7 +18,11 @@ static ndspWaveBuf blocos[BLOCOS];
 static int16_t *memoria;
 static int bloco;                  // o que está sendo preenchido
 static size_t cheio;               // quadros de som já nele
-static float taxa_base, alvo, duracao;   // duracao: de um quadro do jogo, em ticks
+static float taxa_normal, quadro_normal; // amostras por segundo e por quadro do jogo
+static float taxa_base, alvo;
+static float duracao, duracao_normal;    // de um quadro do jogo, em ticks: na velocidade atual e na normal
+static float vezes = 1.0f;         // velocidade do jogo; 0: avanço máximo
+static SomReduzido reduzido;       // só no avanço
 static SomTaxa taxa_som;
 static u64 quadro_anterior;
 static unsigned falhas;
@@ -69,18 +76,37 @@ void audio_jogo(float taxa, float fps_jogo)
     if (!ligado)
         return;
     // O jogo de 60,1 quadros roda a 59,8 na tela: o som acompanha a mesma diferença.
-    taxa_base = taxa * ritmo_fps_real(fps_jogo) / fps_jogo;
-    alvo = ALVO_QUADROS * taxa / fps_jogo;
-    duracao = SYSCLOCK_ARM11 / ritmo_fps_real(fps_jogo);
-    som_iniciar(&taxa_som, alvo);
+    taxa_normal = taxa * ritmo_fps_real(fps_jogo) / fps_jogo;
+    quadro_normal = taxa / fps_jogo;
+    duracao_normal = SYSCLOCK_ARM11 / ritmo_fps_real(fps_jogo);
     falhas = 0;
     ndspChnReset(CANAL);
     ndspChnSetInterp(CANAL, NDSP_INTERP_POLYPHASE);
     ndspChnSetFormat(CANAL, NDSP_FORMAT_STEREO_PCM16);
-    ndspChnSetRate(CANAL, taxa_base);
-    float mix[12] = { 1.0f, 1.0f };
-    ndspChnSetMix(CANAL, mix);
+    audio_velocidade(1.0f);
     audio_parar();
+}
+
+static bool avanco(void) { return vezes == 0 || vezes > 1.0f; }
+
+void audio_velocidade(float nova)
+{
+    if (!ligado)
+        return;
+    vezes = nova;
+    float devagar = avanco() ? 1.0f : vezes;
+    taxa_base = taxa_normal * devagar;
+    duracao = duracao_normal / devagar;
+    alvo = (vezes == 0 ? ALVO_MAXIMO : ALVO_QUADROS) * quadro_normal;
+    som_iniciar(&taxa_som, alvo);
+    som_reduzido_iniciar(&reduzido, vezes == 0 ? ALVO_QUADROS : vezes);
+    quadro_anterior = 0;
+    float volume = avanco() ? ABAFADO : 1.0f, mix[12] = { volume, volume };
+    ndspChnSetMix(CANAL, mix);
+    ndspChnSetRate(CANAL, taxa_base);
+    if (avanco())
+        ndspChnIirMonoSetParamsLowPassFilter(CANAL, ABAFADO_HZ);
+    ndspChnIirMonoSetEnable(CANAL, avanco());
 }
 
 static bool livre(const ndspWaveBuf *b)
@@ -100,9 +126,9 @@ static void enviar(void)
     cheio = 0;
 }
 
-void audio_receber(const int16_t *amostras, size_t quadros)
+static void juntar(const int16_t *amostras, size_t quadros)
 {
-    while (ligado && quadros) {
+    while (quadros) {
         if (!livre(&blocos[bloco]))
             return;                // fila cheia: descarta, para o atraso não crescer
         size_t n = BLOCO_MAX - cheio;
@@ -122,6 +148,23 @@ void audio_receber(const int16_t *amostras, size_t quadros)
     }
 }
 
+void audio_receber(const int16_t *amostras, size_t quadros)
+{
+    if (!ligado)
+        return;
+    if (!avanco()) {
+        juntar(amostras, quadros);
+        return;
+    }
+    static int16_t menos[512 * 2];
+    while (quadros) {
+        size_t n = quadros < 512 ? quadros : 512;
+        juntar(menos, som_reduzir(&reduzido, amostras, n, menos));
+        amostras += n * 2;
+        quadros -= n;
+    }
+}
+
 static float na_fila(void)
 {
     float total = 0;
@@ -132,17 +175,20 @@ static float na_fila(void)
     return total > tocado ? total - tocado : 0;
 }
 
-void audio_fim_do_quadro(void)
+void audio_fim_do_quadro(unsigned quadros)
 {
     if (!ligado)
         return;
     u64 tick = svcGetSystemTick();
-    float atraso = quadro_anterior ? (float)(tick - quadro_anterior) / duracao : 1.0f;
+    // Tempo passado, em quadros normais, e quantos quadros de som ficaram para ele.
+    float tempo = quadro_anterior ? (float)(tick - quadro_anterior) / duracao : 0;
+    float com_som = avanco() ? quadros / reduzido.fator : quadros;
+    float atraso = tempo > 0 ? tempo / com_som : 1.0f;
     quadro_anterior = tick;
     float antes = na_fila();
     if (tocando && antes <= 0) {
         // Esvaziou: junta de novo um pouco de som antes de voltar, com o volume subindo.
-        falhas++;
+        falhas += vezes == 1.0f;   // no avanço e na câmera lenta não diz nada do desempenho
         ndspChnSetPaused(CANAL, true);
         tocando = false;
         subida = SUBIDA;
@@ -161,5 +207,7 @@ void audio_fim_do_quadro(void)
         tocando = true;
         ndspChnSetPaused(CANAL, false);
     }
+    if (vezes == 0 && tempo > 0)
+        som_seguir(&reduzido, quadros / tempo, agora, alvo);
     ndspChnSetRate(CANAL, taxa_base * som_taxa(&taxa_som, agora, alvo, atraso));
 }

@@ -119,6 +119,7 @@ AccessControlInfo:
     - fs:USER
     - gsp::Gpu
     - hid:USER
+    - ir:rst          # ZL, ZR e C-stick do New 3DS
     - ndm:u
     - ptm:u
     - ptm:sysm        # clock do New 3DS

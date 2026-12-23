@@ -211,6 +211,19 @@ void video_receber(const uint16_t *imagem, unsigned largura, unsigned altura, si
     imagem_nova = true;
 }
 
+const uint16_t *video_imagem(unsigned *largura, unsigned *altura, unsigned *linha)
+{
+    if (!jogo_l || (!direta && !buf_l))
+        return NULL;
+    *largura = jogo_l;
+    *altura = jogo_a;
+    *linha = direta ? direta_l : buf_l;
+    if (direta)
+        return direta;
+    // Depois de ir para a GPU, a imagem fica no outro buffer.
+    return buffers[imagem_nova ? atual : atual ^ 1] + jogo_y * buf_l + jogo_x;
+}
+
 void video_limpar_jogo(void)
 {
     jogo_l = jogo_a = 0;

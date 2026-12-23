@@ -14,6 +14,7 @@ bool ajuste_arquivo_do_jogo(char *arquivo, size_t tamanho, const char *pasta_emu
 // Tamanho lido; -1 se o arquivo existe e não serve (ilegível ou grande demais). Sem arquivo: 0.
 static int ler_tudo(const char *arquivo, char *texto, size_t tamanho)
 {
+    texto[0] = '\0';
     FILE *f = fopen(arquivo, "rb");
     if (!f)
         return errno == ENOENT ? 0 : -1;
@@ -46,6 +47,16 @@ bool ajuste_ler(const char *arquivo, const char *chave, char *valor, size_t tama
         p += strspn(p, "\r\n");
     }
     return achou;
+}
+
+bool ajuste_em_camadas(const char *do_jogo, const char *geral, const char *chave, const char *sistema,
+                       AjusteAceitar *aceitar, void *dado)
+{
+    char valor[AJUSTE_VALOR_MAX], do_sistema[48];
+    snprintf(do_sistema, sizeof do_sistema, "%s_%s", chave, sistema);
+    return (do_jogo && ajuste_ler(do_jogo, chave, valor, sizeof valor) && aceitar(valor, dado)) ||
+           (ajuste_ler(geral, do_sistema, valor, sizeof valor) && aceitar(valor, dado)) ||
+           (ajuste_ler(geral, chave, valor, sizeof valor) && aceitar(valor, dado));
 }
 
 bool ajuste_gravar(const char *arquivo, const char *chave, const char *valor)

@@ -10,7 +10,7 @@ include $(DEVKITARM)/3ds_rules
 
 ifeq ($(strip $(NUCLEO)),)
 ALVO	:=	$(SAIDA)/rh-emu
-FONTES	:=	$(filter-out comum/nucleo.c ctr/main.c ctr/audio.c,$(wildcard comum/*.c ctr/*.c)) menu/main.c
+FONTES	:=	$(filter-out comum/nucleo.c $(addprefix ctr/,main.c audio.c salvador.c states.c atalhos_tela.c),$(wildcard comum/*.c ctr/*.c)) menu/main.c
 else
 ALVO	:=	$(SAIDA)/rh-emu-$(NUCLEO)
 FONTES	:=	$(wildcard comum/*.c ctr/*.c) nucleos/$(NUCLEO).c

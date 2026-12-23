@@ -236,3 +236,57 @@ Vale o prompt do Emu 5: filtros de tela. **QuickNES e PicoDrive passam para o Em
 ### Escolha
 - **Botões na tela de baixo**, durante o jogo: cada toque passa ao valor seguinte e grava no jogo. A intensidade do CRT faz parte do botão do filtro, para caberem os quatro botões e o aviso de falta de som. O menu do jogo completo continua previsto.
 - **O padrão de um sistema pode ser trocado** no `config.ini`, com `filtro_snes=suave`, por exemplo. Ver microsd.md.
+
+## Emu 6 (23/12/2026)
+
+### Mudanças em relação ao plano
+Vale o prompt do Emu 6: velocidade, saves e states. **QuickNES e PicoDrive passam para o Emu 7**, e as etapas seguintes andam um número. Nas seções acima, "Emu 6" em diante são os números antigos. O item de states e o de save automático, que eram da etapa do menu do jogo, já saem daqui.
+
+### Atalhos padrão
+Nenhum atalho padrão usa sozinho um botão do jogo.
+
+| Ação | Old 3DS | Old 3DS, em SNES e Mega Drive | New 3DS |
+|---|---|---|---|
+| Avançar | R | só pela tela de baixo | ZR |
+| Câmera lenta | só pela tela de baixo | só pela tela de baixo | ZL |
+| Salvar state, carregar state, tela de states | só pela tela de baixo | só pela tela de baixo | só pela tela de baixo |
+| Fechar o jogo | L + R + START | L + R + START | L + R + START |
+
+- **Tudo tem botão na tela de baixo**, que nenhum jogo usa. O atalho é um extra.
+- **SNES e Mega Drive usam todos os botões do Old.** Um atalho ali só poderia ser uma combinação, e o jogo veria o primeiro botão dela. Quem quiser escolhe uma na tela, como SELECT + R.
+- **O L fica livre no Old**, sem virar câmera lenta: apertado sem querer, o jogo pareceria lento, e é justamente a lentidão que o teste final mede.
+- **Troca na tela "Atalhos", por sistema**, e não por jogo: os botões livres mudam com o sistema. Vai para o `config.ini`. A tela avisa se o botão escolhido é do jogo.
+- **O jogo não vê os botões de um atalho** enquanto ele está apertado, e cada um só volta depois de solto.
+- **Um atalho com ZL, ZR ou C-stick é ignorado no Old**, que fica com o padrão: o mesmo microSD serve aos dois.
+- **O `.rsf` ganhou o serviço `ir:rst`.** Sem ele, o ZL e o ZR não chegam ao programa.
+
+### Avanço rápido
+- **2x, 3x e Máximo, segurando ou alternando**, gravados por jogo. O padrão é 2x e segurar.
+- **O jogo roda todos os quadros, e só parte aparece:** um em cada dois no 2x, um em cada três no 3x. No Máximo, um por atualização da tela, e no máximo um em cada quatro. O resultado do jogo é o mesmo.
+- **Só SNES e Mega Drive deixam de desenhar no núcleo.** Nos outros, o quadro escondido é desenhado e não vai para a tela. O Genesis Plus GX descobre colisões ao desenhar, e muitos jogos de Master System dependem disso.
+- **No Old, o avanço rende o que o processador der.** O log traz quanto foi de verdade, em cada velocidade.
+- **Som abafado:** 30% do volume e só abaixo de 2 kHz. As amostras são juntadas na média, então o som fica agudo e curto, sem estalar. O filtro é do DSP, sem custo.
+
+### Câmera lenta
+- **75% e 50%**, com todos os quadros na tela. O som acompanha e fica mais grave.
+- **Começa sempre desligada**, assim como o avanço. O avanço vale mais que ela.
+- **O FPS médio do log só conta a velocidade normal.**
+
+### Save states
+- **4 espaços**, de 1 a 4, e não de 0 a 9 como no plano. O espaço atual, usado pelos atalhos, começa no state mais novo.
+- **Salvar por cima pede um segundo toque** na tela. Pelo atalho, grava direto.
+- **O arquivo guarda núcleo, versão, tamanho da ROM e um resumo do conteúdo.** Se algo não bate, o state não é carregado e a tela diz por quê. Um state de outra versão do núcleo poderia travar o jogo.
+- **Sem os zeros do fim:** o do Genesis Plus GX cai de 1 MB para perto de 150 KB no Mega Drive.
+- **Carregar um state traz junto o save do cartucho daquele momento**, e ele é gravado em até 60 segundos. É como nos outros emuladores: o cartucho faz parte da memória do jogo.
+- **No SNES, o state do Old não abre no New**, porque o núcleo é outro. O save normal serve nos dois.
+- **Game Gear e Mark III corrigidos** com uma linha em `nucleos/ajustes/gpgx.sed`: a tela voltava sem os desenhos.
+
+### Save automático
+- **A cada 60 segundos, só se mudou**, além da saída, do HOME Menu e da tampa.
+- **Numa tarefa separada**, com uma cópia da memória: gravar no microSD leva tempo, e o jogo pararia a cada minuto. Na saída, no HOME Menu e na tampa, o programa espera a gravação acabar.
+
+### Tela de baixo
+- **Duas páginas.** A primeira tem os controles, Avançar, Câmera lenta, Save states e Mais. Em "Mais" ficam os filtros, a proporção, a borda, o pulo de quadros, as opções do avanço e os atalhos.
+
+### Correção
+- **Lixo na primeira linha dos `.ini` novos:** o primeiro ajuste gravado num jogo podia criar o arquivo com bytes soltos no começo. Não estragava nada, porque a linha era ignorada.

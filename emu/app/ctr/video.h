@@ -18,5 +18,7 @@ void video_receber(const uint16_t *imagem, unsigned largura, unsigned altura, si
 
 // Ao abrir um jogo e quando uma opção da imagem muda.
 void video_jogo(const Sistema *s, const Imagem *opcoes);
+// Última imagem do jogo, ou NULL. `linha`: pixels de uma linha à outra.
+const uint16_t *video_imagem(unsigned *largura, unsigned *altura, unsigned *linha);
 void video_limpar_jogo(void);      // esquece a imagem do jogo anterior
 void video_desenhar_jogo(void);    // dentro de um quadro, na tela de cima, que fica escolhida no fim

@@ -1,7 +1,6 @@
 #include "imagem.h"
 #include "ajustes.h"
 
-#include <stdio.h>
 #include <string.h>
 
 #define VALORES_MAX 5
@@ -20,14 +19,14 @@ static const struct {
         [BORDA_PRETA] = { "preta", "Preta" }, [BORDA_JOGO] = { "jogo", "Cor do jogo" } } },
 };
 
-static bool ler(const char *arquivo, const char *chave, ImagemOpcao o, int *valor)
+typedef struct { ImagemOpcao opcao; int *valor; } Escolha;
+
+static bool aceitar(const char *texto, void *dado)
 {
-    char texto[16];
-    if (!ajuste_ler(arquivo, chave, texto, sizeof texto))
-        return false;
-    for (int v = 0; TABELA[o].valores[v].ajuste; v++)
-        if (strcmp(texto, TABELA[o].valores[v].ajuste) == 0) {
-            *valor = v;
+    Escolha *e = dado;
+    for (int v = 0; TABELA[e->opcao].valores[v].ajuste; v++)
+        if (strcmp(texto, TABELA[e->opcao].valores[v].ajuste) == 0) {
+            *e->valor = v;
             return true;
         }
     return false;
@@ -36,12 +35,8 @@ static bool ler(const char *arquivo, const char *chave, ImagemOpcao o, int *valo
 void imagem_ler(Imagem *i, const char *do_jogo, const char *geral, const char *sistema, Filtro filtro)
 {
     *i = (Imagem){ .valor = { [OPCAO_FILTRO] = filtro } };
-    for (ImagemOpcao o = 0; o < OPCOES; o++) {
-        char do_sistema[32];
-        snprintf(do_sistema, sizeof do_sistema, "%s_%s", TABELA[o].chave, sistema);
-        if (!ler(do_jogo, TABELA[o].chave, o, &i->valor[o]) && !ler(geral, do_sistema, o, &i->valor[o]))
-            ler(geral, TABELA[o].chave, o, &i->valor[o]);
-    }
+    for (ImagemOpcao o = 0; o < OPCOES; o++)
+        ajuste_em_camadas(do_jogo, geral, TABELA[o].chave, sistema, aceitar, &(Escolha){ o, &i->valor[o] });
 }
 
 void imagem_proximo(Imagem *i, ImagemOpcao o)

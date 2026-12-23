@@ -2,6 +2,7 @@
 // Tudo aqui é conta pura, testada no Linux.
 #pragma once
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #define TELA_HZ 59.8261f           // taxa real da tela do 3DS
@@ -11,7 +12,7 @@
 
 typedef struct {
     double alvo;
-    float passo;
+    float passo, normal;           // atualizações da tela por quadro: agora e na velocidade normal
     uint32_t proximo;              // vblank em que o próximo quadro deveria começar
     bool perdido;                  // o atraso passou do limite e foi esquecido
     unsigned pulados;              // seguidos, até agora
@@ -19,6 +20,8 @@ typedef struct {
 
 // Um jogo de ~60 quadros roda um por atualização da tela; um PAL (50) roda no tempo certo.
 void ritmo_iniciar(Ritmo *r, float fps_jogo, uint32_t vblank);
+// Muda a velocidade do jogo: 2 é o dobro, 0.5 é a metade, e 0 não espera nunca.
+void ritmo_velocidade(Ritmo *r, float vezes, uint32_t vblank);
 // Número de vblank a esperar antes do próximo quadro. Atraso de mais de 3 é perdoado.
 uint32_t ritmo_proximo(Ritmo *r, uint32_t vblank);
 // Pulo de quadros automático: o quadro que começa neste vblank está atrasado e não deve ser desenhado?
@@ -34,6 +37,16 @@ void som_iniciar(SomTaxa *s, float alvo);
 // sobre a duração normal. Com a fila perto do alvo, ajusta até 0,5%, que não se ouve. Se o jogo não
 // dá conta de encher a fila, o som acompanha a velocidade dele (mais grave) em vez de estalar.
 float som_taxa(SomTaxa *s, float na_fila, float alvo, float atraso);
+
+// Avanço rápido: o jogo faz `fator` vezes o som que cabe no tempo. Cada saída é a média de `fator`
+// amostras, o que também tira os agudos.
+typedef struct { float fator, fase; int32_t soma[2]; int somadas; } SomReduzido;
+
+void som_reduzido_iniciar(SomReduzido *s, float fator);
+size_t som_reduzir(SomReduzido *s, const int16_t *entrada, size_t quadros, int16_t *saida);   // quantos saíram
+// Avanço no máximo: a velocidade não é conhecida, então o fator segue a medida. `medida`: quadros do jogo
+// no tempo de um normal, desde a última chamada.
+void som_seguir(SomReduzido *s, float medida, float na_fila, float alvo);
 
 // --- FPS ---
 typedef struct {

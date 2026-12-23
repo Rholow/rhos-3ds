@@ -12,7 +12,7 @@ sdmc:/rhos-3ds/emu/
 ├── jogos/<sistema>/<rom>.ini      ajustes de um jogo
 ├── saves/<sistema>/<rom>.srm      save do próprio jogo
 ├── saves/<sistema>/<rom>.rtc      relógio do cartucho (alguns jogos de Game Boy)
-├── states/<núcleo>/<rom>.<n>.st   save state, n de 0 a 9
+├── states/<núcleo>/<rom>.<n>.st   save state com miniatura, n de 1 a 4
 ├── log.txt                        log atual
 ├── log-anterior.txt               log anterior
 └── bios/                          BIOS do próprio dono
@@ -24,8 +24,8 @@ sdmc:/rhos-3ds/emu/
 
 ## Regras
 - **config.ini e jogos/:** texto `chave=valor`. Vale o ajuste do jogo; o que faltar nele vem do geral, e o que faltar no geral vem do padrão. Chave desconhecida é mantida.
-- **saves/:** `.srm` e `.rtc` são gravados ao sair do jogo, ao ir para o HOME Menu e ao fechar a tampa, e só se mudaram. A gravação alguns segundos depois de cada mudança fica para o Emu 8. Primeiro em `.tmp`, depois troca o nome, para a falta de bateria não estragar o save antigo.
-- **states/:** separados por núcleo, porque um núcleo não lê o state do outro. Podem deixar de funcionar quando o núcleo for atualizado; o save normal, não.
+- **saves/:** `.srm` e `.rtc` são gravados ao sair do jogo, ao ir para o HOME Menu, ao fechar a tampa e a cada 60 segundos, e só se mudaram. Primeiro em `.tmp`, depois troca o nome, para a falta de bateria não estragar o save antigo.
+- **states/:** separados por núcleo, porque um núcleo não lê o state do outro. Quando o núcleo for atualizado, os antigos não abrem mais, e a tela avisa; o save normal continua valendo. A gravação também passa por um `.tmp`.
 - **log.txt:** passa a `log-anterior.txt` ao chegar a 256 KB. Só modelo, versão, pedido, avisos e erros. Nunca senha ou token.
 - **bios/:** nasce vazia e o projeto nunca põe nada nela. É opcional para tudo o que está planejado: o GBA usa a BIOS livre embutida no mGBA, e PC Engine em CD está fora.
 
@@ -38,8 +38,13 @@ sdmc:/rhos-3ds/emu/
 | `filtro` | no jogo ou no `config.ini` | `nitido`, `suave`, `crt_fraca`, `crt_media` ou `crt_forte` | filtro da tela. Sem a chave, o padrão do sistema |
 | `proporcao` | no jogo ou no `config.ini` | `original` ou `esticada` | sem a chave: `original` |
 | `borda` | no jogo ou no `config.ini` | `preta` ou `jogo` | `jogo` é a cor média da imagem. Sem a chave: `preta` |
+| `avanco` | no jogo ou no `config.ini` | `2x`, `3x` ou `maximo` | velocidade do avanço rápido. Sem a chave: `2x` |
+| `avanco_modo` | no jogo ou no `config.ini` | `segurar` ou `alternar` | sem a chave: `segurar` |
+| `atalho_avancar`, `atalho_lenta`, `atalho_salvar`, `atalho_carregar`, `atalho_states`, `atalho_fechar` | só no `config.ini` | botões juntos, como `SELECT+R`, ou `nenhum` | sem a chave, o padrão de decisoes.md. A tela "Atalhos" grava com o sistema no fim: `atalho_avancar_snes` |
 
-As três da imagem são gravadas no jogo pelos botões da tela de baixo. No `config.ini`, também aceitam um sistema só, que vale mais que a chave sem ele: `filtro_snes=crt_media` muda só o SNES. Um valor desconhecido é ignorado.
+Botões dos atalhos: `A`, `B`, `X`, `Y`, `L`, `R`, `START`, `SELECT`, `CIMA`, `BAIXO`, `ESQUERDA`, `DIREITA` (só o direcional) e, no New, `ZL`, `ZR`, `C_CIMA`, `C_BAIXO`, `C_ESQUERDA` e `C_DIREITA`.
+
+As três da imagem são gravadas no jogo pelos botões da tela de baixo. No `config.ini`, elas, as do avanço e as dos atalhos também aceitam um sistema só, que vale mais que a chave sem ele: `filtro_snes=crt_media` muda só o SNES. Um valor desconhecido é ignorado.
 
 Filtro padrão: `nitido` em NES, SNES, Mega Drive e PC Engine; `suave` em Game Boy, Game Boy Color, Game Gear, Master System e Atari 2600.
 
