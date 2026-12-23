@@ -160,3 +160,48 @@ Vale o prompt do Emu 3:
 - **Estimativa por instruções contadas**, e não pelo FPS do servidor. Os núcleos são compilados para ARMv6 e contados no qemu, e os relatos do fórum dão quantos ciclos cada instrução gasta. O resultado é uma faixa, em desempenho.md.
 - **O FPS e a contagem não reprovam o build.** No Actions, a máquina muda a cada vez e a contagem é lenta. Ficam como ferramenta de comparação.
 - **Os sistemas lentos entram assim mesmo.** Funcionam no New e servem de base para medir o que melhora no Old.
+
+## Emu 4 (23/12/2026)
+
+### Mudanças em relação ao plano
+Vale o prompt do Emu 4: SNES e Mega Drive entram agora, com o modelo detectado. **QuickNES e PicoDrive passam para o Emu 5**, porque só servem para o Old ir mais rápido. O PicoDrive continua sendo o caminho do Mega Drive no Old (desempenho.md).
+
+### Núcleos
+- **SNES: Snes9x 2002 no Old e Snes9x 2005 no New**, como decidido no Emu 1. A medição confirma: na mesma cena, o 2002 gasta 42% menos instruções que o 2005 num quadro desenhado. São dois `.cia`, e o menu abre o certo para o modelo.
+- **Som do 2005 pelo caminho simples**, e não pelo exato (`USE_BLARGG_APU`), que pesa bem mais.
+- **Mega Drive: o mesmo executável do Master System** (`rh-emu-gpgx`), nos dois modelos. Ele passou a se chamar "RH Emu: Mega Drive".
+- **`.bin` fora das pastas conta como Mega Drive.** Em `roms/a26/` continua sendo Atari 2600.
+- **Correções nos núcleos sem mexer nos submódulos:** `emu/nucleos/ajustes/<núcleo>.sed`, aplicado numa cópia. Se um trecho sumir numa versão nova, o build para, em vez de seguir sem a correção.
+- **Mode 7 do Snes9x 2002:** o desenho em ARM tratava como 9 bits um deslocamento de 10, e a imagem saía fora do lugar. Voltou à conta da versão em C do mesmo núcleo.
+- **Snes9x 2005 sem `HAVE_NO_LANGEXTRA`:** com essa opção, o original não compila (falta um `#endif`). O custo é ter as traduções das opções no executável.
+
+### New 3DS: 804 MHz e cache L2
+- Já valia para todos os sistemas. **Agora o programa confere:** mede uma conta fixa antes e depois de acelerar e grava no log "processador acelerado: X vezes". O esperado é 3,0.
+- A libctru pede o clock de novo ao voltar do HOME Menu e da tampa, então ele não se perde.
+
+### Aviso no Old
+- **"Este jogo pode ficar lento neste modelo", com Continuar e Voltar**, só em SNES e Mega Drive.
+- **"Continuar" vale para sempre naquele jogo.** "Voltar" também fica gravado, mas só deixa "Voltar" já marcado na próxima vez: se ele fechasse o jogo sem perguntar, não haveria como abri-lo de novo.
+- **Pergunta antes de carregar o jogo**, tanto pelo menu quanto pelo ícone. Pelo menu, "Voltar" volta à lista de sistemas sem trocar de programa.
+
+### Pulo de quadros
+- **O jogo roda inteiro, com som, e só o desenho é pulado.** Os núcleos têm um pulo próprio, que decide pela fila de som. O nosso programa usa essa porta: diz ao núcleo que a fila está vazia quando quer pular. Assim a decisão é nossa e o código dos núcleos não muda.
+- **Pula quando o quadro começa atrasado**, até 3 seguidos. No pior caso, um quadro em cada quatro aparece.
+- **Ligado no Old, desligado no New.** O botão fica na tela de baixo durante o jogo, e a escolha é gravada por jogo. Para mudar em todos, `pular_quadros=sim` ou `nao` no `config.ini`.
+- **Só em SNES e Mega Drive.** Os outros sistemas ficam para a etapa de desempenho.
+
+### Imagem e som
+| Sistema | Imagem | Pixel | Na tela de cima |
+|---|---|---|---|
+| SNES | 256x224 | 8:7 | 293x224. Em 512 colunas ou entrelaçado, o tamanho é o mesmo |
+| Mega Drive | 320x224 | 1:1 | 320x224, ponto a ponto. Em 256 colunas, também 320 |
+
+- **Mega Drive em ponto a ponto:** numa TV a imagem é uns 9% mais estreita, mas assim fica nítida.
+- **Uma textura só**, reaproveitada em todos os quadros. Só as linhas usadas vão para a GPU.
+- **SNES sem nenhuma cópia:** os dois Snes9x já desenham numa memória que a GPU lê. A imagem vai direto de lá.
+- **Mega Drive com uma cópia simples**, sem conversão: o formato (RGB565) é o da textura.
+- **Som do Mega Drive a 32.000 Hz**, e não a 44.100: o console toca a 32.728. A reamostragem passou do filtro longo para a linear. A do SNES já sai a 32.040, o próprio valor do console original. O ajuste final é feito pelo DSP do 3DS, sem gastar o processador.
+
+### Testes
+- **240p Test Suite pelo SourceForge**, que é a página oficial, em versão fixa e com SHA-256. O repositório no GitHub não tem release.
+- **O Snes9x 2002 é testado na versão ARM**, com o qemu. A de PC usa outro código de desenho.
