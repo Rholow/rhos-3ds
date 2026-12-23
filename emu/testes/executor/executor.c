@@ -5,10 +5,13 @@
 //   --botao Q:NOME[:N]   aperta NOME do quadro Q por N quadros (padrão 5)
 //   --ppm ARQUIVO        guarda a última imagem
 //   --state              salva o estado, roda 60 quadros, volta e confere se dá a mesma imagem
+//   --mudar N            conta os quadros em que a imagem mudou (o rodar.py cobra pelo menos N)
+//   --opcao CHAVE=VALOR  troca uma opção do núcleo
 //   --reabrir            fecha o jogo, abre de novo e confere se dá a mesma imagem
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "nucleo.h"
 
@@ -20,6 +23,7 @@ static unsigned largura, altura, imagens;
 static unsigned long long som_total;
 static int som_pico;
 static unsigned quadro;
+static unsigned mudancas, ultima_mudanca;
 static struct { unsigned inicio, fim; int id; } botoes[BOTOES_MAX];
 static int botoes_total;
 
@@ -78,6 +82,38 @@ static void rodar(unsigned n)
         nucleo_quadro();
 }
 
+// Como rodar(), mas olhando a imagem a cada quadro.
+static void rodar_contando(unsigned n)
+{
+    unsigned long long anterior = 0;
+    for (unsigned i = 0; i < n; i++) {
+        rodar(1);
+        unsigned long long h = resumo();
+        if (i && h != anterior) {
+            mudancas++;
+            ultima_mudanca = quadro;
+        }
+        anterior = h;
+    }
+}
+
+static double segundos(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec + t.tv_nsec / 1e9;
+}
+
+static void ler_opcao(char *texto)
+{
+    char *igual = strchr(texto, '=');
+    if (!igual)
+        falhar("--opcao inválida");
+    *igual = '\0';
+    if (!nucleo_opcao(texto, igual + 1))
+        falhar("opções demais");
+}
+
 static void ler_botao(const char *texto)
 {
     static const char *const NOMES[] = { "B", "Y", "SELECT", "START", "UP", "DOWN", "LEFT", "RIGHT", "A", "X", "L", "R" };
@@ -100,7 +136,8 @@ static void ler_botao(const char *texto)
 static void mostrar_texto(void)
 {
     size_t n = 0;
-    const uint8_t *mapa = nucleo_memoria("NTARAM", 0, &n);
+    const uint8_t *mapa = strcmp(NUCLEO.id, "gambatte") == 0 ? nucleo_memoria("", 0x9800, &n)
+                                                              : nucleo_memoria("NTARAM", 0, &n);
     if (!mapa || n < 960)
         return;
     printf("texto=");
@@ -146,15 +183,18 @@ static void gravar_ppm(const char *arquivo)
 int main(int argc, char **argv)
 {
     if (argc < 3) {
-        fprintf(stderr, "uso: executor <rom> <quadros> [--botao Q:NOME[:N]] [--ppm ARQUIVO] [--state] [--reabrir]\n");
+        fprintf(stderr, "uso: executor <rom> <quadros> [--botao Q:NOME[:N]] [--ppm ARQUIVO] [--state] [--reabrir]"
+                        " [--mudar N] [--opcao CHAVE=VALOR]\n");
         return 1;
     }
     const char *rom = argv[1], *ppm = NULL;
     unsigned quadros = (unsigned)atoi(argv[2]);
-    bool state = false, reabrir = false;
+    bool state = false, reabrir = false, contar = false;
     for (int i = 3; i < argc; i++) {
         if (strcmp(argv[i], "--botao") == 0 && i + 1 < argc) ler_botao(argv[++i]);
         else if (strcmp(argv[i], "--ppm") == 0 && i + 1 < argc) ppm = argv[++i];
+        else if (strcmp(argv[i], "--opcao") == 0 && i + 1 < argc) ler_opcao(argv[++i]);
+        else if (strcmp(argv[i], "--mudar") == 0 && i + 1 < argc) { contar = true; i++; }
         else if (strcmp(argv[i], "--state") == 0) state = true;
         else if (strcmp(argv[i], "--reabrir") == 0) reabrir = true;
         else falhar("opção desconhecida");
@@ -165,12 +205,20 @@ int main(int argc, char **argv)
         printf("abertura=%d\n", erro);
         return 3;
     }
-    rodar(quadros);
+    double inicio = segundos();
+    if (contar)
+        rodar_contando(quadros);
+    else
+        rodar(quadros);
+    double tempo = segundos() - inicio;
     const struct retro_system_av_info *av = nucleo_av();
     unsigned long long final = resumo();
     printf("nucleo=%s %s\n", nucleo_nome(), nucleo_versao());
     printf("imagem=%ux%u\nhash=%016llx\nimagens=%u\n", largura, altura, final, imagens);
     printf("taxa=%.0f\nfps=%.3f\nsom=%llu\nsom_pico=%d\n", av->timing.sample_rate, av->timing.fps, som_total, som_pico);
+    printf("velocidade=%.0f\n", quadros / tempo);   // quadros por segundo, sem esperar a tela
+    if (contar)
+        printf("mudancas=%u\nultima_mudanca=%u\n", mudancas, ultima_mudanca);
     printf("sram=%zu\n", retro_get_memory_size(RETRO_MEMORY_SAVE_RAM));
     mostrar_codigo_blargg();
     mostrar_texto();

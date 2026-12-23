@@ -7,34 +7,50 @@ Uso: rodar.py <pasta com um executor por núcleo> [--fotos PASTA] [--roms PASTA]
   --mostrar imprime o que cada teste deu, para preencher a lista
 """
 import argparse
+import collections
 import concurrent.futures
 import hashlib
 import os
+import re
+import shlex
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.request
+import zipfile
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 CAMPOS = ("nome", "nucleo", "rom", "sha256", "quadros", "opcoes", "texto", "hash", "situacao")
+PARADO_MAX = 120        # com --mudar, a imagem tem de continuar mudando nos últimos quadros
+trancas = collections.defaultdict(threading.Lock)       # um download por vez para o mesmo arquivo
 
 
 def ler_lista():
-    base, testes = "", []
+    base, pacote, testes = "", None, []
     with open(os.path.join(AQUI, "lista.txt"), encoding="utf-8") as f:
         for numero, linha in enumerate(f, 1):
             linha = linha.strip()
             if not linha or linha.startswith("#"):
                 continue
             if linha.startswith("base="):
-                base = linha[5:]
+                base, pacote = linha[5:], None
+                continue
+            if linha.startswith("zip="):
+                pacote = tuple(v.strip() for v in linha[4:].split("|"))
                 continue
             valores = [v.strip() for v in linha.split("|")]
             if len(valores) != len(CAMPOS) or valores[-1] not in ("passa", "falha conhecida"):
                 sys.exit(f"ERRO: lista.txt, linha {numero}: formato inválido")
             teste = dict(zip(CAMPOS, valores))
-            teste["url"] = base + teste["rom"]
+            teste["arquivo"], _, novo = teste["rom"].partition(" > ")
+            teste["extensao"] = os.path.splitext(novo or teste["arquivo"])[1]
+            if pacote:
+                teste["url"], teste["sha256"] = pacote
+            else:
+                teste["url"] = base + teste["arquivo"]
+            teste["no_zip"] = pacote is not None
             testes.append(teste)
     return testes
 
@@ -42,33 +58,56 @@ def ler_lista():
 def baixar(url, sha256, pasta):
     """Devolve (arquivo, erro). Arquivo None e erro None: fora do ar."""
     destino = os.path.join(pasta, sha256[:16] + "-" + url.rsplit("/", 1)[-1])
-    if os.path.exists(destino):
-        with open(destino, "rb") as f:
-            dados = f.read()
+    if os.path.exists(destino):         # só entra aqui depois de conferido
+        return destino, None
+    for tentativa in range(4):
+        try:
+            with urllib.request.urlopen(url, timeout=20) as r:
+                dados = r.read()
+            break
+        except OSError as e:
+            print(f"  {url}: {e}")
+            time.sleep(2 ** tentativa)
     else:
-        for tentativa in range(4):
-            try:
-                with urllib.request.urlopen(url, timeout=20) as r:
-                    dados = r.read()
-                break
-            except OSError as e:
-                print(f"  {url}: {e}")
-                time.sleep(2 ** tentativa)
-        else:
-            return None, None
+        return None, None
     achado = hashlib.sha256(dados).hexdigest()
     if achado != sha256:
         return None, f"SHA-256 diferente ({achado})"
-    with open(destino, "wb") as f:
+    with open(destino + ".parte", "wb") as f:
         f.write(dados)
+    os.replace(destino + ".parte", destino)
     return destino, None
+
+
+def preparar(teste, pasta, temporaria):
+    """Deixa a ROM pronta, tirando do zip e trocando a extensão se for o caso."""
+    with trancas[teste["url"]]:
+        arquivo, erro = baixar(teste["url"], teste["sha256"], pasta)
+    if not arquivo:
+        return arquivo, erro
+    if not teste["no_zip"] and arquivo.endswith(teste["extensao"]):
+        return arquivo, None
+    if teste["no_zip"]:
+        try:
+            with zipfile.ZipFile(arquivo) as z:
+                dados = z.read(teste["arquivo"])
+        except (KeyError, zipfile.BadZipFile) as e:
+            return None, f"zip: {e}"
+    else:
+        with open(arquivo, "rb") as f:
+            dados = f.read()
+    # Uma cópia por teste: os testes rodam ao mesmo tempo.
+    rom = tempfile.NamedTemporaryFile(dir=temporaria, prefix="rom-", suffix=teste["extensao"], delete=False)
+    with rom:
+        rom.write(dados)
+    return rom.name, None
 
 
 def rodar(teste, rom, args):
     comando = [os.path.join(args.executores, teste["nucleo"], "executor"), rom, teste["quadros"]]
-    comando += teste["opcoes"].split()
+    comando += shlex.split(teste["opcoes"])
     if args.fotos:
-        comando += ["--ppm", os.path.join(args.fotos, teste["nome"].replace(" ", "_") + ".ppm")]
+        comando += ["--ppm", os.path.join(args.fotos, re.sub(r"[^\w.-]+", "_", teste["nome"]) + ".ppm")]
     try:
         r = subprocess.run(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
     except subprocess.TimeoutExpired:
@@ -85,6 +124,12 @@ def rodar(teste, rom, args):
     for conferencia in ("state", "reabrir"):
         if "--" + conferencia in teste["opcoes"] and saida.get(conferencia) != "ok":
             problemas.append(f"{conferencia}: {saida.get(conferencia)}")
+    if "--mudar" in teste["opcoes"]:
+        minimo = int(re.search(r"--mudar (\d+)", teste["opcoes"])[1])
+        if int(saida["mudancas"]) < minimo:
+            problemas.append(f"a imagem mudou {saida['mudancas']} vezes, esperava pelo menos {minimo}")
+        if int(teste["quadros"]) - int(saida["ultima_mudanca"]) > PARADO_MAX:
+            problemas.append(f"a imagem parou no quadro {saida['ultima_mudanca']}")
     # O som tem de sair no ritmo certo: taxa / fps amostras por quadro, com folga de 1%.
     esperado = float(saida["taxa"]) / float(saida["fps"]) * int(teste["quadros"])
     if abs(int(saida["som"]) - esperado) > esperado * 0.01:
@@ -92,8 +137,8 @@ def rodar(teste, rom, args):
     return saida, problemas
 
 
-def conferir(teste, args, pasta):
-    rom, erro = baixar(teste["url"], teste["sha256"], pasta)
+def conferir(teste, args, pasta, temporaria):
+    rom, erro = preparar(teste, pasta, temporaria)
     if erro:
         return "FALHOU", [erro], {}
     if not rom:
@@ -111,12 +156,13 @@ def main():
     args = p.parse_args()
     testes = ler_lista()
     contagem = {"ok": 0, "FALHOU": 0, "PULADO": 0}
+    inicio = time.monotonic()
     with tempfile.TemporaryDirectory() as temporaria:
         pasta = args.roms or temporaria
         for d in filter(None, (args.roms, args.fotos)):
             os.makedirs(d, exist_ok=True)
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as fila:
-            resultados = fila.map(lambda t: conferir(t, args, pasta), testes)
+            resultados = fila.map(lambda t: conferir(t, args, pasta, temporaria), testes)
             for teste, (estado, problemas, saida) in zip(testes, resultados):
                 contagem[estado] += 1
                 nota = " (falha conhecida, como esperado)" if estado == "ok" and teste["situacao"] != "passa" else ""
@@ -130,7 +176,8 @@ def main():
                     print("        Era uma falha conhecida e mudou: confira a imagem e atualize a lista.txt.")
                 if estado == "PULADO":
                     print(f"::warning::Teste do emulador pulado, a ROM não baixou: {teste['nome']}")
-    print(f"ROMs de teste: {contagem['ok']} como esperado, {contagem['FALHOU']} com falha, {contagem['PULADO']} puladas")
+    print(f"ROMs de teste: {contagem['ok']} como esperado, {contagem['FALHOU']} com falha, {contagem['PULADO']} puladas, "
+          f"em {time.monotonic() - inicio:.0f} s")
     return 1 if contagem["FALHOU"] else 0
 
 

@@ -47,13 +47,25 @@ Os que ainda não estão em "Em uso" entram nas próximas etapas, a partir deste
 | Snes9x 2010 | https://github.com/libretro/snes9x2010 | 7ed573616f6d2048634d9408d73b201fe51c0cb7 | própria, não comercial | alternativa descartada |
 
 ## ROMs de teste
-Baixadas na hora do teste e nunca guardadas. **Em uso:** só as de NES. A lista de arquivos, com SHA-256, está em `emu/testes/lista.txt`.
+Baixadas na hora do teste e nunca guardadas. A lista de arquivos, com SHA-256, está em `emu/testes/lista.txt`.
+
+**Em uso**
 
 | Projeto | Origem | Versão ou commit | Licença |
 |---|---|---|---|
 | nes-test-roms | https://github.com/christopherpow/nes-test-roms | 95d8f621ae55cee0d09b91519a8989ae0e64753b | sem licença declarada: só baixar no teste, nunca redistribuir |
-| gb-test-roms (blargg) | https://github.com/retrio/gb-test-roms | c240dd7d700e5c0b00a7bbba52b53e4ee67b5f15 | sem licença declarada: só baixar no teste, nunca redistribuir |
-| game-boy-test-roms (mooneye, acid2) | https://github.com/c-sp/game-boy-test-roms | v7.0 | conferir a de cada ROM no Emu 2 |
-| 240p-test-mini | https://github.com/pinobatch/240p-test-mini | v0.23 | conferir no Emu 2 |
-| gba-tests | https://github.com/jsmolka/gba-tests | a7113b67e63f83a9b321696ddd7042ccfad6c881 | MIT License |
+| game-boy-test-roms (blargg, mooneye, acid2) | https://github.com/c-sp/game-boy-test-roms | v7.0 | mooneye e acid2: MIT. blargg: sem licença declarada, só baixar no teste |
+| 240p-test-mini (Game Boy) | https://github.com/pinobatch/240p-test-mini | v0.23 | GPLv2 ou mais nova |
+| SMSTestSuite | https://github.com/sverx/SMSTestSuite | v0.38 | sem licença declarada: só baixar no teste, nunca redistribuir |
+| Waternet (Master System, Game Gear) | https://github.com/joyrider3774/waternet | v1.0 | MIT |
+| P.C.Engine (sample, sample2, sample3) | https://github.com/yhzmr442/P.C.Engine | 09f1eae5328b3bee82c20a3f43caebab0d1773c6 | GPLv3 |
+| 2048 2600 | https://github.com/chesterbr/2048-2600 | 35de3c1b3b7bc4c3aadc8cf7fe630050a6984761 | MIT |
+| DangerZone | https://github.com/a-dietrich/DangerZone | 25135e7c75481eec771273be7c3aaea498682969 | MIT |
+| Tetris26 | https://github.com/udibr/tetris26 | 16c1fad53d5e9fcafd2e498f87e4f2300a3faa49 | MIT |
+
+**Previstas**
+
+| Projeto | Origem | Versão ou commit | Licença |
+|---|---|---|---|
+| gba-tests | https://github.com/jsmolka/gba-tests | a7113b67e63f83a9b321696ddd7042ccfad6c881 | MIT |
 | SNES (CPUTest) | https://github.com/PeterLemon/SNES | 350b394e86ec5d62f600b5cbf64cdce3721bb6ef | sem licença declarada: só baixar no teste, nunca redistribuir |

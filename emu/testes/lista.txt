@@ -27,3 +27,156 @@ blargg apu_test, todos | fceumm | apu_test/apu_test.nes | 00d4722bae1c82a14528dd
 blargg instr_test-v5, todas | fceumm | instr_test-v5/all_instrs.nes | 353870c157242e3d428ef7387109deaee0d2e158bdb432ab9aae4e657072c785 | 1200 |  | 03-immediate Failed While running test 3 of 16 | 5406f3cff6ae528b | falha conhecida
 blargg ppu_vbl_nmi | fceumm | ppu_vbl_nmi/ppu_vbl_nmi.nes | 8dbab1be785585c399cf055ef02147b788ab75fd80e81cf9568a2feafc03fb7d | 600 |  | 01-vbl_basics Failed #7 While running test 1 of 10 | f9653dceb4a79969 | falha conhecida
 blargg ppu sprite_ram | fceumm | blargg_ppu_tests_2005.09.15b/sprite_ram.nes | 81275795ea64dfe22f05e35ef3316e6cf84eba40fc9538fc637a08bf263a3110 | 300 |  | $02 | a62fd989e658418b | falha conhecida
+
+# Game Boy e Game Boy Color. No zip, a coluna do SHA-256 fica com "-": vale o do zip.
+zip=https://github.com/c-sp/game-boy-test-roms/releases/download/v7.0/game-boy-test-roms-v7.0.zip | b9a9d7a1075aa35a3d07c07c34974048672d8520dca9e07a50178f5860c3832c
+
+blargg cpu_instrs | gambatte | blargg/cpu_instrs/cpu_instrs.gb | - | 3600 | --state --reabrir | 01:ok 02:ok 03:ok 04:ok 05:ok 06:ok 07:ok 08:ok 09:ok 10:ok 11:ok Passed all tests | f477d25d4c022a31 | passa
+blargg instr_timing | gambatte | blargg/instr_timing/instr_timing.gb | - | 600 |  | instr_timing Passed | 9b50a998cf71828d | passa
+blargg mem_timing | gambatte | blargg/mem_timing/mem_timing.gb | - | 600 |  | 01:ok 02:ok 03:ok Passed all tests | 956ee925963eb9d3 | passa
+blargg mem_timing-2 | gambatte | blargg/mem_timing-2/mem_timing.gb | - | 900 |  | 01:ok 02:ok 03:ok Passed | 5d0f475886116923 | passa
+blargg interrupt_time | gambatte | blargg/interrupt_time/interrupt_time.gb | - | 600 |  | Passed | cd48bd37206f4f6b | passa
+blargg cgb_sound | gambatte | blargg/cgb_sound/cgb_sound.gb | - | 3600 |  | 11:ok 12:ok Passed | 0207f963567d2577 | passa
+blargg dmg_sound | gambatte | blargg/dmg_sound/dmg_sound.gb | - | 3600 |  | 11:ok 12:ok Passed | 5127e21b81f89c4e | passa
+blargg halt_bug | gambatte | blargg/halt_bug.gb | - | 600 |  | Failed | 96cf362da55a53a7 | falha conhecida
+blargg oam_bug | gambatte | blargg/oam_bug/oam_bug.gb | - | 3600 |  | Failed #2 | cb7fe1cbae2b4e39 | falha conhecida
+dmg-acid2 | gambatte | dmg-acid2/dmg-acid2.gb | - | 120 | --state |  | 21d49b8b31c51722 | passa
+cgb-acid2 | gambatte | cgb-acid2/cgb-acid2.gbc | - | 120 | --state |  | f4765b7bbc14765d | passa
+
+# mooneye-test-suite: só os testes que valem para o Game Boy comum. Os de Super Game Boy, Pocket e
+# Advance, e os que só servem para olhar, ficam de fora.
+mooneye acceptance/add_sp_e_timing | gambatte | mooneye-test-suite/acceptance/add_sp_e_timing.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK | b8e2b5527bd52eeb | passa
+mooneye acceptance/bits/mem_oam | gambatte | mooneye-test-suite/acceptance/bits/mem_oam.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/bits/reg_f | gambatte | mooneye-test-suite/acceptance/bits/reg_f.gb | - | 700 |  | Assertions C: OK E: OK | a79650006642d4df | passa
+mooneye acceptance/bits/unused_hwio-GS | gambatte | mooneye-test-suite/acceptance/bits/unused_hwio-GS.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/boot_div-dmgABCmgb | gambatte | mooneye-test-suite/acceptance/boot_div-dmgABCmgb.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK H: OK L: OK | 3862f3e36fdfbd32 | passa
+mooneye acceptance/boot_hwio-dmgABCmgb | gambatte | mooneye-test-suite/acceptance/boot_hwio-dmgABCmgb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/boot_regs-dmgABC | gambatte | mooneye-test-suite/acceptance/boot_regs-dmgABC.gb | - | 700 |  | Assertions A: OK F: OK B: OK C: OK D: OK E: OK H: OK L: OK | ca51f8327bd3d263 | passa
+mooneye acceptance/call_cc_timing | gambatte | mooneye-test-suite/acceptance/call_cc_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/call_cc_timing2 | gambatte | mooneye-test-suite/acceptance/call_cc_timing2.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK H: OK L: OK | 910616064141f45a | passa
+mooneye acceptance/call_timing | gambatte | mooneye-test-suite/acceptance/call_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/call_timing2 | gambatte | mooneye-test-suite/acceptance/call_timing2.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK H: OK L: OK | 596c07c9117a8aa6 | passa
+mooneye acceptance/di_timing-GS | gambatte | mooneye-test-suite/acceptance/di_timing-GS.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/div_timing | gambatte | mooneye-test-suite/acceptance/div_timing.gb | - | 700 |  | Assertions B: OK C: OK D: OK | 6223c3c721127a57 | passa
+mooneye acceptance/ei_sequence | gambatte | mooneye-test-suite/acceptance/ei_sequence.gb | - | 700 |  | Assertions B: OK C: OK | 0a2d43411c662d7e | passa
+mooneye acceptance/ei_timing | gambatte | mooneye-test-suite/acceptance/ei_timing.gb | - | 700 |  | Assertions B: OK E: OK | 6ddddba5537b25e6 | passa
+mooneye acceptance/halt_ime0_ei | gambatte | mooneye-test-suite/acceptance/halt_ime0_ei.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/halt_ime0_nointr_timing | gambatte | mooneye-test-suite/acceptance/halt_ime0_nointr_timing.gb | - | 700 |  | Assertions D: OK E: OK | 9e76d042b70db4f7 | passa
+mooneye acceptance/halt_ime1_timing | gambatte | mooneye-test-suite/acceptance/halt_ime1_timing.gb | - | 700 |  | Assertions B: OK | 08f839f57734a86b | passa
+mooneye acceptance/halt_ime1_timing2-GS | gambatte | mooneye-test-suite/acceptance/halt_ime1_timing2-GS.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK | 8f486bc7aa968f6e | passa
+mooneye acceptance/if_ie_registers | gambatte | mooneye-test-suite/acceptance/if_ie_registers.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK | 9f342e3f11c58b33 | passa
+mooneye acceptance/instr/daa | gambatte | mooneye-test-suite/acceptance/instr/daa.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/interrupts/ie_push | gambatte | mooneye-test-suite/acceptance/interrupts/ie_push.gb | - | 700 |  | R1: not cancelled | 0357a5a2148ac5ce | falha conhecida
+mooneye acceptance/intr_timing | gambatte | mooneye-test-suite/acceptance/intr_timing.gb | - | 700 |  | Assertions D: OK E: OK | 78a265e97d642d12 | passa
+mooneye acceptance/jp_cc_timing | gambatte | mooneye-test-suite/acceptance/jp_cc_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/jp_timing | gambatte | mooneye-test-suite/acceptance/jp_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/ld_hl_sp_e_timing | gambatte | mooneye-test-suite/acceptance/ld_hl_sp_e_timing.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK | 85757ae57d08c5a2 | passa
+mooneye acceptance/oam_dma/basic | gambatte | mooneye-test-suite/acceptance/oam_dma/basic.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/oam_dma/reg_read | gambatte | mooneye-test-suite/acceptance/oam_dma/reg_read.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/oam_dma/sources-GS | gambatte | mooneye-test-suite/acceptance/oam_dma/sources-GS.gb | - | 700 |  | Fail: $FE00 | 933250a50bf769b6 | falha conhecida
+mooneye acceptance/oam_dma_restart | gambatte | mooneye-test-suite/acceptance/oam_dma_restart.gb | - | 700 |  | Assertions C: OK D: OK | 0260be846d307697 | passa
+mooneye acceptance/oam_dma_start | gambatte | mooneye-test-suite/acceptance/oam_dma_start.gb | - | 700 |  | FAIL: ROUND 2 RST $10 | c3daccece5e502f2 | falha conhecida
+mooneye acceptance/oam_dma_timing | gambatte | mooneye-test-suite/acceptance/oam_dma_timing.gb | - | 700 |  | Assertions C: OK D: OK | 0260be846d307697 | passa
+mooneye acceptance/pop_timing | gambatte | mooneye-test-suite/acceptance/pop_timing.gb | - | 700 |  | Assertions A: OK B: OK C: OK D: OK E: OK | 6bb45725a276226e | passa
+mooneye acceptance/ppu/hblank_ly_scx_timing-GS | gambatte | mooneye-test-suite/acceptance/ppu/hblank_ly_scx_timing-GS.gb | - | 700 |  | A: 01 F: 70 B: 41 C: 13 D: 41 E: 42 H: FF L: 44 Test failed | f10bfd48f1e19fd2 | falha conhecida
+mooneye acceptance/ppu/intr_1_2_timing-GS | gambatte | mooneye-test-suite/acceptance/ppu/intr_1_2_timing-GS.gb | - | 700 |  | Assertions D: OK E: OK | 279aee542aa71206 | passa
+mooneye acceptance/ppu/intr_2_0_timing | gambatte | mooneye-test-suite/acceptance/ppu/intr_2_0_timing.gb | - | 700 |  | Assertions D: 07! E: OK Test failed | b4e20572bd0ebfab | falha conhecida
+mooneye acceptance/ppu/intr_2_mode0_timing | gambatte | mooneye-test-suite/acceptance/ppu/intr_2_mode0_timing.gb | - | 700 |  | Assertions D: 01! E: OK Test failed | 8abbef5b9eceedc7 | falha conhecida
+mooneye acceptance/ppu/intr_2_mode0_timing_sprites | gambatte | mooneye-test-suite/acceptance/ppu/intr_2_mode0_timing_sprites.gb | - | 700 |  | TEST #00 FAILED | cfb6f6f1610c27ee | falha conhecida
+mooneye acceptance/ppu/intr_2_mode3_timing | gambatte | mooneye-test-suite/acceptance/ppu/intr_2_mode3_timing.gb | - | 700 |  | Assertions D: 01! E: OK Test failed | 139f8d764552a63a | falha conhecida
+mooneye acceptance/ppu/intr_2_oam_ok_timing | gambatte | mooneye-test-suite/acceptance/ppu/intr_2_oam_ok_timing.gb | - | 700 |  | Assertions D: 01! E: OK Test failed | 4136b86eae4c6183 | falha conhecida
+mooneye acceptance/ppu/lcdon_timing-GS | gambatte | mooneye-test-suite/acceptance/ppu/lcdon_timing-GS.gb | - | 700 |  | est failed: VRAM access Cycle: $83 Expected: $FF Actual: $00 | c9d158d181bab54b | falha conhecida
+mooneye acceptance/ppu/lcdon_write_timing-GS | gambatte | mooneye-test-suite/acceptance/ppu/lcdon_write_timing-GS.gb | - | 700 |  | Test failed: OAM write Cycle: $83 Expected: $81 Actual: $00 | e916cbda5a35419b | falha conhecida
+mooneye acceptance/ppu/stat_irq_blocking | gambatte | mooneye-test-suite/acceptance/ppu/stat_irq_blocking.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/ppu/stat_lyc_onoff | gambatte | mooneye-test-suite/acceptance/ppu/stat_lyc_onoff.gb | - | 700 |  | Fail: r2 intr | e801d9155a64ab12 | falha conhecida
+mooneye acceptance/ppu/vblank_stat_intr-GS | gambatte | mooneye-test-suite/acceptance/ppu/vblank_stat_intr-GS.gb | - | 700 |  | Assertions B: OK C: OK D: 01! E: 00! Test failed | 5cc8faf84c19ae6f | falha conhecida
+mooneye acceptance/push_timing | gambatte | mooneye-test-suite/acceptance/push_timing.gb | - | 700 |  | Assertions D: OK E: 24! H: 42! L: OK Test failed | 2aae3a1243820767 | falha conhecida
+mooneye acceptance/rapid_di_ei | gambatte | mooneye-test-suite/acceptance/rapid_di_ei.gb | - | 700 |  | Assertions B: OK C: OK D: OK E: OK | 45acc564d9f0a9b2 | passa
+mooneye acceptance/ret_cc_timing | gambatte | mooneye-test-suite/acceptance/ret_cc_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/ret_timing | gambatte | mooneye-test-suite/acceptance/ret_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/reti_intr_timing | gambatte | mooneye-test-suite/acceptance/reti_intr_timing.gb | - | 700 |  | Assertions B: OK D: OK E: OK | cc049a306ca3ac2a | passa
+mooneye acceptance/reti_timing | gambatte | mooneye-test-suite/acceptance/reti_timing.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye acceptance/rst_timing | gambatte | mooneye-test-suite/acceptance/rst_timing.gb | - | 700 |  | Assertions B: OK C: 9E! D: FF! E: OK Test failed | 2b9a0728f8e2b26e | falha conhecida
+mooneye acceptance/serial/boot_sclk_align-dmgABCmgb | gambatte | mooneye-test-suite/acceptance/serial/boot_sclk_align-dmgABCmgb.gb | - | 700 |  | Assertions A: OK B: OK C: OK D: OK E: OK H: OK L: OK | ce719697479bb08e | passa
+mooneye acceptance/timer/div_write | gambatte | mooneye-test-suite/acceptance/timer/div_write.gb | - | 700 |  | FAIL: INTR | 581823a9f063e077 | falha conhecida
+mooneye acceptance/timer/rapid_toggle | gambatte | mooneye-test-suite/acceptance/timer/rapid_toggle.gb | - | 700 |  | Assertions B: OK C: D9! Test failed | 77ba123fbe10616b | falha conhecida
+mooneye acceptance/timer/tim00 | gambatte | mooneye-test-suite/acceptance/timer/tim00.gb | - | 700 |  | Assertions D: 04! E: OK Test failed | 6dca04a3e68874c7 | falha conhecida
+mooneye acceptance/timer/tim00_div_trigger | gambatte | mooneye-test-suite/acceptance/timer/tim00_div_trigger.gb | - | 700 |  | Assertions D: OK E: OK | 22431d599d81725a | passa
+mooneye acceptance/timer/tim01 | gambatte | mooneye-test-suite/acceptance/timer/tim01.gb | - | 700 |  | Assertions D: OK E: OK | fbda61c36d32f0cf | passa
+mooneye acceptance/timer/tim01_div_trigger | gambatte | mooneye-test-suite/acceptance/timer/tim01_div_trigger.gb | - | 700 |  | Assertions D: 0A! E: 0B! Test failed | 2d4bc7083b1aa1a3 | falha conhecida
+mooneye acceptance/timer/tim10 | gambatte | mooneye-test-suite/acceptance/timer/tim10.gb | - | 700 |  | Assertions D: 04! E: OK Test failed | 6dca04a3e68874c7 | falha conhecida
+mooneye acceptance/timer/tim10_div_trigger | gambatte | mooneye-test-suite/acceptance/timer/tim10_div_trigger.gb | - | 700 |  | Assertions D: OK E: 06! Test failed | 2422a77ef0ecde9a | falha conhecida
+mooneye acceptance/timer/tim11 | gambatte | mooneye-test-suite/acceptance/timer/tim11.gb | - | 700 |  | Assertions D: 04! E: OK Test failed | 6dca04a3e68874c7 | falha conhecida
+mooneye acceptance/timer/tim11_div_trigger | gambatte | mooneye-test-suite/acceptance/timer/tim11_div_trigger.gb | - | 700 |  | Assertions D: OK E: 05! Test failed | 6f8008fa3a28c4df | falha conhecida
+mooneye acceptance/timer/tima_reload | gambatte | mooneye-test-suite/acceptance/timer/tima_reload.gb | - | 700 |  | Assertions B: FE! C: OK D: FF! E: 00! H: FF! L: 00! Test failed | 0f0f65247fb57db7 | falha conhecida
+mooneye acceptance/timer/tima_write_reloading | gambatte | mooneye-test-suite/acceptance/timer/tima_write_reloading.gb | - | 700 |  | Assertions C: FE! D: 80! E: OK L: OK Test failed | 18654e66c6ada3db | falha conhecida
+mooneye acceptance/timer/tma_write_reloading | gambatte | mooneye-test-suite/acceptance/timer/tma_write_reloading.gb | - | 700 |  | Assertions C: OK D: 7F! E: 7F! L: FE! Test failed | c74bf98e1aae1403 | falha conhecida
+mooneye emulator-only/mbc1/bits_bank1 | gambatte | mooneye-test-suite/emulator-only/mbc1/bits_bank1.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/bits_bank2 | gambatte | mooneye-test-suite/emulator-only/mbc1/bits_bank2.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/bits_mode | gambatte | mooneye-test-suite/emulator-only/mbc1/bits_mode.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/bits_ramg | gambatte | mooneye-test-suite/emulator-only/mbc1/bits_ramg.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/multicart_rom_8Mb | gambatte | mooneye-test-suite/emulator-only/mbc1/multicart_rom_8Mb.gb | - | 700 |  | LED $4000-$7FFF MODE 00 BANK NUMBER 10 EXPECTED 00 ACTUAL 10 | 61f616ba07078dfb | falha conhecida
+mooneye emulator-only/mbc1/ram_256kb | gambatte | mooneye-test-suite/emulator-only/mbc1/ram_256kb.gb | - | 700 |  | FAIL: Round 4 | bf6a54116e7b0e57 | falha conhecida
+mooneye emulator-only/mbc1/ram_64kb | gambatte | mooneye-test-suite/emulator-only/mbc1/ram_64kb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/rom_16Mb | gambatte | mooneye-test-suite/emulator-only/mbc1/rom_16Mb.gb | - | 700 |  | LED $0000-$3FFF MODE 01 BANK NUMBER 20 EXPECTED 20 ACTUAL 00 | 899a05c8a78ab2af | falha conhecida
+mooneye emulator-only/mbc1/rom_1Mb | gambatte | mooneye-test-suite/emulator-only/mbc1/rom_1Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/rom_2Mb | gambatte | mooneye-test-suite/emulator-only/mbc1/rom_2Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/rom_4Mb | gambatte | mooneye-test-suite/emulator-only/mbc1/rom_4Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/rom_512kb | gambatte | mooneye-test-suite/emulator-only/mbc1/rom_512kb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc1/rom_8Mb | gambatte | mooneye-test-suite/emulator-only/mbc1/rom_8Mb.gb | - | 700 |  | LED $0000-$3FFF MODE 01 BANK NUMBER 20 EXPECTED 20 ACTUAL 00 | 899a05c8a78ab2af | falha conhecida
+mooneye emulator-only/mbc2/bits_ramg | gambatte | mooneye-test-suite/emulator-only/mbc2/bits_ramg.gb | - | 700 |  | R1: Test failed 3EFF RAM not disabled | a660bc9d20b5a3fb | falha conhecida
+mooneye emulator-only/mbc2/bits_romb | gambatte | mooneye-test-suite/emulator-only/mbc2/bits_romb.gb | - | 700 |  | R2: Test failed 1FFF | b9595911814d3fb7 | falha conhecida
+mooneye emulator-only/mbc2/bits_unused | gambatte | mooneye-test-suite/emulator-only/mbc2/bits_unused.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc2/ram | gambatte | mooneye-test-suite/emulator-only/mbc2/ram.gb | - | 700 |  | FAIL: Round 5 | d980c1d9cc7e02e3 | falha conhecida
+mooneye emulator-only/mbc2/rom_1Mb | gambatte | mooneye-test-suite/emulator-only/mbc2/rom_1Mb.gb | - | 700 |  | TEST FAILED $4000-$7FFF BANK NUMBER 00 EXPECTED 01 ACTUAL 00 | 183461b977881ea2 | falha conhecida
+mooneye emulator-only/mbc2/rom_2Mb | gambatte | mooneye-test-suite/emulator-only/mbc2/rom_2Mb.gb | - | 700 |  | TEST FAILED $4000-$7FFF BANK NUMBER 00 EXPECTED 01 ACTUAL 00 | 183461b977881ea2 | falha conhecida
+mooneye emulator-only/mbc2/rom_512kb | gambatte | mooneye-test-suite/emulator-only/mbc2/rom_512kb.gb | - | 700 |  | TEST FAILED $4000-$7FFF BANK NUMBER 00 EXPECTED 01 ACTUAL 00 | 183461b977881ea2 | falha conhecida
+mooneye emulator-only/mbc5/rom_16Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_16Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_1Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_1Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_2Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_2Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_32Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_32Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_4Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_4Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_512kb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_512kb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_64Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_64Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+mooneye emulator-only/mbc5/rom_8Mb | gambatte | mooneye-test-suite/emulator-only/mbc5/rom_8Mb.gb | - | 700 |  | Test OK | cbf13321f4ee7a06 | passa
+
+# 240p Test Suite: a de Game Boy e a versão de Master System.
+base=https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/
+
+240p GB, abertura | gambatte | gb240p.gb | 733eb6e7ec0719752ddd5fcda4e715c2f2e20f4ac4bc971c4bd1d49272f9bb04 | 600 | --state --reabrir |  | a9fef04ac36156a4 | passa
+240p GB, menu de cores | gambatte | gb240p.gb | 733eb6e7ec0719752ddd5fcda4e715c2f2e20f4ac4bc971c4bd1d49272f9bb04 | 500 | --botao 200:B --botao 300:A |  | 3757df53e62da91c | passa
+240p GB, barras SMPTE | gambatte | gb240p.gb | 733eb6e7ec0719752ddd5fcda4e715c2f2e20f4ac4bc971c4bd1d49272f9bb04 | 600 | --botao 200:B --botao 300:A --botao 320:DOWN --botao 340:DOWN --botao 420:A --state |  | 12bba7a25d1d9d0f | passa
+
+# A SMSTestSuite desliga o cartucho para ler a BIOS. Sem BIOS, o núcleo acha que ela é a própria BIOS e
+# descarta o cartucho: tela preta. Em modo Mark III isso não acontece. Jogos não fazem isso.
+# Sem --state, pelo mesmo defeito do Game Gear, abaixo.
+base=https://github.com/sverx/SMSTestSuite/releases/download/v0.38/
+
+240p Master System, abertura | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --reabrir |  | 96b1251f1d1fc117 | passa
+240p Master System, cores | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --botao 200:B --botao 300:DOWN --botao 340:B |  | 661e000037cb24f9 | passa
+240p Master System, grade | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 500 | --opcao genesis_plus_gx_system_hw=mark-III --botao 200:B --botao 260:DOWN --botao 290:DOWN --botao 320:DOWN --botao 380:B |  | 65a4697963d8601f | passa
+
+# Sistemas sem suíte de teste livre pronta: jogos livres. A imagem tem de mudar e não pode parar.
+zip=https://github.com/joyrider3774/waternet/releases/download/v1.0/Waternet.Sega.Master.System.zip | b0abd1c7ca992709c4a3fcb4fb3e8a0ffaf42aa2fe216784d00d683347ba2581
+
+Waternet, Master System | gpgx | waternet.sms | - | 600 | --botao 100:B --botao 200:B --botao 300:B --botao 400:DOWN --botao 440:B --botao 500:RIGHT --botao 540:B --mudar 5 --state --reabrir |  | 27902e993fd3f367 | passa
+
+# Sem --state: o Genesis Plus GX não redesenha os blocos ao carregar o state no Game Gear (emu/docs/testes.md).
+zip=https://github.com/joyrider3774/waternet/releases/download/v1.0/Waternet.Sega.Game.Gear.zip | 16a06f51168717c252b08687abe6dd5980a4090d5cbe228f5e01d4ed28579fee
+
+Waternet, Game Gear | gpgx | waternet.gg | - | 600 | --botao 100:B --botao 200:B --botao 300:B --botao 400:DOWN --botao 440:B --botao 500:RIGHT --botao 540:B --mudar 5 --reabrir |  | ab2e986977f866cf | passa
+
+base=https://raw.githubusercontent.com/yhzmr442/P.C.Engine/09f1eae5328b3bee82c20a3f43caebab0d1773c6/
+
+PC Engine, sample | pce | sample.pce | 42de4bb5acab63b8fc6d8aedc0d1c833a0ea0c75a88cffdeea8a2f26e64c1b8b | 900 | --botao 300:START --mudar 100 --state --reabrir |  | 309a0bd90d66a496 | passa
+PC Engine, sample2 | pce | sample2.pce | 427424814c3afa4aa96b988870f88427240c578acf439da710a2d031f50f69dc | 900 | --mudar 200 --state --reabrir |  | 4b5ad2d55e07715c | passa
+PC Engine, sample3 | pce | sample3.pce | d131c788b67288aa5f3ae15980e69bb91f91a320a49230284fe46b5f055ea72d | 900 | --botao 300:START --mudar 100 --state --reabrir |  | 97da4dbf7a2b9a1c | passa
+
+base=https://raw.githubusercontent.com/chesterbr/2048-2600/35de3c1b3b7bc4c3aadc8cf7fe630050a6984761/
+Atari 2600, 2048 | stella | 2048.bin > 2048.a26 | c85dc2204299b0a29209d3f80ae112678c171dab216719593625647d2436f1e1 | 440 | --botao 200:START --botao 300:RIGHT --botao 360:DOWN --botao 420:LEFT --mudar 100 --state --reabrir |  | 0fef6ec2fc421699 | passa
+
+base=https://raw.githubusercontent.com/a-dietrich/DangerZone/25135e7c75481eec771273be7c3aaea498682969/ROMs/
+Atari 2600, DangerZone | stella | DangerZone.bin > DangerZone.a26 | 5481788d82b05ea039aa045c6546b43c05a02114489c157d7e5dc7c1e45f490a | 900 | --mudar 500 --state --reabrir |  | d5a1fd95a33a96ad | passa
+
+base=https://raw.githubusercontent.com/udibr/tetris26/16c1fad53d5e9fcafd2e498f87e4f2300a3faa49/
+Atari 2600, Tetris26 | stella | tetris.bin > tetris.a26 | 3626726ac4f77516c20f1fbc42d2a9f881da5d362663987e84d11da07d6e27c6 | 900 | --botao 200:START --mudar 500 --state --reabrir |  | a945cce2f947e9ed | passa

@@ -10,19 +10,23 @@ O que isso pega: núcleo quebrado por uma atualização, ajuste errado, leitura 
 ## O executor
 Um programa pequeno em C, `emu/testes/executor/`, ligado ao núcleo (`.so`) pela mesma ponte que o app do 3DS usa (`emu/app/comum/nucleo.c`). Ele abre a ROM, roda N quadros, aperta botões em quadros marcados e no fim informa:
 - o resumo (hash) da última imagem;
-- o texto na tela, lido da memória de vídeo do NES;
+- o texto na tela, lido da memória de vídeo do NES e do Game Boy;
 - quantas amostras de som saíram;
+- quantos quadros por segundo o núcleo faria sem esperar a tela (`velocidade`), usado em desempenho.md;
 - se salvar o estado, continuar e voltar dá a mesma imagem (`--state`);
-- se fechar e abrir de novo no mesmo processo dá a mesma imagem (`--reabrir`).
+- se fechar e abrir de novo no mesmo processo dá a mesma imagem (`--reabrir`);
+- em quantos quadros a imagem mudou, e qual foi o último (`--mudar N`). O teste falha se mudar menos que N vezes ou se a imagem parar nos últimos 120 quadros.
+
+`--opcao CHAVE=VALOR` troca uma opção do núcleo só naquele teste.
 
 O `emu/testes/rodar.py` baixa as ROMs, roda tudo em paralelo e compara. Uma falha mostra no log o texto da tela e os valores. Para ver as imagens: `rodar.sh --fotos <pasta>`.
 
 `emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves, lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo).
 
-Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva uns 15 segundos.
+Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva perto de 40 segundos em 4 processadores: quase tudo é compilar os cinco núcleos, em paralelo. As 141 linhas da lista rodam em 6 segundos.
 
 ## Resultado esperado
-O arquivo `emu/testes/lista.txt` tem uma linha por teste: nome, núcleo, ROM, SHA-256, quadros, opções, texto esperado, hash da imagem e situação.
+O arquivo `emu/testes/lista.txt` tem uma linha por teste: nome, núcleo, ROM, SHA-256, quadros, opções, texto esperado, hash da imagem e situação. Uma linha `base=` diz de onde vêm as ROMs seguintes; `zip=URL | SHA-256` diz que elas estão dentro de um zip. `jogo.bin > jogo.a26` troca a extensão, para o núcleo reconhecer.
 
 A situação é `passa` ou `falha conhecida`. Núcleos rápidos falham de verdade em testes de precisão, então exigir tudo verde seria falso. O job falha se:
 - um teste `passa` deixar de passar;
@@ -50,25 +54,45 @@ O hash só entra na lista depois de alguém olhar a imagem.
 
 Correção do Emu 2: o código de resultado em `$6000` aparece, sim, pelo mapa de memória que o FCEUmm informa ao abrir o jogo. O executor mostra o código quando existe, mas a conferência usa o texto e a imagem, que valem para todas as ROMs.
 
+## Resultado do Emu 3
+
+| Sistema | Núcleo | Testes | Resultado |
+|---|---|---|---|
+| NES | FCEUmm | nestest e blargg, 22 | 18 passam, 4 falhas conhecidas |
+| Game Boy, Color | Gambatte | blargg, 9 | 7 passam (processador, tempo e som, todos). `halt_bug` e `oam_bug` são falhas conhecidas |
+| Game Boy | Gambatte | mooneye, 94 | 58 passam, 36 falhas conhecidas |
+| Game Boy, Color | Gambatte | dmg-acid2, cgb-acid2 e 240p | todos corretos |
+| Master System | Genesis Plus GX | SMSTestSuite (a 240p deste sistema), 3 telas | todas corretas |
+| Master System, Game Gear | Genesis Plus GX | jogo Waternet | entra no jogo e responde |
+| PC Engine | Beetle PCE Fast | 3 jogos de yhzmr442 | mudam e não travam |
+| Atari 2600 | Stella 2014 | 2048, DangerZone e Tetris26 | mudam e não travam |
+
+As falhas do mooneye são de tempo exato (tela, timer, `push` e `rst`) e de troca de banco em cartuchos MBC1 grandes e MBC2. Não houve falha de instrução.
+
+**Defeito achado para o Emu 7 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção é chamar o caminho que refaz a lista inteira quando ela cresceu durante a restauração. No Master System não acontece.
+
 ## ROMs
 Baixadas na hora, no commit ou na versão fixa, com SHA-256 conferido, numa pasta temporária fora do repositório. Nunca vão para commit, artefato, release ou cache do Actions.
 
 | Sistema | ROMs | Origem |
 |---|---|---|
 | NES | nestest, blargg (instr_test-v5, apu_test, ppu_vbl_nmi) | christopherpow/nes-test-roms |
-| NES, GB, GBA | 240p Test Suite | pinobatch/240p-test-mini, release |
-| GB, GBC | blargg | retrio/gb-test-roms |
-| GB, GBC | mooneye-test-suite, dmg-acid2, cgb-acid2 | c-sp/game-boy-test-roms, release |
-| GBA | arm, thumb, memory, save | jsmolka/gba-tests |
-| SNES | CPUTest | PeterLemon/SNES, só a pasta CPUTest |
-| Mega Drive, Master System, Game Gear, PC Engine, Atari 2600 | programas nossos | código em `emu/testes/roms/`, montado na hora |
+| GB, GBC | blargg, mooneye-test-suite, dmg-acid2, cgb-acid2 | c-sp/game-boy-test-roms, release |
+| GB (e depois NES, GBA) | 240p Test Suite | pinobatch/240p-test-mini, release |
+| Master System | SMSTestSuite | sverx/SMSTestSuite, release |
+| Master System, Game Gear | Waternet | joyrider3774/waternet, release |
+| PC Engine | sample, sample2, sample3 | yhzmr442/P.C.Engine |
+| Atari 2600 | 2048, DangerZone, Tetris26 | chesterbr/2048-2600, a-dietrich/DangerZone, udibr/tetris26 |
+| GBA (previsto) | arm, thumb, memory, save | jsmolka/gba-tests |
+| SNES (previsto) | CPUTest | PeterLemon/SNES, só a pasta CPUTest |
+| Mega Drive (previsto) | a escolher no Emu 4: 240p Test Suite ou jogo livre | |
 
-- **Só arquivos da lista são baixados**, um por um. Esses repositórios juntam muita coisa, e alguns têm material derivado de jogos comerciais.
-- **Programas nossos** porque não achei ROM de teste livre já pronta e versionada para esses sistemas. São pequenos: exercitam o processador, desenham o resultado e tocam um tom. Os montadores existem no Debian 12 da imagem: `binutils-m68k-linux-gnu` (Mega Drive), `z80asm` (Master System e Game Gear), `cc65` (PC Engine) e `dasm` (Atari 2600).
-- Nesta sessão não deu para baixar as releases de 240p e mooneye (o acesso da nuvem é restrito). No Actions não deve haver esse bloqueio. O Emu 2 confirma e, se preciso, compila do código.
+- **O zip de Game Boy é baixado inteiro**, mas só os arquivos da lista são tirados dele. Dos outros, só os arquivos da lista são baixados. Esses repositórios juntam muita coisa.
+- **Jogos livres no lugar de programas nossos**, que era o plano do Emu 1: achei jogos prontos, com licença e versão fixa, e eles exercitam muito mais o núcleo.
+- **240p Test Suite de PC Engine:** no GitHub só há o código, que pede um compilador próprio (HuC). O binário fica num site sem endereço fixo por versão. Ficou de fora.
 
 ## Encaixe no build do grupo
-- `emu/preparar.sh` baixa os núcleos (submódulos) e, quando houver programas nossos, instala os montadores.
+- `emu/preparar.sh` baixa os núcleos (submódulos).
 - `emu/compilar.sh` gera os executáveis do 3DS em `$SAIDA`.
 - `emu/testes/rodar.sh` compila os núcleos para Linux e roda a lista. É chamado por `tools/testar-ci.sh`, no job `build`: núcleo quebrado não entra no zip.
 - O job `emu` compila e testa de novo, depois do `build`, e anexa o `.3dsx` e o `.cia` avulsos à pré-release.
@@ -77,4 +101,9 @@ Baixadas na hora, no commit ou na versão fixa, com SHA-256 conferido, numa past
 O app também abre no Azahar, um emulador de 3DS livre, sem nada da Nintendo. Dá para rodar na sessão da nuvem com a imagem `linuxserver/azahar` do Docker Hub, o Xvfb na máquina e o `/opt/azahar/AppRun <arquivo>`. As teclas vão pelo `xdotool` (A, S, Z, X: botões A, B, X, Y; Q e W: L e R; M: START; N: SELECT; T, G, F, H: direcional). Para ter som, basta um `3ds/dspfirm.cdc` com zeros, porque o Azahar não usa o conteúdo.
 
 Não entra no Actions: é conferência manual, para tela, menus, `.cia` e log. Velocidade, clock, HOME Menu e tampa continuam só no console.
+
+**O salto de um programa para outro não funciona no Azahar.** Ele não tem o HOME Menu, que é da Nintendo, e sem ele a libctru usa um recurso do Luma3DS que o Azahar também não tem: a tela fica preta. Para conferir, instale os `.cia` com `-i`, grave um `pedido.txt` e abra o `.app` do núcleo.
+
+Conferido no Emu 3: o menu com os 7 sistemas e a lista de jogos, o pedido que ele grava, cada núcleo abrindo por um pedido com a proporção certa, o save de Master System gravado ao sair, a tentativa de voltar ao menu e o modo Old.
+
 - Tempo: nesta sessão, em 4 processadores, os 9 núcleos levaram 2 min 30 s para Linux, e os do 3DS, tempo parecido. O job tem limite de 60 minutos para o grupo todo. O emulador deve ficar abaixo de 15, com os núcleos já compilados guardados no cache do Actions pela chave do commit e dos ajustes.
