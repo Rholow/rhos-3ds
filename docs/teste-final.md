@@ -159,14 +159,16 @@ Use jogos seus ou homebrew livre: o pacote não traz nenhum. Faça no Old 3DS. S
    | `gg` | Game Gear | `.gg` |
    | `pce` | PC Engine, só cartão HuCard | `.pce` |
    | `a26` | Atari 2600 | `.a26` ou `.bin` |
+   | `snes` | SNES: 3 jogos | `.sfc` ou `.smc` |
+   | `md` | Mega Drive: 3 jogos | `.md`, `.gen`, `.smd` ou `.bin` |
 2. O som precisa do arquivo `3ds/dspfirm.cdc`. Se ele não existir, gere no console: abra o menu da Rosalina (L + ↓ + SELECT), entre em "Ferramentas", depois em "Diversos", e escolha "Salvar o firmware do DSP".
-3. No console, abra o FBI e instale todos os arquivos `rh-emu` da pasta `cias`: são seis.
+3. No console, abra o FBI e instale todos os arquivos `rh-emu` da pasta `cias`: são oito.
    - [ ] No HOME Menu aparece só o ícone "RH Emu", sem um para cada sistema.
 
 **Um jogo de cada sistema**
 
 Abra "RH Emu" no HOME Menu.
-- [ ] A lista mostra os sete sistemas, cada um com o número de jogos. Direcional escolhe, A abre, B volta.
+- [ ] A lista mostra os nove sistemas, cada um com o número de jogos. Direcional escolhe, A abre, B volta.
 
 Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R + START**. Marque o que estiver certo:
 - **Abre:** o jogo aparece, com cores e proporção normais, nítido e sem partes cortadas.
@@ -187,6 +189,31 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 - [ ] Ao fechar um jogo, volta para o "RH Emu", com o cursor no sistema do jogo que estava aberto.
 - [ ] No Atari 2600, START é o RESET do console: é ele que começa o jogo.
 
+**SNES e Mega Drive no New 3DS**, 3 jogos de cada. Se não houver um New à mão, pule esta parte. Marque como na tabela acima. Aqui não aparece aviso nenhum antes do jogo.
+
+| Jogo | abre | botões | som | velocidade |
+|---|---|---|---|---|
+| SNES 1 | [ ] | [ ] | [ ] | [ ] |
+| SNES 2 | [ ] | [ ] | [ ] | [ ] |
+| SNES 3 | [ ] | [ ] | [ ] | [ ] |
+| Mega Drive 1 | [ ] | [ ] | [ ] | [ ] |
+| Mega Drive 2 | [ ] | [ ] | [ ] | [ ] |
+| Mega Drive 3 | [ ] | [ ] | [ ] | [ ] |
+
+- [ ] A tela de baixo mostra "Pular quadros: desligado".
+
+**SNES e Mega Drive no Old 3DS**, 1 jogo de cada. Podem ficar lentos, e o Mega Drive deve ficar bem lento: o teste aqui é o aviso e se dá para jogar.
+
+| Passo | SNES | Mega Drive |
+|---|---|---|
+| Ao abrir o jogo, aparece "Este jogo pode ficar lento neste modelo", com Continuar e Voltar | [ ] | [ ] |
+| "Voltar" volta para a lista de sistemas | [ ] | [ ] |
+| Abra de novo: o aviso aparece outra vez, com "Voltar" já marcado. Escolha "Continuar": o jogo abre, com imagem e som certos | [ ] | [ ] |
+| Feche e abra de novo: agora abre direto, sem o aviso | [ ] | [ ] |
+| A tela de baixo mostra "Pular quadros: ligado". Toque no botão: passa a "desligado", e o jogo fica mais lento ou igual. Toque de novo para ligar | [ ] | [ ] |
+
+- [ ] Anote o que achou da velocidade com o pulo ligado: dá para jogar, ou não?
+
 **Save**, com o jogo que salva no cartucho:
 - [ ] Salve dentro do jogo, feche com L + R + START e abra de novo: o progresso está lá.
 - [ ] Salve, aperte HOME, feche o app pelo HOME Menu e abra de novo: o progresso está lá.
@@ -198,13 +225,11 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
    - [ ] A lista aparece, um jogo de Game Boy abre, e ao fechá-lo volta ao "RH Emu".
 
 **Velocidade medida:** no fim, abra `rhos-3ds/emu/log.txt` no computador. Cada jogo tem uma linha "FPS médio".
-- [ ] No Old 3DS, o log diz "Old 3DS" e 268 MHz. No New, "New 3DS" e 804 MHz.
+- [ ] No Old 3DS, o log diz "Old 3DS" e 268 MHz. No New, "New 3DS" e 804 MHz, e a linha "processador acelerado" mostra perto de 3,0.
 - [ ] **Guarde uma cópia do `log.txt`**: é a primeira medição de verdade no Old, e ela decide o que acelerar depois. Os AVISOS de FPS abaixo de 55 no Old são esperados nos sistemas marcados como lentos.
 - [ ] Nos jogos que foram na velocidade normal, "som falhou" traz 0 ou um número bem pequeno.
 
 **Sistemas que ainda não existem:** o passo a passo entra quando ficarem prontos.
-- [ ] Mega Drive
-- [ ] SNES
 - [ ] Game Boy Advance (no Old 3DS deve ficar lento; ali o caminho principal é o GBA nativo)
 
 **Ícone próprio de cada jogo** (depende do `scan/`)
