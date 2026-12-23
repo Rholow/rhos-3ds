@@ -5,6 +5,7 @@
 #include "strings.h"
 #include "romfsredir.h"
 #include "util.h"
+#include "jogo.h"
 
 static u32 patchMemory(u8 *start, u32 size, const void *pattern, u32 patSize, s32 offset, const void *replace, u32 repSize, u32 count)
 {
@@ -1226,7 +1227,7 @@ void patchCode(u8 *code, u32 size, u32 codeSize, u64 progId, u16 progVer, u32 te
         if (!isSysmodule)
         {
             if(!patcherApplyCodeBpsPatch(code, &codeSize, size, progId)) goto error;
-            if(!applyCodeIpsPatch(code, &codeSize, size, progId)) goto error;
+            if(rhJogoLigado(jogoAjustes.ips, true) && !applyCodeIpsPatch(code, &codeSize, size, progId)) goto error;
             if(!applyCodeUpsPatch(code, &codeSize, size, progId)) goto error;
         }
 
@@ -1242,6 +1243,11 @@ void patchCode(u8 *code, u32 size, u32 codeSize, u64 progId, u16 progVer, u32 te
                 svcKernelSetState(0x10001, ((u32)stateId << 24) | ((u32)countryId << 16) | ((u32)languageId << 8) | ((u32)regionId << 4) | (u32)mask , progId);
             if(!patchLayeredFs(progId, code, size, textSize, roSize, dataSize, roAddress, dataAddress)) goto error;
         }
+    }
+    // RH Luma: o patch .ips ligado só para este jogo, com a opção geral desligada
+    else if(rhJogoLigado(jogoAjustes.ips, false) && !nextGamePatchDisabled)
+    {
+        if(!applyCodeIpsPatch(code, &codeSize, size, progId)) goto error;
     }
 
     nextGamePatchDisabled = false;

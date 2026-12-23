@@ -5,6 +5,7 @@
 #include "ifile.h"
 #include "util.h"
 #include "hbldr.h"
+#include "jogo.h"
 
 #define SYSMODULE_CXI_COOKIE_MASK 0xEEEE000000000000ull
 
@@ -288,6 +289,7 @@ static Result PLGLDR_LoadPlugin(u32 processID, bool isHomebrew)
         bool enabled = false;
 
         PLGLDR__IsPluginLoaderEnabled(&enabled);
+        enabled = rhJogoLigado(jogoAjustes.plugin, enabled);
         if (!enabled) {
             return 0;
         }
@@ -297,7 +299,7 @@ static Result PLGLDR_LoadPlugin(u32 processID, bool isHomebrew)
 
     cmdbuf[0] = IPC_MakeHeader(1, 2, 0);
     cmdbuf[1] = processID;
-    cmdbuf[2] = isHomebrew;
+    cmdbuf[2] = (isHomebrew ? 1 : 0) | jogoEscolhaPlugin();
     return svcSendSyncRequest(plgldrHandle);
 }
 
@@ -479,6 +481,8 @@ static Result LoadProcess(Handle *process, u64 programHandle)
 {
     Result res = 0;
     TRY(GetProgramInfo(programHandle));
+
+    jogoCarregarAjustes(&g_exheaderInfo);
 
     if (hbldrIs3dsxTitle(g_exheaderInfo.aci.local_caps.title_id))
         return assertSuccess(hbldrLoadProcess(process, &g_exheaderInfo));

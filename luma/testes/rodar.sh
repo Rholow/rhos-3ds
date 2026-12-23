@@ -5,10 +5,12 @@ cd "$(dirname "$0")/.."
 python3 testes/conferir_firm.py saida/boot.firm
 python3 testes/conferir_menu.py sysmodules/rosalina/rosalina.elf
 
-# Leitura e escrita do luma/rh/config.ini, no gcc do próprio build.
+# Leitura e escrita do luma/rh/config.ini e dos ajustes por jogo, no gcc do próprio build.
 teste="$(mktemp)"; trap 'rm -f "$teste"' EXIT
-gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined -o "$teste" testes/config.c
-"$teste"
+for t in config jogo; do
+  gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined -o "$teste" "testes/$t.c"
+  "$teste"
+done
 cmp arm9/data/config_template.ini sysmodules/rosalina/data/config_template.ini
 
 # Old ou New 3DS: só o rhIsN3DS(), de include/rh_modelo.h, decide. O hbldr.c converte o tipo de memória, não detecta.

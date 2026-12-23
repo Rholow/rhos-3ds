@@ -9,6 +9,7 @@
 #include "memory.h"
 #include "sleep.h"
 #include "task_runner.h"
+#include "rh_jogo.h"
 
 #define PLGLDR_VERSION (SYSTEM_VERSION(1, 0, 2))
 
@@ -157,7 +158,9 @@ void     PluginLoader__HandleCommands(void *_ctx)
                 TaskRunner_RunTask(j_PluginLoader__SetMode3AppMode, NULL, 0);
 
             bool flash = !(ctx->useUserLoadParameters && ctx->userLoadParameters.noFlash);
-            if (ctx->isEnabled && TryToLoadPlugin(ctx->target, cmdbuf[2]))
+            // RH Luma: a escolha do jogo, que o loader leu, vale no lugar da opção geral
+            bool ligado = (cmdbuf[2] & RH_PLG_ESCOLHIDO) ? (cmdbuf[2] & RH_PLG_LIGADO) != 0 : ctx->isEnabled;
+            if (ligado && TryToLoadPlugin(ctx->target, (cmdbuf[2] & 1) != 0))
             {
                 if (flash)
                 {

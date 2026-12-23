@@ -72,8 +72,8 @@ Prompt Luma 4 (desempenho):
 Prompt Luma 5 (ajustes por jogo), plano em luma/docs/por-jogo.md:
 - [x] 1. Plano: arquivo por title ID, formato e como o loader aplica
 - [ ] 2. Seção Jogo atual
-- [ ] 3. Aplicar ao abrir o jogo
-- [ ] 4. Arquivo corrompido vira `.bak`
+- [x] 3. Aplicar ao abrir o jogo
+- [x] 4. Arquivo corrompido vira `.bak`
 - [ ] 5. "Abra um jogo para ajustar" fora de um jogo
 - [ ] 6. Actions e pré-release
 - [ ] 7. Seção "RH Luma: ajustes por jogo" em docs/teste-final.md

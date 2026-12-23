@@ -29,6 +29,7 @@
 #include "synchronization.h"
 #include "ipc.h"
 #include "debug.h"
+#include "rh_jogo.h"
 
 #define MAX_DEBUG 3
 
@@ -36,6 +37,11 @@ static u32 nbEnabled = 0;
 static u32 maskedPids[MAX_DEBUG];
 static u32 masks[MAX_DEBUG][8] = {0};
 static bool forceBetterSoc = false;
+
+// RH Luma: clock e L2 escolhidos só para o jogo aberto (0 sem escolha), e o último pedido do sistema
+static u32 cpuDoJogo = 0;
+static u32 cpuPedido = 0;
+static bool cpuFoiPedido = false;
 
 u8 svcSignalingEnabled = 0;
 
@@ -109,7 +115,25 @@ Result KernelSetStateHook(u32 type, u32 varg1, u32 varg2, u32 varg3)
             else if (varg1 & (1 << 3)) // Unlock faster speed
                 forceBetterSoc = false;
             else
+            {
+                cpuPedido = varg1;
+                cpuFoiPedido = true;
+                if (cpuDoJogo != 0)
+                    varg1 = cpuDoJogo & 3;
                 res = KernelSetState(type, forceBetterSoc ? 3 : varg1, varg2, varg3);
+            }
+            break;
+        }
+        case RH_CPU_JOGO:
+        {
+            u32 novo = (varg1 & RH_CPU_JOGO_VALE) ? varg1 : 0;
+            if (!isN3DS || novo == cpuDoJogo)
+                break;
+            cpuDoJogo = novo;
+            if (novo != 0)
+                res = KernelSetState(0xA, forceBetterSoc ? 3 : novo & 3, 0, 0);
+            else if (cpuFoiPedido)
+                res = KernelSetState(0xA, forceBetterSoc ? 3 : cpuPedido, 0, 0);
             break;
         }
         case 0x10000:

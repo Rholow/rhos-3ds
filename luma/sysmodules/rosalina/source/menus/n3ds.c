@@ -32,6 +32,7 @@
 #include "menu.h"
 #include "n3ds.h"
 #include "draw.h"
+#include "rh_jogo.h"
 
 static char clkRateBuf[128 + 1];
 
@@ -90,12 +91,19 @@ void N3DSMenu_UpdateStatus(void)
     }
 }
 
+// O que se muda aqui vale na hora, no lugar da escolha do jogo aberto, até ele ser aberto de novo
+static void mudarCpu(u32 bits)
+{
+    svcKernelSetState(RH_CPU_JOGO, 0);
+    svcKernelSetState(10, bits);
+}
+
 void N3DSMenu_ChangeClockRate(void)
 {
     N3DSMenu_UpdateStatus();
 
     s64 newBitMask = (L2CacheEnabled << 1) | ((clkRate != 268 ? 1 : 0) ^ 1);
-    svcKernelSetState(10, (u32)newBitMask);
+    mudarCpu((u32)newBitMask);
 
     N3DSMenu_UpdateStatus();
 }
@@ -105,7 +113,7 @@ void N3DSMenu_EnableDisableL2Cache(void)
     N3DSMenu_UpdateStatus();
 
     s64 newBitMask = ((L2CacheEnabled ^ 1) << 1) | (clkRate != 268 ? 1 : 0);
-    svcKernelSetState(10, (u32)newBitMask);
+    mudarCpu((u32)newBitMask);
 
     N3DSMenu_UpdateStatus();
 }

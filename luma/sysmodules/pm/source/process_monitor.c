@@ -7,6 +7,8 @@
 #include "manager.h"
 #include "util.h"
 #include "luma_shared_config.h"
+#include "luma.h"
+#include "rh_jogo.h"
 
 static void cleanupProcess(ProcessData *process)
 {
@@ -32,6 +34,10 @@ static void cleanupProcess(ProcessData *process)
     if (g_manager.runningApplicationData != NULL && process->handle == g_manager.runningApplicationData->handle) {
         if (IS_N3DS && OS_KernelConfig->app_memtype == 6) {
             assertSuccess(resetAppMemLimit());
+        }
+        // RH Luma: o clock escolhido só para este jogo acaba com ele. Sem escolha, não faz nada
+        if (IS_N3DS && hasKExt()) {
+            svcKernelSetState(RH_CPU_JOGO, 0);
         }
         g_manager.runningApplicationData = NULL;
 
