@@ -28,5 +28,6 @@ Roda jogos de consoles antigos a partir do microSD, abertos por um ícone do HOM
 | `docs/contrato-abertura.md` | como um ícone do HOME Menu abre um jogo |
 | `docs/microsd.md` | pastas em `sdmc:/rhos-3ds/emu/` |
 | `docs/testes.md` | teste automático sem console |
+| `docs/desempenho.md` | velocidade medida e estimativa para o Old |
 | `docs/decisoes.md` | decisões desta pasta |
 | `docs/origem.md` | código de terceiros: origem, versão, commit, licença |
