@@ -7,3 +7,5 @@ rh-emu-gambatte.cia 000400000ff3e300
 rh-emu-gpgx.cia 000400000ff3e500
 rh-emu-pce.cia 000400000ff3e600
 rh-emu-stella.cia 000400000ff3e700
+rh-emu-snes2002.cia 000400000ff3e800
+rh-emu-snes2005.cia 000400000ff3e900
