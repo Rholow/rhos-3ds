@@ -16,7 +16,7 @@ Medido em 23/12/2026, com os commits de origem.md. **Nada aqui foi medido num 3D
 | SNES | Snes9x 2002 no Old, 2005 no New | 8.469 a 9.259 (2005) | **perto de 30** desenhando tudo, mais com o pulo de quadros | **40 a 60**, e menos nos jogos com chip especial |
 | Mega Drive | Genesis Plus GX | 4.353 a 4.505 | **18 a 31** desenhando tudo; o jogo anda a **25 a 43** pulando 3 de cada 4 quadros | 55 a 60 |
 
-**Conclusão:** no Old, só Game Boy e Game Boy Color devem ir bem do jeito que está. NES fica no limite. Master System, Game Gear, Atari 2600 e PC Engine devem ficar lentos em parte dos jogos. **O Mega Drive no Old fica em câmera lenta mesmo pulando quadros:** o desenho é só um terço do trabalho. A saída é o PicoDrive, no Emu 5.
+**Conclusão:** no Old, só Game Boy e Game Boy Color devem ir bem do jeito que está. NES fica no limite. Master System, Game Gear, Atari 2600 e PC Engine devem ficar lentos em parte dos jogos. **O Mega Drive no Old fica em câmera lenta mesmo pulando quadros:** o desenho é só um terço do trabalho. A saída é o PicoDrive, no Emu 6.
 
 SNES e Mega Drive pulam quadros sozinhos no Old. Nos outros sistemas, ou quando nem o pulo resolve, o jogo inteiro anda devagar e o som fica mais grave.
 
@@ -111,15 +111,39 @@ Os núcleos caem quase todos entre 2 e 3,4 ciclos por instrução. A estimativa 
 - A conta não inclui o som, o envio da imagem e o sistema do console, que tiram uma pequena parte.
 - O New tem o triplo do clock e cache L2: a mesma conta, sem contar o L2, dá mais de 60 em todos na média, menos o PC Engine na pior ponta (56).
 
+## Filtros de tela (Emu 5)
+Tempo para montar um quadro na tela, sem contar o núcleo. É o tempo do processador que o próprio programa grava no log, rodando no Azahar em modo Old, com a média de uns 400 quadros. O Azahar conta perto de um ciclo por instrução, então a coluna "Old, no pior caso" multiplica por 3,4, a pior ponta da conta acima.
+
+| Jogo | Imagem | Processador, no Azahar | Old, no pior caso | Pontos que a GPU pinta |
+|---|---|---|---|---|
+| NES | Emu 4 | 0,08 ms | 0,27 ms | 57 mil |
+| NES | **Nítido** (padrão) | 0,09 ms | 0,31 ms | 57 mil |
+| NES | Suave, com a borda na cor do jogo | 0,09 ms | 0,31 ms | 75 mil |
+| NES | CRT | 0,13 ms | 0,44 ms | 150 mil |
+| NES | Nítido, Esticada | 0,11 ms | 0,37 ms | 325 mil |
+| Game Boy | Emu 4 | 0,11 ms | 0,37 ms | 156 mil |
+| Game Boy | **Suave** (padrão) | 0,09 ms | 0,31 ms | 64 mil |
+| Game Boy | Nítido, Esticada, com a cor do jogo | 0,11 ms | 0,37 ms | 234 mil |
+| SNES | Emu 4 | 0,11 ms | 0,37 ms | 180 mil |
+| SNES | **Nítido** (padrão), com a cor do jogo | 0,09 ms | 0,31 ms | 57 mil |
+| SNES | CRT, com a cor do jogo | 0,14 ms | 0,48 ms | 150 mil |
+
+- **Nenhum filtro deve tirar FPS no Old.** Um quadro a 60 FPS dura 16,7 ms. O CRT, o mais caro, soma até 0,17 ms ao que o NES gastava no Emu 4: 1% de um quadro, ou meio FPS num jogo que já esteja no limite.
+- **Nos sistemas do Emu 3, o padrão novo custa o mesmo ou menos.** O Suave é desenhado direto. No Emu 4, a imagem que precisava crescer passava duas vezes pela GPU.
+- **Quem trabalha é a GPU, ao mesmo tempo que o processador.** O pior caso, 325 mil pontos, levaria 1,2 ms mesmo se ela pintasse só um ponto por ciclo. É uma conta, não uma medida: o Azahar não mede a GPU.
+- **O tempo do núcleo não mudou:** 9,2 ms no NES, 5,9 no Game Boy e 4,1 no SNES, antes e depois, em todos os filtros.
+- **A cor da borda sai de graça.** São 192 pontos lidos da imagem a cada 8 quadros, e a borda é só a cor de fundo da tela.
+- **O log do console traz a medida de verdade:** uma linha "imagem (filtro, proporção, borda)" por combinação usada, com o tempo do processador e o da GPU.
+
 ## O que fazer com isso
 
 | Sistema | Caminho | Etapa |
 |---|---|---|
-| NES | QuickNES no Old: metade das instruções do FCEUmm na medição do Emu 1, com relato de 60 | Emu 5 |
-| Mega Drive | PicoDrive no Old: relato de ~40, contra ~15 do Genesis Plus GX | Emu 5 |
-| Master System, Game Gear | medir o PicoDrive com esta mesma ferramenta e trocar no Old se compensar | Emu 5 |
-| PC Engine | o custo está espalhado: tem de 3 a 15 vezes mais falhas de cache que os outros. Testar otimização por tamanho e opções do núcleo | Emu 8 |
-| Atari 2600 | opções do núcleo e do som | Emu 8 |
-| Todos | som e vídeo no segundo processador, e o pulo de quadros automático nos outros sistemas | Emu 8 |
+| NES | QuickNES no Old: metade das instruções do FCEUmm na medição do Emu 1, com relato de 60 | Emu 6 |
+| Mega Drive | PicoDrive no Old: relato de ~40, contra ~15 do Genesis Plus GX | Emu 6 |
+| Master System, Game Gear | medir o PicoDrive com esta mesma ferramenta e trocar no Old se compensar | Emu 6 |
+| PC Engine | o custo está espalhado: tem de 3 a 15 vezes mais falhas de cache que os outros. Testar otimização por tamanho e opções do núcleo | Emu 9 |
+| Atari 2600 | opções do núcleo e do som | Emu 9 |
+| Todos | som e vídeo no segundo processador, e o pulo de quadros automático nos outros sistemas | Emu 9 |
 
 Cada mudança de velocidade traz a contagem de antes e de depois, com as mesmas ROMs.
