@@ -12,7 +12,7 @@ Emu 6 concluído em 23/12/2026: avanço rápido, câmera lenta, save states, sav
 - [x] 7. Seção Emulador do teste final
 - [x] 8. Planos em dia
 
-**Falta o build no Actions.** O GitHub recusa os builds desde o 38 por cobrança da conta, e a pré-release ainda é a do build 37, sem o Emu 6. Na sessão, os oito `.cia` compilaram e todos os testes passaram. Com a cobrança resolvida, rode o workflow `build` e confira os oito `.cia` na rhos3ds-teste.
+**Build 41 verde** (commit af47a9b): os testes passaram no Actions, e os oito `.cia` estão na rhos3ds-teste.
 
 **Conferido no emulador Azahar** (não no console), em Old e New: as telas novas, o avanço, a câmera lenta, os states entre uma abertura e outra, a troca de atalho e o save a cada 60 s, em NES, SNES, Mega Drive e Game Boy.
 
