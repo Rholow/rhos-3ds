@@ -14,7 +14,7 @@ Repita no Old 3DS e, se houver um à mão, no New 3DS. O app já vem no pacote, 
 - [ ] No computador, abrir `/3ds/3ds-transfer/log.txt` no microSD. Entre elas ficam as linhas da rede. Cada abertura tem uma linha com data, hora, versão e modelo certo (`Old 3DS` ou `New 3DS`), e cada saída tem outra:
 
 ```
-2026-12-22 14:03:05 3ds-transfer v0.2.0 aberto, modelo: Old 3DS
+2026-12-22 14:03:05 3ds-transfer v0.3.0 aberto, modelo: Old 3DS
 2026-12-22 14:03:20 3ds-transfer fechado
 ```
 
@@ -24,7 +24,7 @@ Repita no Old 3DS e, se houver um à mão, no New 3DS. O celular precisa estar n
 
 **QR Code**
 - [ ] Com o Wi-Fi ligado, abrir o app: em alguns segundos a tela de cima mostra o QR Code com borda branca e o endereço embaixo, como `http://192.168.0.10:8080`. A de baixo mostra "Aguardando".
-- [ ] Ler o QR Code com a câmera do celular e abrir o endereço: aparece uma página com "3ds-transfer" e "Conectado ao 3DS". Se o T3 já estiver pronto, aparece a página dele.
+- [ ] Ler o QR Code com a câmera do celular e abrir o endereço: aparece a página do 3ds-transfer, com o botão "Escolher arquivos".
 - [ ] Nesse momento a tela de baixo mostra "Conectado" e, alguns segundos depois, volta para "Aguardando".
 - [ ] Digitar o mesmo endereço no navegador do computador: abre a mesma página.
 
@@ -43,3 +43,52 @@ Repita no Old 3DS e, se houver um à mão, no New 3DS. O celular precisa estar n
 - [ ] A tela de baixo mostra o modelo certo: "Old 3DS" (também no 2DS original) ou "New 3DS" (também no New 2DS XL).
 - [ ] No log, a linha "Thread de rede" diz `núcleo 0` no Old 3DS. No New 3DS, diz `núcleo 2`; se disser `núcleo 0`, o app funciona do mesmo jeito, mas anote.
 - [ ] No log, a linha "Servidor em" mostra o endereço que apareceu na tela.
+
+## Envio pela página (T3)
+
+Faça depois do teste "Rede e QR". Repita no Old 3DS e, se houver um à mão, no New 3DS. Use arquivos seus e tenha espaço livre no microSD.
+
+**Arquivo pequeno**
+- [ ] Abrir o app, ler o QR Code e tocar em "Escolher arquivos". Escolher um arquivo pequeno, de preferência com acento no nome, como `Ação.3dsx`. Ele aparece na lista com um destino já sugerido.
+- [ ] Tocar em "Enviar": a página termina com "Concluído! 1 arquivo enviado." e mostra onde gravou. O 3DS mostra "Concluído" e "1 arquivo recebido".
+
+**Arquivo de mais de 500 MB**
+- [ ] Enviar um `.cia` com mais de 500 MB. A 1 MB/s, leva uns 9 minutos. Deixe a tela do celular ligada.
+- [ ] Durante o envio, a página mostra barra, MB/s e tempo que falta. O 3DS mostra nome, barra, MB/s e "Último da fila".
+- [ ] No meio do envio, fechar a tampa por 1 minuto e abrir: o envio continuou.
+- [ ] No fim, instalar o `.cia` com o FBI, a partir de `sdmc:/cia/`: instala sem erro.
+
+**Vários de uma vez**
+- [ ] Escolher uns cinco arquivos de tipos diferentes e enviar. O 3DS mostra "Faltam 4 na fila", e o número vai caindo.
+- [ ] No fim, os dois lados mostram o total certo de arquivos.
+- [ ] Com um envio andando, abrir a página em outro aparelho e enviar um arquivo: ele mostra "Esperando a vez" e entra quando o outro termina.
+
+**Cada destino**
+- [ ] `.cia`: a página sugere "Jogos e apps", e o arquivo vai para `/cia/`.
+- [ ] `.3dsx`: sugere "Homebrew", vai para `/3ds/`, e o app aparece no Homebrew Launcher.
+- [ ] `.zip` de tema: sugere "Temas" e vai para `/Themes/`.
+- [ ] `.sav`: sugere "Saves" e vai para `/3ds/Checkpoint/saves/`.
+- [ ] "Outro", com a pasta `sdmc:/teste envio/`: a pasta é criada, e o arquivo está nela.
+- [ ] "Outro", com `../teste`: a página recusa com "Pasta inválida".
+
+**Cancelar e cair**
+- [ ] Tocar em "Cancelar" no meio de um envio: o 3DS mostra "O envio falhou", e não sobra o arquivo `3ds-transfer.parte` na pasta.
+- [ ] Desligar o Wi-Fi do 3DS no meio de um envio: a página avisa que a conexão caiu. Ligar de novo, esperar o QR Code voltar e tocar em "Tentar de novo": o envio funciona.
+- [ ] START no meio de um envio: o app fecha em poucos segundos, sem travar.
+
+**Velocidade**, no arquivo `/3ds/3ds-transfer/log.txt`. Cada arquivo tem duas linhas, como nestes números inventados:
+
+```
+2026-12-22 14:20:11 Recebido: jogo.cia, 512,00 MB em 530,1 s, 0,96 MB/s
+2026-12-22 14:20:11   microSD: 81000 ms no total, bloco mais lento 210 ms; rede: janela 64 KB, leitura média 9000 bytes
+```
+
+Anote as duas linhas do arquivo de mais de 500 MB em cada console:
+
+| Console | MB/s | microSD: total | Bloco mais lento | Janela | Leitura média |
+|---|---|---|---|---|---|
+| Old 3DS | | | | | |
+| New 3DS | | | | | |
+
+- [ ] A velocidade fica perto de 1 MB/s. Se ficar bem abaixo, repita com o console perto do roteador e anote as duas medidas.
+- [ ] Não há no log a linha "O Wi-Fi não ficou só para o app". Se houver, anote o código.

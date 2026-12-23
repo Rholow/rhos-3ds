@@ -30,6 +30,6 @@ Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `transfer/` do docs
 | `romfs/` | arquivos embutidos no app (só entra no build se tiver algo dentro) |
 | `gfx/` | ícone, banner e imagens de origem |
 | `tools/` | scripts desta pasta |
-| `testes/` | testes do `source/core/` e o `rodar.sh`, chamado pelo teste do grupo |
+| `testes/` | testes do `source/core/`, com pedidos gravados de navegadores em `pedidos/`, e o `rodar.sh`, chamado pelo teste do grupo |
 | `docs/` | decisões, origem dos componentes e teste final |
 | `build/` | saída da compilação, nunca versionada |

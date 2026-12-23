@@ -8,7 +8,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 |---|---|---|---|
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
-| 2 | 3ds-transfer | transfer/ | em andamento: T1 e T2 feitos, falta do T3 em diante |
+| 2 | 3ds-transfer | transfer/ | em andamento: T1 a T3 feitos, falta do T4 em diante |
 | 3 | 3ds-emu | emu/ | em andamento: Emu 1 e 2 de 9 feitos |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
@@ -90,13 +90,25 @@ Prompt T2 (rede, QR Code e tela):
 - [x] 8. Seção "Rede e QR (T2)" em transfer/docs/teste-final.md
 - [x] 9. Plano em dia
 
-Onde parou: T2 concluído. O app acha o Wi-Fi, abre o servidor na porta 8080 (ou até a 8089), mostra o QR Code e o status, e não dorme com a tampa fechada. O navegador recebe só uma página provisória: ainda não há envio de arquivos nem `.cia`. Nada foi testado no console, só compilado e testado no que roda sem ele.
+Prompt T3 (servidor, página de envio e progresso):
+- [x] 1. Servidor HTTP com fila, e parser testado com pedidos gravados
+- [x] 2. Página de envio na romfs
+- [x] 3. Destinos em `sdmc:/3ds/3ds-transfer/destinos.ini`
+- [x] 4. Gravação em blocos de 128 KB, com recusa acima de 4 GB
+- [x] 5. Progresso na página e no 3DS
+- [x] 6. Vários arquivos na fila e velocidade no log
+- [x] 7. Seção "Envio pela página (T3)" em transfer/docs/teste-final.md
+- [x] 8. Plano em dia
 
-Para o T3: o servidor está em `transfer/source/core/servidor.c`, testado com conexões de verdade em `transfer/testes/testes.c`. A página provisória e a leitura do pedido são trocadas ali. O estado "Recebendo" já existe em `transfer/include/rede.h` e na tela, e falta alguém usar.
+Onde parou: T3 concluído, app na versão 0.3.0. O celular ou o PC abre a página pelo QR Code e envia um ou vários arquivos para a pasta certa. Conferido no Chromium e no emulador Azahar (Old e New), inclusive com um arquivo de 610 MB. Nada foi testado no console, no Safari ou no Firefox, e a velocidade de verdade só sai no teste final.
 
-O `.cia` precisa de title ID, ícone e banner, e do cadastro em pack/cias-nossas.txt. Ver transfer/docs/decisoes.md.
+Para o T4:
+- O texto do prompt T4 não está no repositório.
+- Ainda falta o `.cia`, que precisa de title ID, ícone, banner e cadastro em pack/cias-nossas.txt. O FTP opcional do transfer/CLAUDE.md também não existe.
+- As rotas do servidor estão no começo de `transfer/source/core/servidor.h`. Para ver a página num navegador da sessão, use `transfer/tools/servir.c`.
+- As ROMs do `emu/` ficam em `sdmc:/rhos-3ds/roms/<sistema>/`. O `destinos.ini` tem só os destinos pedidos no T3; dá para acrescentar uma seção por sistema.
 
-Próximo passo: Prompt T3.
+Próximo passo: Prompt T4.
 
 ## emu/
 
