@@ -9,7 +9,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | pronto: T1 a T5 feitos |
-| 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 4 de 9 feitos |
+| 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 5 de 10 feitos |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
 | 6 | fechamento com a release v0.1 | todas | a fazer |
@@ -149,19 +149,16 @@ Para o fechamento: o pacote não traz o FBI, e sem ele os `.cia` do grupo não s
 
 ## emu/
 
-Prompt Emu 4 (SNES e Mega Drive, com detecção de Old e New):
-- [x] 1. Snes9x 2002 (Old) e 2005 (New), e Mega Drive no Genesis Plus GX
-- [x] 2. New: 804 MHz e cache L2 sempre ligados
-- [x] 3. Old: aviso "Este jogo pode ficar lento neste modelo", com a escolha gravada por jogo
-- [x] 4. Pulo de quadros automático nesses dois sistemas
-- [x] 5. Vídeo e som mais leves
-- [x] 6. Testes com a 240p Test Suite: 161 no total, de nove sistemas
-- [x] 7. Seção Emulador em docs/teste-final.md
-- [x] 8. Plano em dia
+Prompt Emu 5 (filtros de tela):
+- [x] 1. Nítido, Suave e CRT (Fraca, Média, Forte), por jogo e com padrão por sistema
+- [x] 2. Proporção Original ou Esticada, e borda Preta ou Cor do jogo
+- [x] 3. Custo medido: até 0,17 ms a mais por quadro no Old, 1% de um quadro
+- [x] 4. Seção Emulador em docs/teste-final.md: cada filtro em NES e SNES
+- [x] 5. Plano em dia
 
-Feito antes: Emu 1 (estudo e contrato de abertura), Emu 2 (app base com o NES) e Emu 3 (sistemas leves e o menu `rh-emu`).
-Onde parou: nada pela metade. Build 34 verde, com os oito `.cia` na rhos3ds-teste. Conferido num emulador de 3DS, menos o salto de um programa para outro e a velocidade, que só o console mostra. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
-Próximo passo: Emu 5, com QuickNES e PicoDrive para o Old. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
+Feito antes: Emu 1 (estudo e contrato de abertura), Emu 2 (app base com o NES), Emu 3 (sistemas leves e o menu `rh-emu`) e Emu 4 (SNES e Mega Drive, com detecção de Old e New).
+Onde parou: nada pela metade. Os filtros foram conferidos num emulador de 3DS, e não no console. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
+Próximo passo: Emu 6, com QuickNES e PicoDrive para o Old. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
 
 Para o `scan/`: o ícone de cada jogo segue [emu/docs/contrato-abertura.md](../emu/docs/contrato-abertura.md), e o `nucleos.txt` já vem no pacote. O SNES tem um title ID para o Old e outro para o New, nas duas colunas do `nucleos.txt`. Os unique IDs de `0xFF3E0` a `0xFF3EF` são do emulador; os ícones precisam de outra faixa.
 Para o `transfer/` e o `scan/`: os jogos ficam em `sdmc:/rhos-3ds/roms/<sistema>/`, com `nes`, `gb`, `gbc`, `sms`, `gg`, `pce`, `a26`, `snes` e `md`. O Atari 2600 é `a26`, e não mais `a2600`.
