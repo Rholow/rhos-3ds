@@ -28,6 +28,7 @@
 
 #include <3ds.h>
 #include "3dsx.h"
+#include "patcher.h"
 #include "memory.h"
 
 #define Log_PrintP(...) ((void)0)
@@ -236,8 +237,6 @@ Handle Ldr_CodesetFrom3dsx(const char* name, u32* codePages, u32 baseAddr, IFile
         pst->pSrvOverride = extraPageAddr + 0xFFC;
         pst->pArgList = extraPageAddr;
         pst->runFlags |= RUNFLAG_APTCHAINLOAD;
-        s64 dummy;
-        bool isN3DS = svcGetSystemInfo(&dummy, 0x10001, 0) == 0;
         if (isN3DS)
         {
             pst->heapSize = 48*1024*1024;

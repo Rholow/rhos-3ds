@@ -4,11 +4,12 @@
 #include <3ds/result.h>
 #include <3ds/os.h>
 #include <3ds/srv.h>
+#include "rh_modelo.h"
 
 #define REG32(reg)              (*(vu32 *)reg)
 #define REG64(reg)              (*(vu64 *)reg)
 
-#define IS_N3DS                 (OS_KernelConfig->app_memtype >= 6) // APPMEMTYPE. Hacky but doesn't use APT
+#define IS_N3DS                 (rhIsN3DS())
 #define N3DS_TID_MASK           0xF0000000ULL
 #define N3DS_TID_BIT            0x20000000ULL
 

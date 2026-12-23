@@ -63,15 +63,16 @@ Cuidados:
 - No Old 3DS a chamada `0x10001` devolve erro, e nada disso aparece.
 
 ## 4. Detecção Old/New
-| Parte | Como detecta |
-|---|---|
-| `arm9/` | `ISN3DS`: bit 1 do registrador `0x10140FFC` (`arm9/source/types.h`) |
-| `k11_extension/` | `isN3DS`: 4 núcleos (`K/main.c`) |
-| `rosalina` | `isN3DS`: a chamada `0x10001, 0` funciona (`R/main.c`) |
-| `loader` | `isN3DS`: `svcGetSystemInfo(&x, 0x10000, 0x201)` (`L/main.c`) |
-| `pm` | `IS_N3DS`: tipo de memória de aplicativo maior ou igual a 6 (`sysmodules/pm/source/util.h`) |
+Uma função só, `rhIsN3DS()`, em `include/rh_modelo.h`. O `testes/rodar.sh` falha se aparecer outra detecção no código.
 
-Em código novo, reaproveite a variável da parte em que estiver. O New 2DS XL é um New 3DS sem 3D: `N3DSMenu_CheckNotN2dsXl`, em `R/menus/n3ds.c`. O 2DS conta como Old 3DS.
+| Parte | De onde a função tira a resposta | Onde o resultado fica |
+|---|---|---|
+| `arm9/` | registrador `0x10140FFC`, bit 1: é a leitura do hardware | `ISN3DS` (`arm9/source/types.h`) |
+| `k11_extension/` | `cfwInfo.flags`, que o arm9 preencheu | `isN3DS` (`K/main.c`) |
+| `rosalina` e `loader` | `svcGetSystemInfo(&x, 0x10000, 0x201)`, que devolve o mesmo bit | `isN3DS` (`R/main.c`, `L/main.c`) |
+| `pm` | igual | `IS_N3DS` (`sysmodules/pm/source/util.h`) |
+
+Em código novo, use a variável da parte em que estiver. O New 2DS XL é um New 3DS sem 3D: `N3DSMenu_CheckNotN2dsXl`, em `R/menus/n3ds.c`. O 2DS conta como Old 3DS. Homebrews continuam vendo a chamada `0x10001`, que só responde no New 3DS.
 
 ## 5. Serviços em segundo plano da Rosalina
 Todos começam no `main` de `R/main.c`.

@@ -20,7 +20,7 @@ TARGET		:=	$(notdir $(CURDIR))
 BUILD		:=	build
 SOURCES		:=	source source/svc
 DATA		:=	data
-INCLUDES	:=	include include/svc
+INCLUDES	:=	include include/svc ../include
 
 #---------------------------------------------------------------------------------
 # options for code generation

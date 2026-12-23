@@ -249,7 +249,7 @@ u32 installK11Extension(u8 *pos, u32 size, bool needToInitSd, u32 baseK11VA, u32
     info->versionBuild = VERSION_BUILD;
 
     if(ISRELEASE) info->flags = 1;
-    if(ISN3DS) info->flags |= 1 << 4;
+    if(ISN3DS) info->flags |= RH_FLAG_N3DS;
     if(needToInitSd) info->flags |= 1 << 5;
     if(isSdMode) info->flags |= 1 << 6;
 

@@ -46,6 +46,7 @@
 
 #include "task_runner.h"
 #include "plugin.h"
+#include "rh_modelo.h"
 
 bool isN3DS;
 
@@ -83,7 +84,7 @@ void initSystem(void)
     __sync_init();
     mappableInit(0x10000000, 0x14000000);
 
-    isN3DS = svcGetSystemInfo(&out, 0x10001, 0) == 0;
+    isN3DS = rhIsN3DS();
 
     svcGetSystemInfo(&out, 0x10000, 0x101);
     menuCombo = out == 0 ? DEFAULT_MENU_COMBO : (u32)out;

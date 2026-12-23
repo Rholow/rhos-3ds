@@ -36,3 +36,6 @@ A árvore nova e o lugar de cada função estão em [menu-rh.md](menu-rh.md).
 - **Navegação testada na sessão, fora do console:** o `menuShow` e os menus reais, com botões simulados, em 496 roteiros. Todas as funções visíveis no Old 3DS (43) e no New 3DS (48) abrem pelos botões, e B sempre volta.
 - **`Menu` do tamanho dos itens que tem**, em vez de 25 fixos. O menu novo ocupa 4 KB a menos que o original, em vez de mais.
 - **Passar da memória original só avisa, não derruba o build.** As próximas funções vão precisar de espaço, e uma libctru nova também muda o tamanho.
+
+## Luma 4: desempenho
+- **Detecção Old/New numa função só**, `rhIsN3DS()`, em `include/rh_modelo.h`. O arm9 lê o hardware uma vez, e as outras partes recebem esse resultado. Antes eram cinco testes diferentes.

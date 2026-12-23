@@ -31,6 +31,7 @@
 #include "svc.h"
 #include "svc/ConnectToPort.h"
 #include "svcHandler.h"
+#include "rh_modelo.h"
 
 #define K11EXT_VA         0x70000000
 
@@ -380,7 +381,7 @@ void main(FcramLayout *layout, KCoreContext *ctxs)
 
     __asm__ __volatile__("mrc p15, 0, %0, c2, c0, 2" : "=r"(TTBCR_));
     TTBCR = TTBCR_;
-    isN3DS = getNumberOfCores() == 4;
+    isN3DS = rhIsN3DS();
     memcpy(L1MMUTableAddrs, (const void *)p->L1MMUTableAddrs, 16);
     exceptionStackTop = (u32 *)0xFFFF2000 + (1 << (32 - TTBCR - 20));
 

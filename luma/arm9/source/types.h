@@ -56,9 +56,8 @@ typedef volatile s64 vs64;
 #define CFG_TWLUNITINFO     (*(vu8  *)0x10010014)
 #define OTP_DEVCONSOLEID    (*(vu64 *)0x10012000)
 #define OTP_TWLCONSOLEID    (*(vu64 *)0x10012100)
-#define CFG11_SOCINFO       (*(vu32 *)0x10140FFC)
 
-#define ISN3DS       (CFG11_SOCINFO & 2)
+#define ISN3DS       (rhIsN3DS()) // rh_modelo.h, incluído no fim deste arquivo
 #define ISDEVUNIT    (CFG_UNITINFO != 0)
 
 typedef struct ScreenFiltersCfgData {
@@ -170,3 +169,5 @@ extern u16 launchedPath[80+1];
 
 extern u16 mcuFwVersion;
 extern u8 mcuConsoleInfo[9];
+
+#include "rh_modelo.h"

@@ -28,6 +28,7 @@
 #include "utils.h"
 #include "ipc.h"
 #include "synchronization.h"
+#include "rh_modelo.h"
 
 Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
 {
@@ -152,7 +153,7 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                     *out = cfwInfo.flags & 1;
                     break;
                 case 0x201: // isN3DS
-                    *out = (cfwInfo.flags >> 4) & 1;
+                    *out = rhIsN3DS();
                     break;
                 case 0x202: // needToInitSd
                     *out = (cfwInfo.flags >> 5) & 1;

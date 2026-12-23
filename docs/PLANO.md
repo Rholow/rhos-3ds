@@ -59,6 +59,16 @@ Prompt Luma 3 (menu da Rosalina), plano em luma/docs/menu-rh.md:
 - [x] 6. Actions verde (build 28). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 7. Seção "RH Luma: menu" em docs/teste-final.md
 
+Prompt Luma 4 (desempenho):
+- [x] 1. Uma função só de detecção Old/New: `rhIsN3DS()`, em `luma/include/rh_modelo.h`
+- [ ] 2. New 3DS: 804 MHz + L2 por padrão, com volta ao padrão de fábrica
+- [ ] 3. Old 3DS: "Clock fixo em 268 MHz neste modelo"
+- [ ] 4. Serviços de fundo desligados por padrão, com uma chave para cada um
+- [ ] 5. Modelo, clock atual e memória livre na seção
+- [ ] 6. Escolhas em `luma/rh/config.ini`, no microSD
+- [ ] 7. Actions verde e pré-release conferida
+- [ ] 8. Seção "RH Luma: desempenho" em docs/teste-final.md
+
 Onde parou: Luma 3 concluído. Nada foi testado no console: compilado, conferido no Actions e com a navegação e as telas do menu simuladas na sessão a partir do código.
 
 Próximo passo: prompt Luma 4, que preenche a seção Desempenho: troque o item "Em breve" de `desempenhoMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O Luma 5 faz o mesmo em `jogoAtualMenu`, e o Luma 6 em `redeMenu`. O texto dos prompts 4 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md.

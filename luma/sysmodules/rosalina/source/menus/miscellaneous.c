@@ -223,8 +223,6 @@ void MiscellaneousMenu_InputRedirection(void)
     }
     else
     {
-        s64     dummyInfo;
-        bool    isN3DS = svcGetSystemInfo(&dummyInfo, 0x10001, 0) == 0;
         bool    isSocURegistered;
 
         res = srvIsServiceRegistered(&isSocURegistered, "soc:U");

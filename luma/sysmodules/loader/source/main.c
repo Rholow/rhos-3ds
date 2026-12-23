@@ -8,6 +8,7 @@
 #include "service_manager.h"
 #include "3dsx.h"
 #include "hbldr.h"
+#include "rh_modelo.h"
 
 u32 config, multiConfig, bootConfig;
 bool isN3DS, isSdMode, nextGamePatchDisabled, isLumaWithKext;
@@ -33,6 +34,8 @@ static inline void loadCFWInfo(void)
     s64 out;
     u64 hbldrTid = 0;
 
+    isN3DS = rhIsN3DS();
+
     isLumaWithKext = svcGetSystemInfo(&out, 0x20000, 0) == 1;
     if (isLumaWithKext)
     {
@@ -45,8 +48,6 @@ static inline void loadCFWInfo(void)
 
         svcGetSystemInfo(&out, 0x10000, 0x100);
         hbldrTid = (u64)out;
-        svcGetSystemInfo(&out, 0x10000, 0x201);
-        isN3DS = (bool)out;
         svcGetSystemInfo(&out, 0x10000, 0x203);
         isSdMode = (bool)out;
     }
@@ -67,7 +68,6 @@ static inline void loadCFWInfo(void)
 #endif
         multiConfig = 0;
         bootConfig = 0;
-        isN3DS = OS_KernelConfig->app_memtype >= 6;
         isSdMode = true;
     }
 

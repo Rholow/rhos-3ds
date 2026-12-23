@@ -2,6 +2,7 @@
 #include "plugin.h"
 #include <string.h>
 #include "csvc.h"
+#include "rh_modelo.h"
 
 static Handle   plgLdrHandle;
 static Handle   plgLdrArbiter;
@@ -28,11 +29,9 @@ static Result   PLGLDR__GetArbiter(void)
 
 Result  plgLdrInit(void)
 {
-    s64    out = 0;
     Result res = 0;
 
-    svcGetSystemInfo(&out, 0x10000, 0x201);
-    plgIsN3DS = out != 0;
+    plgIsN3DS = rhIsN3DS();
     if (AtomicPostIncrement(&plgLdrRefCount) == 0)
         res = svcConnectToPort(&plgLdrHandle, "plg:ldr");
 
