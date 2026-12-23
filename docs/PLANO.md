@@ -8,7 +8,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 |---|---|---|---|
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
-| 2 | 3ds-transfer | transfer/ | em andamento: T1 a T3 feitos, falta do T4 em diante |
+| 2 | 3ds-transfer | transfer/ | em andamento: T1 a T4 feitos, falta do T5 em diante |
 | 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 3 de 9 feitos |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
@@ -110,15 +110,27 @@ Prompt T3 (servidor, página de envio e progresso):
 - [x] 7. Seção "Envio pela página (T3)" em transfer/docs/teste-final.md
 - [x] 8. Plano em dia
 
-Onde parou: T3 concluído, app na versão 0.3.0. O celular ou o PC abre a página pelo QR Code e envia um ou vários arquivos para a pasta certa. Conferido no Chromium e no emulador Azahar (Old e New), inclusive com um arquivo de 610 MB. Nada foi testado no console, no Safari ou no Firefox, e a velocidade de verdade só sai no teste final.
+Prompt T4 (segurança, erros e FTP opcional):
+- [x] 1. Só rede local
+- [x] 2. Espaço livre conferido antes de gravar
+- [x] 3. Arquivo repetido: Substituir, Renomear ou Pular
+- [x] 4. Caminhos e nomes ruins recusados
+- [x] 5. Cancelar pelo B e pela página, e motivo quando a conexão cai
+- [x] 6. Testes dos itens 1 a 5 no CI
+- [x] 7. FTP opcional na porta 5000, ligado pelo X
+- [x] 8. Seção "Segurança e FTP (T4)" em transfer/docs/teste-final.md
+- [x] 9. Plano em dia
 
-Para o T4:
-- O texto do prompt T4 não está no repositório.
-- Ainda falta o `.cia`, que precisa de title ID, ícone, banner e cadastro em pack/cias-nossas.txt. O FTP opcional do transfer/CLAUDE.md também não existe.
+Onde parou: T4 concluído, app na versão 0.4.0. Conferido no Chromium, no FileZilla e no emulador Azahar (Old e New). Nada foi testado no console, no Safari ou no Firefox, e a velocidade de verdade só sai no teste final.
+
+Para o T5:
+- O texto do prompt T5 não está no repositório.
+- Ainda falta o `.cia`, que precisa de title ID, ícone, banner e cadastro em pack/cias-nossas.txt.
+- As regras de gravação (espaço, nome, arquivo repetido) ficam só em `transfer/source/core/recepcao.c`, usada pela página e pelo FTP. Uma opção nova entra em `transfer/source/core/config.h`.
 - As rotas do servidor estão no começo de `transfer/source/core/servidor.h`. Para ver a página num navegador da sessão, use `transfer/tools/servir.c`.
 - As ROMs do `emu/` ficam em `sdmc:/rhos-3ds/roms/<sistema>/`. O `destinos.ini` tem só os destinos pedidos no T3; dá para acrescentar uma seção por sistema.
 
-Próximo passo: Prompt T4.
+Próximo passo: Prompt T5.
 
 ## emu/
 
