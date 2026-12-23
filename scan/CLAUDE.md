@@ -27,4 +27,14 @@ O RH Scan varre pastas escolhidas do microSD e cria ou remove ícones leves (for
 
 ## Aqui dentro
 - Mexa só nesta pasta e nas seções dela em docs/PLANO.md, docs/teste-final.md e docs/origem.md.
-- O código só entra no build quando existir um `Makefile` ou um `compilar.sh` aqui. O contrato completo está em docs/build.md.
+- No microSD, tudo do RH Scan fica em `sdmc:/rhos-3ds/scan/`.
+- A cada versão nova, aumente `VERSAO` no Makefile.
+
+| Arquivo | O que é |
+|---|---|
+| `source/` | o app no 3DS: `main.c`, `tela.c`, `modelo.c`, `log.c` |
+| `source/core/` | o que não depende do 3DS (`rhscan.ini`, consoles, textos): não inclui `3ds.h` e também compila com gcc comum |
+| `testes/` | testes do `source/core/` e conferência do `.3dsx`, chamados pelo teste do grupo |
+| `gfx/` e `tools/arte.py` | o ícone do app e quem o desenha |
+| `docs/plano-scan.md` | o estudo: como cada parte vai funcionar |
+| `docs/decisoes.md` | decisões desta pasta |

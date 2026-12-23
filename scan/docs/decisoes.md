@@ -20,3 +20,12 @@ Data, escolha e motivo. O estudo completo está em [plano-scan.md](plano-scan.md
 ### Base do app
 - **Pasta do RH Scan no microSD: `sdmc:/rhos-3ds/scan/`**, com `rhscan.ini` e `log.txt`. O CLAUDE.md da raiz não define uma pasta, e o `emu/` já usa `sdmc:/rhos-3ds/emu/` e `sdmc:/rhos-3ds/roms/`.
 - **Pastas de jogos: `sdmc:/rhos-3ds/roms/<sistema>/`**, as mesmas do `emu/`. Para DS e GBA, `nds` e `gba`.
+- **`rhscan.ini`: uma seção por console e uma linha por pasta**, `ligada=<caminho>` ou `desligada=<caminho>`. Dá para ter várias pastas por console e desligar só uma, sem apagar da lista. Até 32 no total.
+- **Console sem seção usa a pasta padrão.** Um `rhscan.ini` antigo ganha sozinho os consoles que entrarem depois. Seção vazia quer dizer nenhuma pasta.
+- **O app só grava o `rhscan.ini` quando ele não existe.** Linha com erro é ignorada, com aviso na tela e o número da linha no log. O arquivo do dono nunca é reescrito.
+- **Limite acima de 300 vale 300**: o HOME Menu não mostra mais que isso.
+- **O log abre e fecha a cada linha**, para guardar o que aconteceu antes de um travamento. Acima de 256 KB, vira `log-anterior.txt`.
+- **O app não cria as pastas de jogos.** Mostra "não existe", para o dono ver o que falta.
+- **Só `.3dsx` por enquanto**, como o prompt pede. O `.cia` vem no Scan 2, com o acesso ao serviço AM no `.rsf`.
+- **Console novo no emulador só gera aviso no teste daqui**, para não derrubar o build de quem está no `emu/`.
+- **Conferido no emulador Azahar**, como Old e como New: tela, modelo, criação e leitura do `rhscan.ini`, avisos, rolagem, log e saída com START. No console, nada.
