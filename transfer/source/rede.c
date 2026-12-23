@@ -5,6 +5,7 @@
 #include <3ds.h>
 #include <errno.h>
 #include <malloc.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -20,6 +21,7 @@
 static LightLock s_trava;
 static RedeSituacao s_situacao;
 static LightEvent s_sair;
+static atomic_bool s_cancelar;
 static Thread s_thread;
 static u32 *s_soc_memoria;
 static bool s_ac_aberto;
@@ -105,14 +107,21 @@ static RedeEstado estado_atual(const EnvioSituacao *envio)
     return servidor_conectado(&s_servidor) ? REDE_CONECTADO : REDE_AGUARDANDO;
 }
 
-// Atende até a rede cair ou o app sair.
-static void atender(u32 ip, const char *endereco)
+void rede_cancelar(void)
+{
+    atomic_store(&s_cancelar, true);
+}
+
+// Atende até a rede cair ou o app sair. Devolve o motivo, para quem estiver no meio de um envio.
+static const char *atender(u32 ip, const char *endereco)
 {
     u64 conferir_ms = osGetTime() + INTERVALO_MS;
     while (!LightEvent_TryWait(&s_sair)) {
+        if (atomic_exchange(&s_cancelar, false))
+            servidor_cancelar(&s_servidor, "Cancelado no 3DS");
         if (!servidor_passo(&s_servidor, ESPERA_MS)) {
             sem_rede(REDE_FALHOU, "o servidor parou", errno);
-            return;
+            return "A rede do 3DS falhou";
         }
         EnvioSituacao envio;
         servidor_envio(&s_servidor, &envio);
@@ -122,11 +131,12 @@ static void atender(u32 ip, const char *endereco)
         if (agora >= conferir_ms) {
             if (!wifi_ligado() || (u32)gethostid() != ip) {
                 sem_rede(REDE_WIFI_DESLIGADO, "o Wi-Fi caiu ou mudou de IP", 0);
-                return;
+                return "O Wi-Fi do 3DS caiu";
             }
             conferir_ms = agora + INTERVALO_MS;
         }
     }
+    return "O 3ds-transfer foi fechado";
 }
 
 // Uma tentativa completa: abre o soc, atende e fecha tudo de novo.
@@ -166,8 +176,11 @@ static void tentar(void)
         endereco_montar(endereco, sizeof endereco, ip, s_servidor.porta);
         log_escrever("Servidor em %s%s", endereco,
                      s_servidor.porta == SERVIDOR_PORTA ? "" : " (as portas anteriores não abriram)");
-        atender(ip, endereco);
-        servidor_fechar(&s_servidor);
+        servidor_fechar(&s_servidor, atender(ip, endereco));
+        // A tela conta o que houve com o envio que estava no meio.
+        EnvioSituacao envio;
+        servidor_envio(&s_servidor, &envio);
+        publicar(s_situacao.estado, s_situacao.motivo, "", &envio);
         liberar_wifi();
     }
     socExit();

@@ -507,6 +507,75 @@ static void testar_espaco(void)
     s->config.ambiente.espaco_livre = NULL;
 }
 
+// Começa um envio grande e deixa no meio.
+static int comecar(const char *grande)
+{
+    int fd = conectar();
+    CONFERIR(send(fd, grande, 5000, 0) == 5000);
+    passos();
+    CONFERIR(situacao().fase == ENVIO_RECEBENDO && existe("cia/" GRAVADOR_PROVISORIO));
+    return fd;
+}
+
+static void testar_cancelar(void)
+{
+    static char grande[PEDIDO_MAX];
+    size_t n = montar_pedido_grande(grande, "&existe=substituir");
+    char *faltam = strstr(grande, "faltam=0");
+    faltam[7] = '3'; // com mais três na fila da página
+    relogio += 60000;
+
+    // Sem envio nenhum, não faz nada.
+    servidor_cancelar(s, "Cancelado no 3DS");
+    CONFERIR(situacao().fase == ENVIO_NENHUM);
+
+    // Botão B: a página recebe o motivo, e o que ela ainda mandar é jogado fora.
+    int fd = comecar(grande);
+    CONFERIR(situacao().faltam == 3);
+    servidor_cancelar(s, "Cancelado no 3DS");
+    CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO) && existe("cia/jogo grande.cia"));
+    CONFERIR(situacao().fase == ENVIO_FALHOU && situacao().cancelado && situacao().faltam == 0);
+    CONFERIR(strcmp(situacao().erro, "Cancelado no 3DS") == 0);
+    CONFERIR(trocar(fd, grande + 5000, n - 5000) == 503 && tem("\"cancelado\":true") && tem("Cancelado no 3DS"));
+    CONFERIR(strstr(registro, "Envio de jogo grande.cia falhou: Cancelado no 3DS") != NULL);
+    CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO));
+
+    // Botão da página: só vale para o envio com o mesmo id, e só vindo da própria página.
+    fd = comecar(grande);
+    CONFERIR(pedir("GET /cancelar?id=g1 HTTP/1.1\r\n\r\n") == 405);
+    CONFERIR(pedir("POST /cancelar?id=outro HTTP/1.1\r\n\r\n") == 200 && pedir("POST /cancelar?id= HTTP/1.1\r\n\r\n") == 200);
+    CONFERIR(pedir("POST /cancelar?id=g1 HTTP/1.1\r\nHost: a\r\nOrigin: http://b\r\n\r\n") == 403);
+    CONFERIR(situacao().fase == ENVIO_RECEBENDO && existe("cia/" GRAVADOR_PROVISORIO));
+    CONFERIR(pedir("POST /cancelar?id=g1 HTTP/1.1\r\nHost: a\r\nOrigin: http://a\r\n\r\n") == 200);
+    CONFERIR(situacao().fase == ENVIO_FALHOU && situacao().cancelado && !existe("cia/" GRAVADOR_PROVISORIO));
+    CONFERIR(strcmp(situacao().erro, "Cancelado na página") == 0);
+    CONFERIR(pedir("GET /situacao HTTP/1.1\r\n\r\n") == 200 && tem("\"cancelado\":true"));
+    close(fd);
+    passos();
+
+    // O seguinte começa do zero, e a queda não conta como cancelamento.
+    fd = comecar(grande);
+    CONFERIR(situacao().falhas == 0 && !situacao().cancelado);
+    close(fd);
+    ate_acabar();
+    passos();
+    CONFERIR(situacao().fase == ENVIO_FALHOU && !situacao().cancelado && !existe("cia/" GRAVADOR_PROVISORIO));
+
+    // Cancelar um deixa entrar quem esperava na fila.
+    fd = comecar(grande);
+    int outro = conectar();
+    static const char PEQUENO[] = "POST /enviar?pasta=/fim HTTP/1.1\r\nContent-Type: multipart/form-data; boundary=x\r\n"
+                                  "Content-Length: 70\r\n\r\n--x\r\nContent-Disposition: form-data; filename=\"ok\"\r\n\r\nabc\r\n--x--\r\n     ";
+    CONFERIR(send(outro, PEQUENO, sizeof PEQUENO - 1, 0) == sizeof PEQUENO - 1);
+    passos();
+    servidor_cancelar(s, "Cancelado no 3DS");
+    passos();
+    CONFERIR(contem("fim/ok", "abc", 3));
+    close(fd);
+    close(outro);
+    passos();
+}
+
 static void testar_fila(void)
 {
     static char grande[PEDIDO_MAX];
@@ -552,8 +621,10 @@ static void testar_fila(void)
     CONFERIR(send(primeiro, grande, 5000, 0) == 5000);
     passos();
     CONFERIR(existe("cia/" GRAVADOR_PROVISORIO));
-    servidor_fechar(s);
-    CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO) && situacao().fase == ENVIO_FALHOU);
+    servidor_fechar(s, "O Wi-Fi do 3DS caiu");
+    CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO) && situacao().fase == ENVIO_FALHOU && !situacao().cancelado);
+    CONFERIR(strcmp(situacao().erro, "O Wi-Fi do 3DS caiu") == 0 && strcmp(situacao().nome, "jogo grande.cia") == 0);
+    CONFERIR(strstr(registro, "Envio de jogo grande.cia falhou: O Wi-Fi do 3DS caiu") != NULL);
     close(primeiro);
 
     // Reaberto em seguida, volta na mesma porta.
@@ -561,7 +632,7 @@ static void testar_fila(void)
     ServidorConfig config = s->config;
     CONFERIR(servidor_abrir(s, &config, inet_addr(LOCAL)) && s->porta == porta);
     CONFERIR(pedir("GET / HTTP/1.1\r\n\r\n") == 200);
-    servidor_fechar(s);
+    servidor_fechar(s, "");
 }
 
 void testar_servidor(void)
@@ -589,7 +660,7 @@ void testar_servidor(void)
     }
     CONFERIR(abertos >= 1 && abertos < SERVIDOR_PORTAS && ultima <= 8089 && errno == EADDRINUSE);
     while (abertos > 0)
-        servidor_fechar(&s_outros[--abertos]);
+        servidor_fechar(&s_outros[--abertos], "");
     CONFERIR(servidor_passo(s, 0) && !servidor_conectado(s));
 
     testar_paginas();
@@ -599,6 +670,7 @@ void testar_servidor(void)
     testar_recusas();
     testar_repetidos();
     testar_espaco();
+    testar_cancelar();
     testar_fila();
 
     snprintf(apagar, sizeof apagar, "rm -rf '%s'", raiz);

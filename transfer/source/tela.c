@@ -165,7 +165,7 @@ static void desenhar_recebendo(const EnvioSituacao *envio)
     else
         snprintf(texto, sizeof texto, envio->faltam == 1 ? "Falta %d na fila" : "Faltam %d na fila", envio->faltam);
     escrever(texto, LARGURA_BAIXO, 172, 0.65f, COR_TEXTO);
-    escrever("START para sair e cancelar", LARGURA_BAIXO, 206, 0.65f, COR_APAGADO);
+    escrever("B cancela o envio    START sai", LARGURA_BAIXO, 206, 0.65f, COR_APAGADO);
 }
 
 static void desenhar_fim(const EnvioSituacao *envio)
@@ -200,6 +200,9 @@ static void desenhar_baixo(const RedeSituacao *rede, bool novo_3ds, bool log_ok)
     u32 cor = ESTADOS[rede->estado].cor;
     C2D_DrawRectSolid(0, 0, 0, LARGURA_BAIXO, 6, cor);
 
+    if (rede->estado == REDE_ENVIO_FALHOU && rede->envio.cancelado)
+        titulo = "Envio cancelado";
+
     if (rede->estado == REDE_RECEBENDO) {
         escrever(titulo, LARGURA_BAIXO, 16, 1.1f, cor);
         desenhar_recebendo(&rede->envio);
@@ -208,6 +211,14 @@ static void desenhar_baixo(const RedeSituacao *rede, bool novo_3ds, bool log_ok)
     if (rede->estado == REDE_CONCLUIDO || rede->estado == REDE_ENVIO_FALHOU) {
         escrever(titulo, LARGURA_BAIXO, 20, 1.2f, cor);
         desenhar_fim(&rede->envio);
+    } else if (rede->estado == REDE_SEM_REDE && rede->envio.fase == ENVIO_FALHOU) {
+        // A rede caiu no meio de um envio.
+        char nome[96];
+        texto_encurtar(nome, sizeof nome, rede->envio.nome, 34);
+        escrever(titulo, LARGURA_BAIXO, 20, 1.2f, cor);
+        escrever("Este arquivo não chegou inteiro:", LARGURA_BAIXO, 72, 0.6f, COR_APAGADO);
+        escrever(nome, LARGURA_BAIXO, 94, 0.7f, COR_TEXTO);
+        escrever_linhas(rede->envio.erro, LARGURA_BAIXO, 124, 0.6f, COR_APAGADO);
     } else {
         escrever(titulo, LARGURA_BAIXO, 50, 1.5f, cor);
         escrever(novo_3ds ? "New 3DS" : "Old 3DS", LARGURA_BAIXO, 112, 0.8f, COR_APAGADO);

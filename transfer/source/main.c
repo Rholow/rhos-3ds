@@ -48,10 +48,13 @@ int main(void)
     int quadros = QUADROS_REDESENHO;
     while (aptMainLoop()) {
         hidScanInput();
-        if (hidKeysDown() & KEY_START)
+        u32 teclas = hidKeysDown();
+        if (teclas & KEY_START)
             break;
 
         RedeSituacao atual = rede_situacao();
+        if ((teclas & KEY_B) && atual.estado == REDE_RECEBENDO)
+            rede_cancelar();
         if (++quadros >= QUADROS_REDESENHO || mudou(&atual, &mostrada)) {
             tela_desenhar(&atual, novo, log_ok);
             mostrada = atual;

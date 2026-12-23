@@ -58,6 +58,7 @@ typedef struct {
     uint32_t bytes_por_s;
     int faltam;              // na fila, sem contar o atual
     int gravados, falhas;    // desta leva de arquivos
+    bool cancelado;          // o último foi cancelado por alguém, e não por um erro
     char erro[RECUSA_TEXTO];
 } EnvioSituacao;
 

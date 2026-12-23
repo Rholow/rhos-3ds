@@ -20,6 +20,7 @@
 //   POST /enviar    o arquivo, em multipart/form-data. Parâmetros: destino ou pasta, tamanho,
 //                   nome, existe (substituir ou renomear; sem ele, um arquivo repetido é recusado),
 //                   faltam (quantos vêm depois dele) e id (qualquer texto, volta em /situacao)
+//   POST /cancelar  para o envio que tem esse id
 
 #define SERVIDOR_PORTA    8080 // primeira tentativa
 #define SERVIDOR_PORTAS   10   // 8080 a 8089
@@ -102,5 +103,8 @@ bool servidor_conectado(const Servidor *s);
 
 void servidor_envio(const Servidor *s, EnvioSituacao *situacao);
 
-// Também cancela o envio que estiver no meio e apaga o pedaço gravado.
-void servidor_fechar(Servidor *s);
+// Cancela o envio atual, apaga o que chegou dele e conta o motivo para a página. Sem envio, não faz nada.
+void servidor_cancelar(Servidor *s, const char *motivo);
+
+// Também interrompe o envio que estiver no meio e apaga o que chegou dele.
+void servidor_fechar(Servidor *s, const char *motivo);

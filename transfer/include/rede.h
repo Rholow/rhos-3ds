@@ -36,5 +36,8 @@ void rede_iniciar(bool novo_3ds);
 // Cópia da situação atual. Pode ser chamada de qualquer thread.
 RedeSituacao rede_situacao(void);
 
+// Cancela o envio atual. Só faz o pedido: quem cancela é a thread de rede, em até 0,1 segundo.
+void rede_cancelar(void);
+
 // Fecha conexões e serviços e espera a thread terminar. Pode ser chamada mais de uma vez.
 void rede_encerrar(void);

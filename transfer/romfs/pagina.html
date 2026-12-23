@@ -148,7 +148,7 @@ function trocarDestino(item, valor) {
 
 // O 3DS recusa nomes que o FAT32 não aceita. No celular é difícil renomear: a página troca e avisa.
 function nomeAceito(nome) {
-  nome = nome.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, '_').replace(/\.{2,}/g, '.').replace(/^ +|[. ]+$/g, '') || 'arquivo';
+  nome = nome.replace(/[\\/:*?"<>|\u0000-\u001f\u007f\ud800-\udfff]/gu, '_').replace(/\.{2,}/g, '.').replace(/^ +|[. ]+$/g, '') || 'arquivo';
   const bytes = s => new TextEncoder().encode(s).length, extensao = (nome.match(/\.[^. ]{1,14}$/) || [''])[0];
   let base = Array.from(nome.slice(0, nome.length - extensao.length));
   while (bytes(base.join('')) + bytes(extensao) > 230) base.pop();
@@ -294,6 +294,7 @@ function mandar(item, faltam) {
   const id = Math.random().toString(36).slice(2, 12);
   return new Promise(pronto => {
     const x = pedido = new XMLHttpRequest();
+    x.id = id;
     x.open('POST', '/enviar?' + parametros(item, faltam) + '&id=' + id);
     x.upload.onprogress = e => mostrar(item, e.loaded);
     x.onload = () => {
@@ -409,6 +410,10 @@ async function enviarTudo() {
       else errados++;
       amostras.length = 0;
     }
+    if (r.cancelado && !cancelado) {
+      cancelado = true;
+      $('aviso').textContent = 'O envio foi cancelado no 3DS.';
+    }
     if (r.caiu) {
       $('aviso').textContent = 'Confira se o 3ds-transfer está aberto no 3DS e se este aparelho está no mesmo Wi-Fi.';
       break;
@@ -438,8 +443,15 @@ $('escolher').onchange = e => {
 $('enviar').onclick = enviarTudo;
 $('cancelar').onclick = () => {
   cancelado = true;
-  if (responder) responder('cancelar');
-  else if (pedido) pedido.abort();
+  if (responder) return responder('cancelar');
+  const x = pedido;
+  if (!x) return;
+  // Conta ao 3DS que foi de propósito, e não a rede que caiu. Se ele não responder logo, corta assim mesmo.
+  const corte = setTimeout(() => x.abort(), 1500);
+  fetch('/cancelar?id=' + x.id, {method: 'POST'}).catch(() => {}).then(() => {
+    clearTimeout(corte);
+    x.abort();
+  });
 };
 for (const r of ['substituir', 'renomear', 'pular']) $(r).onclick = () => responder && responder(r);
 $('todos-destino').onchange = e => {

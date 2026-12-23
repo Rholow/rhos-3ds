@@ -109,9 +109,10 @@ static void responder_resultado(Servidor *s, ServidorCliente *c, int codigo)
     char id[64], texto[1024];
     texto_json(id, sizeof id, e->id);
     texto_json(texto, sizeof texto, e->resultado);
-    responder_json(s, c, codigo, "{\"id\":\"%s\",\"recebendo\":%s,\"ok\":%s,\"existe\":%s,\"texto\":\"%s\"}", id,
+    responder_json(s, c, codigo, "{\"id\":\"%s\",\"recebendo\":%s,\"ok\":%s,\"existe\":%s,\"cancelado\":%s,"
+                   "\"texto\":\"%s\"}", id,
                    e->situacao.fase == ENVIO_RECEBENDO ? "true" : "false", e->resultado_ok ? "true" : "false",
-                   e->existe ? "true" : "false", texto);
+                   e->existe ? "true" : "false", e->situacao.cancelado ? "true" : "false", texto);
 }
 
 static void mandar_resposta(Servidor *s, ServidorCliente *c)
@@ -284,7 +285,19 @@ static void envio_cortado(Servidor *s, ServidorCliente *c, const char *motivo)
 {
     envio_falhar(s, 400, motivo);
     envio_encerrar(s, false, motivo);
+    s->envio.depois = 0; // a página também para a fila
     cliente_fechar(c);
+}
+
+void servidor_cancelar(Servidor *s, const char *motivo)
+{
+    ServidorCliente *c = cliente_enviando(s);
+    if (!c)
+        return;
+    s->envio.situacao.cancelado = true;
+    s->envio.depois = 0;
+    envio_falhar(s, 503, motivo);
+    envio_recusar(s, c); // o que ainda chegar é jogado fora
 }
 
 static void envio_corpo(Servidor *s, ServidorCliente *c, const uint8_t *dados, size_t n)
@@ -480,14 +493,30 @@ static void atender_enviar(Servidor *s, ServidorCliente *c)
     }
 }
 
+static void atender_cancelar(Servidor *s, ServidorCliente *c)
+{
+    char id[sizeof s->envio.id];
+    if (c->pedido.outra_origem) {
+        responder_texto(s, c, 403, "Cancele pela página do 3ds-transfer");
+        return;
+    }
+    // Só o próprio envio: o que estiver andando pode ser de outro aparelho.
+    if (http_parametro(c->pedido.consulta, "id", id, sizeof id) && id[0] && strcmp(id, s->envio.id) == 0)
+        servidor_cancelar(s, "Cancelado na página");
+    responder_texto(s, c, 200, "");
+}
+
 static void atender_pedido(Servidor *s, ServidorCliente *c)
 {
     const char *metodo = c->pedido.metodo, *caminho = c->pedido.caminho;
-    if (strcmp(caminho, "/enviar") == 0) {
-        if (strcmp(metodo, "POST") == 0)
+    bool enviar = strcmp(caminho, "/enviar") == 0;
+    if (enviar || strcmp(caminho, "/cancelar") == 0) {
+        if (strcmp(metodo, "POST") != 0)
+            responder_texto(s, c, 405, "Use POST");
+        else if (enviar)
             atender_enviar(s, c);
         else
-            responder_texto(s, c, 405, "Use POST");
+            atender_cancelar(s, c);
     } else if (strcmp(metodo, "GET") != 0) {
         responder_texto(s, c, 405, "Use GET");
     } else if (strcmp(caminho, "/") == 0) {
@@ -637,12 +666,12 @@ void servidor_envio(const Servidor *s, EnvioSituacao *situacao)
         situacao->fase = situacao->falhas > 0 ? ENVIO_FALHOU : ENVIO_CONCLUIDO;
 }
 
-void servidor_fechar(Servidor *s)
+void servidor_fechar(Servidor *s, const char *motivo)
 {
     for (int i = 0; i < SERVIDOR_CLIENTES; i++) {
         ServidorCliente *c = &s->clientes[i];
         if (c->estado == CLIENTE_ENVIANDO)
-            envio_cortado(s, c, "A rede do 3DS caiu ou o app foi fechado");
+            envio_cortado(s, c, motivo);
         else if (c->estado != CLIENTE_LIVRE)
             cliente_fechar(c);
     }

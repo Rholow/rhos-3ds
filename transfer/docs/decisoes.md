@@ -150,3 +150,10 @@
 - **O servidor recusa, em vez de consertar**: nome ou pasta com `..` em qualquer lugar, barra no nome, outro dispositivo que não `sdmc:`, caractere que o FAT32 não aceita e UTF-8 inválido. Por isso `jogo..cia` também não passa.
 - **A página troca o nome antes de enviar e mostra o novo na lista**, porque renomear um arquivo no celular é trabalhoso. O que o FAT32 não aceita vira `_`, e `..` vira `.`.
 - **Espaços no começo e pontos ou espaços no fim** são tirados: o FAT32 já os ignora.
+
+### Cancelar e cair
+- **O botão B e o Cancelar da página param a fila toda daquela página**, e não só o arquivo atual. Senão os outros continuariam chegando logo depois de cancelar. O que falta fica na lista, com o botão "Tentar de novo". Envios de outros aparelhos seguem.
+- **A página avisa o 3DS que foi de propósito** (`/cancelar`, só para o próprio envio). Assim o 3DS mostra "Cancelado na página", e não que a conexão caiu. Se o 3DS não responder em 1,5 segundo, ela corta assim mesmo.
+- **Com o B, a página recebe o motivo.** Se a resposta se perder, ela pergunta em `/situacao`.
+- **Se o Wi-Fi do 3DS cair no meio**, a tela de baixo mostra "Sem rede", o arquivo que não chegou e o motivo.
+- **O pedaço é apagado em todos os casos**, menos se o console desligar ou travar no meio. Aí sobra `3ds-transfer.parte`, que o próximo envio para a pasta reaproveita.
