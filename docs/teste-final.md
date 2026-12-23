@@ -218,7 +218,7 @@ Abra "RH Emu" no HOME Menu.
 - [ ] A lista mostra os nove sistemas, cada um com o número de jogos. Direcional escolhe, A abre, B volta.
 
 Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R + START**. Marque o que estiver certo:
-- **Abre:** o jogo aparece, com cores e proporção normais, nítido e sem partes cortadas.
+- **Abre:** o jogo aparece, com cores e proporção normais e sem partes cortadas.
 - **Botões:** respondem como diz a tela de baixo.
 - **Som:** toca sem estalos. Se o jogo ficar lento, o som fica mais grave, e isso é esperado.
 - **Velocidade:** parece normal. A coluna "Esperado" vale para o Old; no New, todos devem ir na velocidade normal.
@@ -247,7 +247,7 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 | Mega Drive 2 | [ ] | [ ] | [ ] | [ ] |
 | Mega Drive 3 | [ ] | [ ] | [ ] | [ ] |
 
-- [ ] A tela de baixo mostra "Pular quadros: desligado".
+- [ ] Na tela de baixo, o botão "Pular quadros" mostra "Desligado".
 
 **SNES e Mega Drive no Old 3DS**, 1 jogo de cada. Podem ficar lentos, e o Mega Drive deve ficar bem lento: o teste aqui é o aviso e se dá para jogar.
 
@@ -257,9 +257,30 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 | "Voltar" volta para a lista de sistemas | [ ] | [ ] |
 | Abra de novo: o aviso aparece outra vez, com "Voltar" já marcado. Escolha "Continuar": o jogo abre, com imagem e som certos | [ ] | [ ] |
 | Feche e abra de novo: agora abre direto, sem o aviso | [ ] | [ ] |
-| A tela de baixo mostra "Pular quadros: ligado". Toque no botão: passa a "desligado", e o jogo fica mais lento ou igual. Toque de novo para ligar | [ ] | [ ] |
+| Na tela de baixo, o botão "Pular quadros" mostra "Ligado". Toque nele: passa a "Desligado", e o jogo fica mais lento ou igual. Toque de novo para ligar | [ ] | [ ] |
 
 - [ ] Anote o que achou da velocidade com o pulo ligado: dá para jogar, ou não?
+
+**Filtros de tela**, com um jogo de NES e um de SNES. Os botões ficam na tela de baixo, durante o jogo: cada toque passa para a opção seguinte. Deixe a proporção em "Original" e a borda em "Preta", e toque em "Filtro" para passar por todos.
+
+| Filtro | O que se vê | NES | SNES |
+|---|---|---|---|
+| Nítido (é o que vem ligado) | imagem menor, com borda em volta e pixels bem definidos | [ ] | [ ] |
+| Suave | imagem na altura toda da tela, com pixels levemente borrados | [ ] | [ ] |
+| CRT: Fraca | como o Suave, com linhas escuras finas, quase apagadas | [ ] | [ ] |
+| CRT: Média | as mesmas linhas, mais fortes | [ ] | [ ] |
+| CRT: Forte | linhas bem escuras, e a imagem fica mais escura | [ ] | [ ] |
+
+| Passo | NES | SNES |
+|---|---|---|
+| Em cada filtro, jogue uns 20 segundos: a velocidade é a mesma em todos | [ ] | [ ] |
+| Toque em "Proporção": passa a "Esticada", e a imagem enche a tela toda. Toque de novo para voltar | [ ] | [ ] |
+| Toque em "Borda": passa a "Cor do jogo", e as laterais ficam com a cor média da imagem. Em outra cena, a cor muda aos poucos, sem piscar | [ ] | [ ] |
+| Deixe em "CRT: Média", feche o jogo e abra de novo: continua em "CRT: Média" | [ ] | [ ] |
+
+- [ ] Abra outro jogo de NES: ele está em "Nítido". A escolha vale só para o jogo em que foi feita.
+- [ ] Um jogo de Game Boy abre em "Suave", com a imagem na altura toda da tela.
+- [ ] Anote qual intensidade do CRT ficou melhor e se alguma está forte ou fraca demais.
 
 **Save**, com o jogo que salva no cartucho:
 - [ ] Salve dentro do jogo, feche com L + R + START e abra de novo: o progresso está lá.
@@ -274,6 +295,7 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 **Velocidade medida:** no fim, abra `rhos-3ds/emu/log.txt` no computador. Cada jogo tem uma linha "FPS médio".
 - [ ] No Old 3DS, o log diz "Old 3DS" e 268 MHz. No New, "New 3DS" e 804 MHz, e a linha "processador acelerado" mostra perto de 3,0.
 - [ ] **Guarde uma cópia do `log.txt`**: é a primeira medição de verdade no Old, e ela decide o que acelerar depois. Os AVISOS de FPS abaixo de 55 no Old são esperados nos sistemas marcados como lentos.
+- [ ] As linhas "imagem (...)" trazem o tempo de cada filtro. O do processador fica abaixo de 1 ms, e o da GPU, abaixo de 8 ms.
 - [ ] Nos jogos que foram na velocidade normal, "som falhou" traz 0 ou um número bem pequeno.
 
 **Sistemas que ainda não existem:** o passo a passo entra quando ficarem prontos.
