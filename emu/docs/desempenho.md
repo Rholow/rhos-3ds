@@ -16,7 +16,7 @@ Medido em 23/12/2026, com os commits de origem.md. **Nada aqui foi medido num 3D
 | SNES | Snes9x 2002 no Old, 2005 no New | 8.469 a 9.259 (2005) | **perto de 30** desenhando tudo, mais com o pulo de quadros | **40 a 60**, e menos nos jogos com chip especial |
 | Mega Drive | Genesis Plus GX | 4.353 a 4.505 | **18 a 31** desenhando tudo; o jogo anda a **25 a 43** pulando 3 de cada 4 quadros | 55 a 60 |
 
-**Conclusão:** no Old, só Game Boy e Game Boy Color devem ir bem do jeito que está. NES fica no limite. Master System, Game Gear, Atari 2600 e PC Engine devem ficar lentos em parte dos jogos. **O Mega Drive no Old fica em câmera lenta mesmo pulando quadros:** o desenho é só um terço do trabalho. A saída é o PicoDrive, no Emu 6.
+**Conclusão:** no Old, só Game Boy e Game Boy Color devem ir bem do jeito que está. NES fica no limite. Master System, Game Gear, Atari 2600 e PC Engine devem ficar lentos em parte dos jogos. **O Mega Drive no Old fica em câmera lenta mesmo pulando quadros:** o desenho é só um terço do trabalho. A saída é o PicoDrive, no Emu 7.
 
 SNES e Mega Drive pulam quadros sozinhos no Old. Nos outros sistemas, ou quando nem o pulo resolve, o jogo inteiro anda devagar e o som fica mais grave.
 
@@ -135,15 +135,19 @@ Tempo para montar um quadro na tela, sem contar o núcleo. É o tempo do process
 - **A cor da borda sai de graça.** São 192 pontos lidos da imagem a cada 8 quadros, e a borda é só a cor de fundo da tela.
 - **O log do console traz a medida de verdade:** uma linha "imagem (filtro, proporção, borda)" por combinação usada, com o tempo do processador e o da GPU.
 
+## Avanço rápido e saves (Emu 6)
+- **O avanço só rende o que sobra do processador.** Pela estimativa acima, no Old quase não há sobra: só os jogos mais leves devem passar da velocidade normal, e o Mega Drive não passa. No New há sobra em quase todos. O log traz o ganho real: "avanço 2x: 1,3 vezes a velocidade normal".
+- **O save a cada 60 s custa uma conferência por minuto**, de até 128 KB de memória: alguns milissegundos. A gravação corre em paralelo.
+
 ## O que fazer com isso
 
 | Sistema | Caminho | Etapa |
 |---|---|---|
-| NES | QuickNES no Old: metade das instruções do FCEUmm na medição do Emu 1, com relato de 60 | Emu 6 |
-| Mega Drive | PicoDrive no Old: relato de ~40, contra ~15 do Genesis Plus GX | Emu 6 |
-| Master System, Game Gear | medir o PicoDrive com esta mesma ferramenta e trocar no Old se compensar | Emu 6 |
-| PC Engine | o custo está espalhado: tem de 3 a 15 vezes mais falhas de cache que os outros. Testar otimização por tamanho e opções do núcleo | Emu 9 |
-| Atari 2600 | opções do núcleo e do som | Emu 9 |
-| Todos | som e vídeo no segundo processador, e o pulo de quadros automático nos outros sistemas | Emu 9 |
+| NES | QuickNES no Old: metade das instruções do FCEUmm na medição do Emu 1, com relato de 60 | Emu 7 |
+| Mega Drive | PicoDrive no Old: relato de ~40, contra ~15 do Genesis Plus GX | Emu 7 |
+| Master System, Game Gear | medir o PicoDrive com esta mesma ferramenta e trocar no Old se compensar | Emu 7 |
+| PC Engine | o custo está espalhado: tem de 3 a 15 vezes mais falhas de cache que os outros. Testar otimização por tamanho e opções do núcleo | Emu 10 |
+| Atari 2600 | opções do núcleo e do som | Emu 10 |
+| Todos | som e vídeo no segundo processador, e o pulo de quadros automático nos outros sistemas | Emu 10 |
 
 Cada mudança de velocidade traz a contagem de antes e de depois, com as mesmas ROMs.

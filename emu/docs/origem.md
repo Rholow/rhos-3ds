@@ -16,6 +16,7 @@ Como quase nenhum núcleo libretro publica releases, a versão é o commit do ra
 
 Os submódulos ficam iguais ao original. Dois núcleos têm poucas linhas trocadas numa cópia, na hora de compilar, pelos arquivos de `emu/nucleos/ajustes/`:
 - **Genesis Plus GX:** som gerado a 32.000 Hz, e não a 44.100, com reamostragem linear.
+- **Genesis Plus GX, de novo:** ao carregar um state, os blocos da tela são sempre redesenhados. Sem isso, o Game Gear e o Mark III voltavam sem os desenhos.
 - **Snes9x 2002:** a conta do deslocamento do Mode 7 no desenho em ARM, que estava errada.
 
 Se uma troca não achar o seu trecho, o build para. As opções de compilação estão em `emu/nucleos/compilar.sh`. O submódulo guarda só o endereço e o commit: o `emu/preparar.sh` baixa os arquivos direto do repositório original.

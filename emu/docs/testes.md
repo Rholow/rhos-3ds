@@ -13,17 +13,19 @@ Um programa pequeno em C, `emu/testes/executor/`, ligado ao núcleo (`.so`) pela
 - o texto na tela, lido da memória de vídeo do NES e do Game Boy;
 - quantas amostras de som saíram;
 - quantos quadros por segundo o núcleo faria sem esperar a tela (`velocidade`), usado em desempenho.md;
-- se salvar o estado, continuar e voltar dá a mesma imagem (`--state`);
+- se salvar o estado, continuar e voltar dá a mesma imagem (`--state`). Além disso, o state é gravado num arquivo, como no app, e carregado por outro processo, no primeiro quadro do jogo: 60 quadros depois, a imagem tem de ser a mesma;
 - se fechar e abrir de novo no mesmo processo dá a mesma imagem (`--reabrir`);
 - em quantos quadros a imagem mudou, e qual foi o último (`--mudar N`). O teste falha se mudar menos que N vezes ou se a imagem parar nos últimos 120 quadros.
 
 `--pular N` roda N quadros sem desenhar para cada um desenhado, como o pulo automático: a última imagem tem de ser a mesma de quando não pula. `--som N` cobra que o som passe de um volume mínimo. `--opcao CHAVE=VALOR` troca uma opção do núcleo só naquele teste.
 
+**Avanço rápido (`--avanco 2`, `3` ou `max`):** usa a mesma regra do app para esconder quadros e juntar o som. O `rodar.py` repete **todos** os testes em 3x, e os que têm `--state` também em 2x e no máximo. O texto, a imagem do fim e a quantidade de som têm de ser os esperados, inclusive nas falhas conhecidas.
+
 O `emu/testes/rodar.py` baixa as ROMs, roda tudo em paralelo e compara. Uma falha mostra no log o texto da tela e os valores. Para ver as imagens: `rodar.sh --fotos <pasta>`.
 
-`emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves, lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo), o pulo de quadros (simulado em três níveis de lentidão) os ajustes gravados por jogo, o tamanho da imagem em cada filtro e proporção, as opções da imagem e a cor da borda.
+`emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves (também a gravação com o jogo rodando), arquivos de state (inclusive cortados e estragados), miniatura, atalhos, avanço e câmera lenta (velocidade e som simulados), lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo), o pulo de quadros (simulado em três níveis de lentidão) os ajustes gravados por jogo, o tamanho da imagem em cada filtro e proporção, as opções da imagem e a cor da borda.
 
-Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva perto de 1 min 20 s em 4 processadores: quase tudo é compilar os sete núcleos, em paralelo. As 161 linhas da lista rodam em 15 segundos.
+Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva perto de 1 min 20 s em 4 processadores: quase tudo é compilar os sete núcleos, em paralelo. As 161 linhas da lista, com as repetições em avanço, rodam em 20 segundos.
 
 **O Snes9x 2002 roda na versão ARM, com o qemu.** No 3DS ele desenha com outro código, em parte em assembly ARM, e na versão de PC várias telas saem diferentes. Testar a de PC não diria nada sobre o console. O `preparar.sh` instala o qemu e o compilador ARM; se não conseguir, só esses testes são pulados, com um aviso.
 
@@ -50,9 +52,9 @@ O hash só entra na lista depois de alguém olhar a imagem.
 | QuickNES | ppu_vbl_nmi | falha no teste 3 de 10 |
 | Gambatte | cpu_instrs, instr_timing, mem_timing | todos passam |
 | mGBA | jsmolka memory | passa |
-| mGBA | jsmolka arm, thumb | falham nos testes 522 e 230: entender o motivo no Emu 7 |
+| mGBA | jsmolka arm, thumb | falham nos testes 522 e 230: entender o motivo no Emu 8 |
 | Snes9x 2002, 2005 | PeterLemon BRA, MOV, RET e SPC700 ADC | passam |
-| Snes9x 2002, 2005 | PeterLemon ADC | falha na conta decimal de 8 bits: entender o motivo no Emu 6 |
+| Snes9x 2002, 2005 | PeterLemon ADC | falha na conta decimal de 8 bits: motivo ainda não estudado |
 
 Correção do Emu 2: o código de resultado em `$6000` aparece, sim, pelo mapa de memória que o FCEUmm informa ao abrir o jogo. O executor mostra o código quando existe, mas a conferência usa o texto e a imagem, que valem para todas as ROMs.
 
@@ -71,7 +73,7 @@ Correção do Emu 2: o código de resultado em `$6000` aparece, sim, pelo mapa d
 
 As falhas do mooneye são de tempo exato (tela, timer, `push` e `rst`) e de troca de banco em cartuchos MBC1 grandes e MBC2. Não houve falha de instrução.
 
-**Defeito achado para o Emu 8 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção, conferida fora do repositório, é usar sempre o segundo caminho do último `if` da função, que copia a memória e marca todos os blocos: com ela o state volta certo no Game Gear, no Mark III e no Master System. No Master System o defeito não aparece.
+**Defeito do save state, corrigido no Emu 6.** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção, em `nucleos/ajustes/gpgx.sed`, é usar sempre o segundo caminho do último `if` da função, que copia a memória e marca todos os blocos: com ela o state volta certo no Game Gear, no Mark III e no Master System. No Master System o defeito não aparece.
 
 ## Resultado do Emu 4
 
@@ -82,6 +84,10 @@ As falhas do mooneye são de tempo exato (tela, timer, `push` e `rst`) e de troc
 | Mega Drive | Genesis Plus GX | 240p Test Suite, 6 | todos corretos: abertura, barras, PLUGE, rolagem, rolagem pulando quadros e som FM |
 
 **Erro achado e corrigido:** a tela de Mode 7 saía deslocada no Snes9x 2002 em ARM. Muitos jogos usam esse modo em pistas e mapas. A correção está em `emu/nucleos/ajustes/snes2002.sed`. Também foram comparadas, uma vez, 12 opções do menu e os 15 padrões da 240p nos dois núcleos: todas iguais depois da correção.
+
+## Resultado do Emu 6
+- **Todos os 161 testes dão o mesmo resultado em avanço rápido.** São 161 rodadas em 3x e mais uma em 2x e uma no máximo para cada teste com state.
+- **O state gravado em arquivo volta igual em outro processo nos sete núcleos.** Contraprova: sem o ajuste do Genesis Plus GX, os quatro testes de Game Gear e Mark III falham.
 
 ## ROMs
 Baixadas na hora, no commit ou na versão fixa, com SHA-256 conferido, numa pasta temporária fora do repositório. Nunca vão para commit, artefato, release ou cache do Actions.
@@ -123,5 +129,7 @@ Conferido no Emu 4: o aviso no Old com "Continuar" e "Voltar", a escolha gravada
 Conferido no Emu 5: os filtros, as proporções e as bordas em NES, SNES e Game Boy, a troca pelos botões, a gravação no `.ini` e o aviso de falta de som com os quatro botões na tela. Dois cuidados com o Azahar:
 - O desenho por software (`graphics_api=0`) ignora o filtro linear: a imagem do Suave sai sem suavização. Para olhar os filtros, use OpenGL (`graphics_api=1`) com `LIBGL_ALWAYS_SOFTWARE=1`.
 - O tempo da GPU que ele informa não vale nada. O do processador vale como contagem: perto de um ciclo por instrução.
+
+Conferido no Emu 6: avanço em 2x (2,0 vezes) e 3x (3,0 vezes) no SNES do Old, 2x no Mega Drive do Old (só 1,3 vez, pelo limite do processador), o Máximo no Game Boy, câmera lenta, state salvo e carregado em outra abertura, miniaturas, troca de atalho e o save a cada 60 segundos com o jogo rodando. O Azahar não acelera o processador no modo New, então o Máximo dele não diz nada sobre o New. No teclado, ZL e ZR são as teclas 1 e 2.
 
 - Tempo: nesta sessão, em 4 processadores, os 9 núcleos levaram 2 min 30 s para Linux, e os do 3DS, tempo parecido. O job tem limite de 60 minutos para o grupo todo. O emulador deve ficar abaixo de 15, com os núcleos já compilados guardados no cache do Actions pela chave do commit e dos ajustes.

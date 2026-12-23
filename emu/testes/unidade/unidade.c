@@ -1,4 +1,5 @@
-// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, lista, ritmo, som, ajustes e imagem.
+// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, states, lista,
+// ritmo, velocidade, som, atalhos, ajustes e imagem.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,15 +8,19 @@
 #include <unistd.h>
 
 #include "ajustes.h"
+#include "arquivos.h"
+#include "atalhos.h"
 #include "borda.h"
 #include "caminhos.h"
 #include "escala.h"
 #include "imagem.h"
 #include "lista.h"
+#include "miniatura.h"
 #include "pedido.h"
 #include "ritmo.h"
 #include "saves.h"
 #include "sistemas.h"
+#include "velocidade.h"
 
 static int falhas, conferidos;
 #define CONFERIR(cond) do { conferidos++; if (!(cond)) { falhas++; \
@@ -183,6 +188,102 @@ static void testar_saves(void)
     s.tamanho = sizeof sram;
     s.resumo = 0;
     CONFERIR(save_gravar(&s) == SAVE_ERRO);
+}
+
+// O save gravado a cada 60 s: a cópia sai numa hora e a gravação em outra, com o jogo mexendo na memória.
+static void testar_save_em_copia(void)
+{
+    uint8_t sram[64] = { 0 }, lida[64] = { 0 };
+    Save s, outra;
+    CONFERIR(save_abrir(&s, "./saves/gb", "a.gb", "srm", sram, sizeof sram) == SAVE_NADA);
+    CONFERIR(!save_copiar(&s) && !s.copia);              // nada mudou: nem copia
+    sram[3] = 1;
+    CONFERIR(save_copiar(&s));
+    sram[3] = 2;                                         // o jogo seguiu
+    CONFERIR(save_gravar_copia(&s) == SAVE_GRAVADO);
+    CONFERIR(save_abrir(&outra, "./saves/gb", "a.gb", "srm", lida, sizeof lida) == SAVE_CARREGADO && lida[3] == 1);
+    CONFERIR(save_copiar(&s) && save_gravar_copia(&s) == SAVE_GRAVADO && !save_copiar(&s));
+    CONFERIR(save_gravar(&s) == SAVE_NADA);              // já estava gravado: a saída não repete
+    save_fechar(&s);
+    CONFERIR(!s.memoria && !save_copiar(&s) && save_gravar(&s) == SAVE_NADA);
+    // Falhou: continua valendo como mudado, e tenta de novo depois.
+    CONFERIR(save_abrir(&s, "./saves/gb/a.gb.srm/x", "a.gb", "srm", sram, sizeof sram) != SAVE_CARREGADO);
+    s.memoria = sram;
+    s.tamanho = sizeof sram;
+    CONFERIR(save_copiar(&s) && save_gravar_copia(&s) == SAVE_ERRO && save_copiar(&s));
+    save_fechar(&s);
+}
+
+static void testar_estados(void)
+{
+    enum { N = 5000 };
+    static uint8_t dados[N];
+    static uint16_t img[224 * 256];
+    static Miniatura m, lida;
+    char a[ARQUIVO_MAX];
+    void *volta;
+    size_t n;
+    int64_t hora;
+    const EstadoDono dono = { "gpgx", "v1.7.4 51348f6", 1234 };
+    const char *arquivo = "./states/gpgx/Ação (1).md.4.st";
+    CONFERIR(estado_arquivo(a, sizeof a, ".", "gpgx", "sdmc:/r/Ação (1).md", 4));
+    IGUAL(a, arquivo);
+    CONFERIR(!estado_arquivo(a, 10, ".", "gpgx", "sdmc:/r/Ação (1).md", 4));
+    CONFERIR(estado_ver(arquivo, &dono, &hora, &m) == ESTADO_VAZIO && estado_ler(arquivo, &dono, &volta, &n) == ESTADO_VAZIO);
+
+    // Miniatura: na proporção da TV, com as cores no lugar.
+    for (int i = 0; i < 224 * 256; i++)
+        img[i] = i % 256 < 128 ? 0xF800 : 0x001F;
+    miniatura_fazer(&m, sistema_por_id("snes"), img, 256, 224, 256);
+    CONFERIR(m.largura == 93 && m.altura == 72 && m.pontos[0] == 0xF800 && m.pontos[92] == 0x001F);
+    CONFERIR(m.pontos[71 * 93] == 0xF800 && m.pontos[71 * 93 + 92] == 0x001F);
+    miniatura_fazer(&m, sistema_por_id("sms"), img, 256, 192, 256);
+    CONFERIR(m.largura == 96 && m.altura > 55 && m.altura < 72);
+    miniatura_fazer(&m, sistema_por_id("gb"), img, 40, 30, 256);          // menor que a miniatura: amplia
+    CONFERIR(m.largura && m.pontos[0] == 0xF800);
+    miniatura_fazer(&m, sistema_por_id("nes"), NULL, 0, 0, 0);            // sem imagem ainda
+    CONFERIR(m.largura == 0 && m.altura == 0);
+    miniatura_fazer(&m, sistema_por_id("snes"), img, 256, 224, 256);
+
+    // Vai e volta igual, e os zeros do fim não ocupam o microSD.
+    for (int i = 0; i < 1000; i++)
+        dados[i] = (uint8_t)(i * 7 + 1);
+    dados[999] = 5;
+    CONFERIR(estado_gravar(arquivo, &dono, 77, &m, dados, N) == ESTADO_OK);
+    CONFERIR(tamanho(arquivo) == 104 + (long)sizeof m.pontos + 1000);
+    CONFERIR(estado_ver(arquivo, &dono, &hora, &lida) == ESTADO_OK && hora == 77 && memcmp(&m, &lida, sizeof m) == 0);
+    CONFERIR(estado_ler(arquivo, &dono, &volta, &n) == ESTADO_OK && n == N && memcmp(volta, dados, N) == 0);
+    free(volta);
+    // Troca de nome interrompida: o .tmp vale.
+    char tmp[ARQUIVO_MAX + 4];
+    CONFERIR(arquivo_tmp(arquivo, tmp, sizeof tmp) && rename(arquivo, tmp) == 0);
+    CONFERIR(estado_ver(arquivo, &dono, &hora, NULL) == ESTADO_OK && rename(tmp, arquivo) == 0);
+
+    CONFERIR(estado_ver(arquivo, &(EstadoDono){ "gpgx", "v2", 1234 }, &hora, NULL) == ESTADO_OUTRA_VERSAO);
+    CONFERIR(estado_ver(arquivo, &(EstadoDono){ "pce", dono.versao, 1234 }, &hora, NULL) == ESTADO_OUTRA_VERSAO);
+    CONFERIR(estado_ver(arquivo, &(EstadoDono){ "gpgx", dono.versao, 9 }, &hora, NULL) == ESTADO_OUTRO_JOGO);
+    // Um byte trocado no state: a lista ainda mostra, mas carregar não carrega.
+    FILE *f = fopen(arquivo, "r+b");
+    fseek(f, -3, SEEK_END);
+    fputc(0xEE, f);
+    fclose(f);
+    CONFERIR(estado_ver(arquivo, &dono, &hora, NULL) == ESTADO_OK);
+    CONFERIR(estado_ler(arquivo, &dono, &volta, &n) == ESTADO_ILEGIVEL && !volta);
+    // Pela metade, vazio ou lixo.
+    static const long CORTES[] = { 5000, 104, 50, 0 };
+    for (int i = 0; i < 4; i++) {
+        truncate(arquivo, CORTES[i]);
+        CONFERIR(estado_ver(arquivo, &dono, &hora, NULL) == ESTADO_ILEGIVEL);
+        CONFERIR(estado_ler(arquivo, &dono, &volta, &n) == ESTADO_ILEGIVEL);
+    }
+    truncate(arquivo, 20000);
+    CONFERIR(estado_ler(arquivo, &dono, &volta, &n) == ESTADO_ILEGIVEL);
+    // State todo zero também vale. Pasta que não dá para criar: avisa.
+    memset(dados, 0, N);
+    CONFERIR(estado_gravar(arquivo, &dono, 1, &m, dados, N) == ESTADO_OK);
+    CONFERIR(estado_ler(arquivo, &dono, &volta, &n) == ESTADO_OK && n == N && memcmp(volta, dados, N) == 0);
+    free(volta);
+    CONFERIR(estado_gravar("./states/gpgx/Ação (1).md.4.st/x/1.st", &dono, 1, &m, dados, N) == ESTADO_NAO_GRAVOU);
 }
 
 static void testar_sistemas(void)
@@ -455,6 +556,197 @@ static void testar_pulo(void)
     CONFERIR(v < 0.7f && tela > 0.24f && tela < 0.4f);
 }
 
+// O laço do app/ctr/main.c em cada velocidade: quantas vezes mais rápido que o normal o jogo andou e
+// quantas imagens por atualização da tela. `quadro`: tempo de um quadro do jogo, em atualizações.
+static float simular_velocidade(const Velocidade *v, float fps_jogo, double quadro, float *imagens)
+{
+    Ritmo r;
+    ritmo_iniciar(&r, fps_jogo, 0);
+    ritmo_velocidade(&r, velocidade_vezes(v), 0);
+    double agora = 0;
+    unsigned escondidos = 0, mostrados = 0;
+    uint32_t ultima = 0;
+    const int total = 6000;
+    for (int i = 0; i < total; i++) {
+        bool mostrar = velocidade_mostrar(v, escondidos, (uint32_t)agora != ultima);
+        agora += quadro;
+        escondidos = mostrar ? 0 : escondidos + 1;
+        if (mostrar) {
+            mostrados++;
+            ultima = (uint32_t)agora;
+        }
+        uint32_t alvo = ritmo_proximo(&r, (uint32_t)agora);
+        if (agora < alvo)
+            agora = alvo;
+    }
+    *imagens = (float)(mostrados / agora);
+    return (float)(total / agora) * TELA_HZ / ritmo_fps_real(fps_jogo);
+}
+
+static void testar_velocidade(void)
+{
+    Velocidade v;
+    float imagens, vezes;
+    const char *jogo = "./vel-jogo.ini", *geral = "./vel-geral.ini";
+    velocidade_ler(&v, jogo, geral, "nes");
+    CONFERIR(v.avanco == AVANCO_2X && v.modo == MODO_SEGURAR && v.lenta == LENTA_NAO && !v.avancando);
+    CONFERIR(velocidade_vezes(&v) == 1.0f && velocidade_mostrar(&v, 0, false));
+    gravar_texto(geral, "avanco=3x\navanco_nes=maximo\navanco_modo=alternar\n");
+    gravar_texto(jogo, "avanco=9x\n");
+    velocidade_ler(&v, jogo, geral, "nes");
+    CONFERIR(v.avanco == AVANCO_MAXIMO && v.modo == MODO_ALTERNAR);
+    velocidade_ler(&v, jogo, geral, "gb");
+    CONFERIR(v.avanco == AVANCO_3X);
+    for (int i = 0; i < AVANCOS; i++) {
+        CONFERIR(ajuste_gravar(jogo, CHAVE_AVANCO, avanco_valor(i)));
+        velocidade_ler(&v, jogo, geral, "gb");
+        CONFERIR(v.avanco == i && avanco_texto(i)[0]);
+    }
+
+    // Segurar: só enquanto aperta. Alternar: liga num toque e desliga no outro.
+    v = (Velocidade){ .modo = MODO_SEGURAR };
+    velocidade_botao(&v, true, true);
+    CONFERIR(v.avancando);
+    velocidade_botao(&v, true, false);
+    CONFERIR(v.avancando);
+    velocidade_botao(&v, false, false);
+    CONFERIR(!v.avancando);
+    v.modo = MODO_ALTERNAR;
+    velocidade_botao(&v, true, true);
+    velocidade_botao(&v, false, false);
+    CONFERIR(v.avancando);
+    velocidade_botao(&v, true, true);
+    CONFERIR(!v.avancando);
+
+    // Câmera lenta: a conta certa, e todo quadro aparece. O avanço vale mais que ela.
+    v = (Velocidade){ .lenta = LENTA_75 };
+    CONFERIR(fabsf(simular_velocidade(&v, 60.1f, 0.5, &imagens) - 0.75f) < 0.001f && fabsf(imagens - 0.75f) < 0.001f);
+    v.lenta = LENTA_50;
+    CONFERIR(fabsf(simular_velocidade(&v, 60.1f, 0.5, &imagens) - 0.5f) < 0.001f);
+    CONFERIR(fabsf(simular_velocidade(&v, 50.0f, 0.5, &imagens) - 0.5f) < 0.001f);        // PAL
+    v.avancando = true;
+    CONFERIR(fabsf(simular_velocidade(&v, 60.1f, 0.1, &imagens) - 2.0f) < 0.01f && fabsf(imagens - 1.0f) < 0.01f);
+    CONFERIR(fabsf(simular_velocidade(&v, 50.0f, 0.1, &imagens) - 2.0f) < 0.01f);
+    v.avanco = AVANCO_3X;
+    CONFERIR(fabsf(simular_velocidade(&v, 60.1f, 0.1, &imagens) - 3.0f) < 0.01f && fabsf(imagens - 1.0f) < 0.01f);
+    v.avanco = AVANCO_MAXIMO;
+    vezes = simular_velocidade(&v, 60.1f, 0.1, &imagens);
+    printf("avanço no máximo, quadro de 0,1: %.1f vezes, %.2f imagens por atualização\n", vezes, imagens);
+    CONFERIR(vezes > 9.9f && imagens > 0.8f && imagens <= 1.001f);
+    // Console lento: anda o que dá, e um quadro em cada quatro aparece.
+    vezes = simular_velocidade(&v, 60.1f, 0.6, &imagens);
+    CONFERIR(vezes > 1.6f && fabsf(imagens - 1.667f / 4) < 0.01f);
+}
+
+static void testar_atalhos(void)
+{
+    enum { SNES = 0xFFF, NES = 0xFFF & ~(BT_L | BT_R) };
+    Atalhos a;
+    uint32_t b, apertou;
+    char t[64];
+    const char *geral = "./atalhos.ini";
+    // Padrão: nenhum usa sozinho um botão do jogo.
+    static const struct { bool novo; uint32_t jogo, avancar, lenta; } PADRAO[] = {
+        { false, NES, BT_R, 0 }, { false, SNES, 0, 0 }, { true, NES, BT_ZR, BT_ZL }, { true, SNES, BT_ZR, BT_ZL },
+    };
+    for (int i = 0; i < 4; i++) {
+        atalhos_ler(&a, geral, "x", PADRAO[i].novo, PADRAO[i].jogo);
+        CONFERIR(a.botoes[ATALHO_AVANCAR] == PADRAO[i].avancar && a.botoes[ATALHO_LENTA] == PADRAO[i].lenta);
+        CONFERIR(a.botoes[ATALHO_FECHAR] == (BT_L | BT_R | BT_START));
+        for (Atalho j = 0; j < ATALHOS; j++) {
+            CONFERIR(!atalho_conflita(a.botoes[j], PADRAO[i].jogo));
+            CONFERIR(atalho_nome(j)[0] && (PADRAO[i].novo || !(a.botoes[j] & BT_SO_NEW)));
+        }
+    }
+    CONFERIR(atalho_conflita(BT_A, NES) && !atalho_conflita(BT_R, NES) && !atalho_conflita(BT_SELECT | BT_A, NES));
+
+    CONFERIR(atalho_interpretar("L+R+START", &b) && b == (BT_L | BT_R | BT_START));
+    CONFERIR(atalho_interpretar(" select + c_cima ", &b) && b == (BT_SELECT | BT_C_CIMA));
+    CONFERIR(atalho_interpretar("nenhum", &b) && b == 0);
+    CONFERIR(!atalho_interpretar("", &b) && !atalho_interpretar("L+", &b) && !atalho_interpretar("L++R", &b) &&
+             !atalho_interpretar("Q", &b) && !atalho_interpretar("SELECTA", &b));
+    atalho_escrever(t, sizeof t, BT_START | BT_L | BT_R, " + ");
+    IGUAL(t, "L + R + START");
+    atalho_escrever(t, sizeof t, 0, "+");
+    IGUAL(t, "nenhum");
+    atalho_escrever(t, 6, BT_TODOS, "+");                // não cabe: corta sem estourar
+    CONFERIR(strlen(t) == 5);
+    for (uint32_t i = 0; i < 28; i++)                    // tudo o que grava é lido de volta
+        if (BT_TODOS & 1u << i) {
+            atalho_escrever(t, sizeof t, 1u << i | BT_L, "+");
+            CONFERIR(atalho_interpretar(t, &b) && b == (1u << i | BT_L));
+        }
+
+    // Vale o do sistema, depois o de todos. No Old, um atalho com ZL ou ZR é ignorado.
+    gravar_texto(geral, "atalho_avancar=SELECT+R\natalho_avancar_nes=ZL\natalho_lenta=nenhum\natalho_salvar=?\n");
+    atalhos_ler(&a, geral, "nes", true, NES);
+    CONFERIR(a.botoes[ATALHO_AVANCAR] == BT_ZL && a.botoes[ATALHO_LENTA] == 0 && a.botoes[ATALHO_SALVAR] == 0);
+    atalhos_ler(&a, geral, "nes", false, NES);
+    CONFERIR(a.botoes[ATALHO_AVANCAR] == (BT_SELECT | BT_R));
+
+    // O jogo vê o SELECT sozinho, mas não o par, e só volta a ver cada botão depois de solto.
+    CONFERIR(atalhos_quadro(&a, BT_SELECT | BT_A, &apertou) == (BT_SELECT | BT_A) && !apertou);
+    CONFERIR(atalhos_quadro(&a, BT_SELECT | BT_R | BT_A, &apertou) == BT_A && apertou == 1u << ATALHO_AVANCAR);
+    CONFERIR(atalhos_quadro(&a, BT_SELECT | BT_R | BT_A, &apertou) == BT_A && !apertou && a.ativos == 1u << ATALHO_AVANCAR);
+    CONFERIR(atalhos_quadro(&a, BT_SELECT | BT_A, &apertou) == BT_A && !a.ativos);
+    CONFERIR(atalhos_quadro(&a, BT_A, &apertou) == BT_A);
+    CONFERIR(atalhos_quadro(&a, BT_SELECT, &apertou) == BT_SELECT);
+    CONFERIR(atalhos_quadro(&a, 0xF0000000u, &apertou) == 0xF0000000u);   // Circle Pad passa direto
+}
+
+// Som no avanço, com a fila de app/ctr/audio.c: `vezes` é a velocidade do jogo, 0 se só a medida é conhecida.
+static void simular_som_no_avanco(float velocidade, int por_vez, bool conhecida)
+{
+    enum { PEDACO = 532 };
+    static int16_t entrada[PEDACO * 2], saida[PEDACO * 2];
+    const float alvo = (conhecida ? 3 : 6) * PEDACO, consumo = 32000 / 60.0988f;
+    SomReduzido r;
+    SomTaxa s;
+    som_reduzido_iniciar(&r, conhecida ? velocidade : 4);
+    som_iniciar(&s, alvo);
+    float fila = 0, maior = 0, taxa = 1;
+    int vazia = 0;
+    bool tocando = false;
+    for (int i = 0; i < 3000; i++) {
+        float tempo = por_vez / velocidade;              // em quadros normais
+        if (tocando && (fila -= consumo * taxa * tempo) <= 0) {
+            fila = 0;
+            tocando = false;
+            vazia += i > 300;
+        }
+        for (int q = 0; q < por_vez; q++)
+            fila += som_reduzir(&r, entrada, PEDACO, saida);
+        if (fila > 14 * PEDACO)
+            fila = 14 * PEDACO;                          // cheia: descarta
+        maior = i > 300 && fila > maior ? fila : maior;
+        if (!conhecida)
+            som_seguir(&r, por_vez / tempo, fila, alvo);
+        tocando = tocando || fila >= alvo;
+        taxa = som_taxa(&s, fila, alvo, tempo * r.fator / por_vez);
+    }
+    printf("som a %.1f vezes, %d quadros por vez: fila vazia %d vezes, no máximo %.1f quadros\n", velocidade, por_vez,
+           vazia, maior / PEDACO);
+    CONFERIR(vazia == 0 && maior < 12 * PEDACO);
+}
+
+static void testar_som_no_avanco(void)
+{
+    // A média de cada par, sem perder amostra entre uma chamada e outra.
+    SomReduzido r;
+    int16_t e[6] = { 10, -10, 20, -20, 30000, 30000 }, s[6];
+    som_reduzido_iniciar(&r, 2);
+    CONFERIR(som_reduzir(&r, e, 3, s) == 1 && s[0] == 15 && s[1] == -15);
+    CONFERIR(som_reduzir(&r, e + 4, 1, s) == 1 && s[0] == 30000);
+    som_reduzido_iniciar(&r, 1);
+    CONFERIR(som_reduzir(&r, e, 3, s) == 3 && memcmp(e, s, sizeof e) == 0);
+    simular_som_no_avanco(2, 2, true);
+    simular_som_no_avanco(3, 3, true);
+    simular_som_no_avanco(1.4f, 2, false);
+    simular_som_no_avanco(4, 4, false);
+    simular_som_no_avanco(10, 10, false);
+    simular_som_no_avanco(25, 25, false);
+}
+
 // Simula a fila do ndsp: o jogo produz um pedaço por quadro e o DSP consome sem parar.
 // Mesmas contas de app/ctr/audio.c. Devolve quantas vezes a fila esvaziou depois do começo.
 static int simular_som(float fps, int travada_ms, float *taxa_min, float *taxa_max)
@@ -509,6 +801,14 @@ static void testar_som(void)
     }
 }
 
+// Deixa lixo na pilha, para pegar quem usa uma variável local sem escrever nela antes.
+static __attribute__((noinline)) void sujar_pilha(void)
+{
+    volatile char lixo[3 * AJUSTES_TAMANHO_MAX];
+    for (size_t i = 0; i < sizeof lixo; i++)
+        lixo[i] = 'z';
+}
+
 static void testar_ajustes(void)
 {
     char a[AJUSTE_ARQUIVO_MAX], v[16], curto[8], texto[64] = { 0 };
@@ -516,6 +816,9 @@ static void testar_ajustes(void)
     IGUAL(a, "./jogos/snes/Ação (1).sfc.ini");
     CONFERIR(!ajuste_arquivo_do_jogo(curto, sizeof curto, ".", "snes", "sdmc:/r/a.sfc"));
     CONFERIR(!ajuste_ler(a, "aviso_lento", v, sizeof v));
+    // O primeiro ajuste cria o arquivo só com ele.
+    sujar_pilha();
+    CONFERIR(ajuste_gravar(a, "x", "1") && tamanho(a) == 4);
     CONFERIR(ajuste_gravar(a, "aviso_lento", "continuar") && ajuste_ler(a, "aviso_lento", v, sizeof v));
     IGUAL(v, "continuar");
     // Troca uma chave e mantém as outras e os comentários, mesmo num arquivo escrito no Windows.
@@ -553,6 +856,8 @@ int main(int argc, char **argv)
     testar_argumentos();
     testar_caminhos();
     testar_saves();
+    testar_save_em_copia();
+    testar_estados();
     testar_sistemas();
     testar_escala();
     testar_imagem();
@@ -560,8 +865,11 @@ int main(int argc, char **argv)
     testar_lista();
     testar_ritmo();
     testar_pulo();
+    testar_velocidade();
+    testar_atalhos();
     testar_ajustes();
     testar_som();
+    testar_som_no_avanco();
     printf("unidade: %d conferidos, %d falhas\n", conferidos, falhas);
     return falhas != 0;
 }

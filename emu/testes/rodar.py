@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Baixa as ROMs livres da lista.txt, roda cada uma no executor e compara com o esperado.
+Cada teste roda de novo em avanço rápido e, com --state, carrega o state gravado em outro processo.
 
 Uso: rodar.py <pasta com um executor por núcleo> [--fotos PASTA] [--roms PASTA] [--mostrar]
   --fotos   guarda a última imagem de cada teste, em .ppm
@@ -103,19 +104,59 @@ def preparar(teste, pasta, temporaria):
     return rom.name, None
 
 
-def rodar(teste, rom, args):
-    comando = [os.path.join(args.executores, teste["nucleo"], "executor"), rom, teste["quadros"]]
-    comando += shlex.split(teste["opcoes"])
-    if args.fotos:
-        comando += ["--ppm", os.path.join(args.fotos, re.sub(r"[^\w.-]+", "_", teste["nome"]) + ".ppm")]
+def executar(comando):
+    """Devolve (o que o executor informou, problemas)."""
     try:
         r = subprocess.run(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
     except subprocess.TimeoutExpired:
         return {}, ["passou de 120 segundos"]
     saida = dict(l.split("=", 1) for l in r.stdout.decode("utf-8", "replace").splitlines() if "=" in l)
-    problemas = []
     if r.returncode != 0:
-        problemas.append(f"o executor saiu com {r.returncode} {r.stderr.decode(errors='replace').strip()}")
+        return saida, [f"o executor saiu com {r.returncode} {saida.get('erro', '')} {r.stderr.decode(errors='replace').strip()}"]
+    return saida, []
+
+
+def so_do_jogo(teste, *tipos):
+    """As opções do teste que mudam o jogo (botões e opções do núcleo), sem as conferências."""
+    partes = shlex.split(teste["opcoes"])
+    return [p for i, o in enumerate(partes) if o in tipos for p in partes[i:i + 2]]
+
+
+def conferir_avanco(teste, rom, args, som_normal):
+    """O avanço rápido roda os mesmos quadros: o texto e a imagem do fim não podem mudar."""
+    problemas = []
+    velocidades = {"3": 3, "max": 7, "2": 2} if "--state" in teste["opcoes"].split() else {"3": 3}
+    for avanco, vezes in velocidades.items():
+        saida, erro = executar([os.path.join(args.executores, teste["nucleo"], "executor"), rom, teste["quadros"],
+                                "--avanco", avanco] + so_do_jogo(teste, "--botao", "--opcao"))
+        if not erro and (saida.get("hash") != teste["hash"] or teste["texto"] not in saida.get("texto", "")):
+            erro = [f"imagem {saida.get('hash')}, texto \"{saida.get('texto', '')}\""]
+        if not erro and abs(int(saida["som"]) - som_normal / vezes) > som_normal / vezes * 0.01:
+            erro = [f"som: esperava {som_normal / vezes:.0f} amostras, vieram {saida['som']}"]
+        problemas += [f"avanço {avanco}: {e}" for e in erro]
+    return problemas
+
+
+def conferir_state(teste, rom, args, arquivo, saida):
+    """Carrega, em outro processo, o state que o primeiro gravou: 60 quadros depois a imagem é a mesma."""
+    outra, erro = executar([os.path.join(args.executores, teste["nucleo"], "executor"), rom, "1", "--state-de", arquivo]
+                           + so_do_jogo(teste, "--opcao"))
+    saida["state_kb"] = str(os.path.getsize(arquivo) // 1024)
+    if not erro and outra["state_arquivo"] != saida["state_arquivo"]:
+        erro = [f"esperava {saida['state_arquivo']}, veio {outra['state_arquivo']}"]
+    return [f"state no arquivo: {e}" for e in erro]
+
+
+def rodar(teste, rom, args, temporaria):
+    comando = [os.path.join(args.executores, teste["nucleo"], "executor"), rom, teste["quadros"]]
+    comando += shlex.split(teste["opcoes"])
+    state = os.path.join(temporaria, f"state-{id(teste)}.st") if "--state" in teste["opcoes"].split() else None
+    if state:
+        comando += ["--state-em", state]
+    if args.fotos:
+        comando += ["--ppm", os.path.join(args.fotos, re.sub(r"[^\w.-]+", "_", teste["nome"]) + ".ppm")]
+    saida, problemas = executar(comando)
+    if problemas:
         return saida, problemas
     if teste["texto"] not in saida.get("texto", ""):
         problemas.append(f"texto: esperava \"{teste['texto']}\"")
@@ -143,6 +184,9 @@ def rodar(teste, rom, args):
     esperado = float(saida["taxa"]) / float(saida["fps"]) * int(teste["quadros"])
     if abs(int(saida["som"]) - esperado) > esperado * 0.01:
         problemas.append(f"som: esperava {esperado:.0f} amostras, vieram {saida['som']}")
+    problemas += conferir_avanco(teste, rom, args, esperado)
+    if state:
+        problemas += conferir_state(teste, rom, args, state, saida)
     return saida, problemas
 
 
@@ -154,7 +198,7 @@ def conferir(teste, args, pasta, temporaria):
         return "FALHOU", [erro], {}
     if not rom:
         return "PULADO", ["a ROM não baixou"], {}
-    saida, problemas = rodar(teste, rom, args)
+    saida, problemas = rodar(teste, rom, args, temporaria)
     return ("FALHOU" if problemas else "ok"), problemas, saida
 
 

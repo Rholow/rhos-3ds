@@ -9,13 +9,20 @@
 //   --opcao CHAVE=VALOR  troca uma opção do núcleo
 //   --pular N            roda N quadros sem desenhar para cada um desenhado, como o pulo automático
 //   --som N              o som mais alto tem de chegar a N, de 32767 (quem cobra é o rodar.py)
+//   --avanco 2|3|max     avanço rápido, com a mesma regra do app: quais quadros aparecem e o som reduzido
+//   --state-em ARQUIVO   grava o state no fim, como o app, e informa a imagem de 60 quadros depois
+//   --state-de ARQUIVO   roda os quadros, carrega o state e informa a imagem de 60 quadros depois. O rodar.py
+//                        faz isso em outro processo, como quem abre o jogo no dia seguinte
 //   --reabrir            fecha o jogo, abre de novo e confere se dá a mesma imagem
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
+#include "miniatura.h"
 #include "nucleo.h"
+#include "ritmo.h"
+#include "velocidade.h"
 
 #define LADO_MAX 512
 #define BOTOES_MAX 32
@@ -24,6 +31,10 @@ static uint16_t imagem[LADO_MAX * LADO_MAX];
 static unsigned largura, altura, imagens, desenhados, pular;
 static unsigned long long som_total;
 static int som_pico;
+static Velocidade velocidade = { .avanco = AVANCO_2X };
+static bool pula_no_avanco;        // o app só deixa de desenhar no núcleo em SNES e Mega Drive
+static unsigned escondidos;        // seguidos
+static SomReduzido reduzido;
 static unsigned quadro;
 static unsigned mudancas, ultima_mudanca;
 static struct { unsigned inicio, fim; int id; } botoes[BOTOES_MAX];
@@ -51,6 +62,13 @@ static void video(const uint16_t *dados, unsigned l, unsigned a, size_t passo)
 
 static void audio(const int16_t *amostras, size_t quadros)
 {
+    static int16_t menos[4096];
+    if (velocidade.avancando) {
+        if (quadros > 2048)
+            falhar("som demais de uma vez");
+        quadros = som_reduzir(&reduzido, amostras, quadros, menos);
+        amostras = menos;
+    }
     som_total += quadros;
     for (size_t i = 0; i < quadros * 2; i++)
         if (abs(amostras[i]) > som_pico)
@@ -83,7 +101,14 @@ static unsigned long long resumo(void)
 // final ser a mesma sem pular.
 static void um_quadro(unsigned faltam)
 {
-    nucleo_pular(pular && faltam % (pular + 1) != 0);
+    if (velocidade.avancando) {
+        // No máximo, faz de conta que a tela atualiza a cada 7 quadros do jogo.
+        bool mostrar = velocidade_mostrar(&velocidade, escondidos, quadro % 7 == 0) || faltam == 0;
+        escondidos = mostrar ? 0 : escondidos + 1;
+        nucleo_pular(!mostrar && pula_no_avanco);
+    } else {
+        nucleo_pular(pular && faltam % (pular + 1) != 0);
+    }
     nucleo_quadro();
     quadro++;
 }
@@ -107,6 +132,37 @@ static void rodar_contando(unsigned n)
         }
         anterior = h;
     }
+}
+
+static void ligar_avanco(const char *texto)
+{
+    velocidade.avancando = true;
+    if (strcmp(texto, "2") == 0) velocidade.avanco = AVANCO_2X;
+    else if (strcmp(texto, "3") == 0) velocidade.avanco = AVANCO_3X;
+    else if (strcmp(texto, "max") == 0) velocidade.avanco = AVANCO_MAXIMO;
+    else falhar("--avanco inválido");
+    float vezes = velocidade_vezes(&velocidade);
+    som_reduzido_iniciar(&reduzido, vezes > 0 ? vezes : 7);
+}
+
+static void usar_estado(const char *salvar, const char *carregar, const Sistema *s)
+{
+    if (salvar) {
+        static Miniatura mini;
+        miniatura_fazer(&mini, s, imagem, largura, altura, largura);
+        EstadoResultado r = nucleo_estado_salvar(salvar, 1, &mini);
+        if (r != ESTADO_OK)
+            falhar(estado_mensagem(r));
+    } else {
+        EstadoResultado r = nucleo_estado_carregar(carregar);
+        if (r != ESTADO_OK)
+            falhar(estado_mensagem(r));
+    }
+    int guardados = botoes_total;
+    botoes_total = 0;              // o outro processo não sabe em que quadro o roteiro dos botões estava
+    rodar(60);
+    botoes_total = guardados;
+    printf("state_arquivo=%016llx\n", resumo());
 }
 
 static double segundos(void)
@@ -196,10 +252,11 @@ int main(int argc, char **argv)
 {
     if (argc < 3) {
         fprintf(stderr, "uso: executor <rom> <quadros> [--botao Q:NOME[:N]] [--ppm ARQUIVO] [--state] [--reabrir]"
-                        " [--mudar N] [--pular N] [--som N] [--opcao CHAVE=VALOR]\n");
+                        " [--mudar N] [--pular N] [--som N] [--opcao CHAVE=VALOR]"
+                        " [--avanco 2|3|max] [--state-em ARQUIVO] [--state-de ARQUIVO]\n");
         return 1;
     }
-    const char *rom = argv[1], *ppm = NULL;
+    const char *rom = argv[1], *ppm = NULL, *state_em = NULL, *state_de = NULL;
     unsigned quadros = (unsigned)atoi(argv[2]);
     bool state = false, reabrir = false, contar = false;
     for (int i = 3; i < argc; i++) {
@@ -209,6 +266,9 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--mudar") == 0 && i + 1 < argc) { contar = true; i++; }
         else if (strcmp(argv[i], "--pular") == 0 && i + 1 < argc) pular = (unsigned)atoi(argv[++i]);
         else if (strcmp(argv[i], "--som") == 0 && i + 1 < argc) i++;
+        else if (strcmp(argv[i], "--avanco") == 0 && i + 1 < argc) ligar_avanco(argv[++i]);
+        else if (strcmp(argv[i], "--state-em") == 0 && i + 1 < argc) state_em = argv[++i];
+        else if (strcmp(argv[i], "--state-de") == 0 && i + 1 < argc) state_de = argv[++i];
         else if (strcmp(argv[i], "--state") == 0) state = true;
         else if (strcmp(argv[i], "--reabrir") == 0) reabrir = true;
         else falhar("opção desconhecida");
@@ -219,6 +279,8 @@ int main(int argc, char **argv)
         printf("abertura=%d\n", erro);
         return 3;
     }
+    const Sistema *sistema = sistema_da_rom(rom);
+    pula_no_avanco = sistema && sistema->pesado && nucleo_sabe_pular();
     double inicio = segundos();
     if (contar)
         rodar_contando(quadros);
@@ -240,6 +302,8 @@ int main(int argc, char **argv)
     if (ppm)
         gravar_ppm(ppm);
 
+    if (state_em || state_de)
+        usar_estado(state_em, state_de, sistema);
     if (state) {
         size_t n = retro_serialize_size();
         void *dados = malloc(n);

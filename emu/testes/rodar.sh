@@ -5,10 +5,10 @@ cd "$(dirname "$0")"
 emu="$(cd .. && pwd)"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
-echo "== emu: contrato, saves, lista, ritmo, som, ajustes e imagem"
+echo "== emu: contrato, saves, states, lista, velocidade, som, atalhos, ajustes e imagem"
 gcc -std=gnu11 -g -O1 -Wall -Wextra -Werror -Wno-unused-result \
   -fsanitize=address,undefined -fno-sanitize-recover=all -I"$emu/app/comum" \
-  unidade/unidade.c "$emu"/app/comum/{ajustes,borda,caminhos,escala,imagem,lista,pedido,ritmo,saves,sistemas}.c -lm -o "$tmp/unidade"
+  unidade/unidade.c "$emu"/app/comum/{ajustes,arquivos,atalhos,borda,caminhos,escala,estados,imagem,lista,miniatura,pedido,ritmo,saves,sistemas,velocidade}.c -lm -o "$tmp/unidade"
 mkdir "$tmp/pasta"
 "$tmp/unidade" "$tmp/pasta"
 

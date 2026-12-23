@@ -52,7 +52,7 @@ case "$nucleo" in
     comum=libretro/libretro-common; lista=libretro/Makefile.common
     opcoes+=(HAVE_CHD=0 HAVE_CDROM=0 MAX_ROM_SIZE=10485760)
     CFLAGS+=" -Wno-error=incompatible-pointer-types"
-    ajustar libretro/libretro.c
+    ajustar libretro/libretro.c core/vdp_ctrl.c
     ;;
   pce)
     # Só HuCard: sem CD.

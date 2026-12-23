@@ -149,12 +149,11 @@ base=https://github.com/pinobatch/240p-test-mini/releases/download/v0.23/
 
 # A SMSTestSuite desliga o cartucho para ler a BIOS. Sem BIOS, o núcleo acha que ela é a própria BIOS e
 # descarta o cartucho: tela preta. Em modo Mark III isso não acontece. Jogos não fazem isso.
-# Sem --state, pelo mesmo defeito do Game Gear, abaixo.
 base=https://github.com/sverx/SMSTestSuite/releases/download/v0.38/
 
-240p Master System, abertura | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --reabrir |  | 96b1251f1d1fc117 | passa
-240p Master System, cores | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --botao 200:B --botao 300:DOWN --botao 340:B |  | 661e000037cb24f9 | passa
-240p Master System, grade | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 500 | --opcao genesis_plus_gx_system_hw=mark-III --botao 200:B --botao 260:DOWN --botao 290:DOWN --botao 320:DOWN --botao 380:B |  | 65a4697963d8601f | passa
+240p Master System, abertura | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --state --reabrir |  | 96b1251f1d1fc117 | passa
+240p Master System, cores | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --state --botao 200:B --botao 300:DOWN --botao 340:B |  | 661e000037cb24f9 | passa
+240p Master System, grade | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 500 | --opcao genesis_plus_gx_system_hw=mark-III --state --botao 200:B --botao 260:DOWN --botao 290:DOWN --botao 320:DOWN --botao 380:B |  | 65a4697963d8601f | passa
 
 # 240p Test Suite de SNES e de Mega Drive, da página oficial do projeto (SourceForge), em versão fixa.
 # O SNES roda nos dois núcleos e tem de dar a mesma imagem. O snes2002 roda na versão ARM, com o qemu:
@@ -190,10 +189,9 @@ zip=https://github.com/joyrider3774/waternet/releases/download/v1.0/Waternet.Seg
 
 Waternet, Master System | gpgx | waternet.sms | - | 600 | --botao 100:B --botao 200:B --botao 300:B --botao 400:DOWN --botao 440:B --botao 500:RIGHT --botao 540:B --mudar 5 --state --reabrir |  | 27902e993fd3f367 | passa
 
-# Sem --state: o Genesis Plus GX não redesenha os blocos ao carregar o state no Game Gear (emu/docs/testes.md).
 zip=https://github.com/joyrider3774/waternet/releases/download/v1.0/Waternet.Sega.Game.Gear.zip | 16a06f51168717c252b08687abe6dd5980a4090d5cbe228f5e01d4ed28579fee
 
-Waternet, Game Gear | gpgx | waternet.gg | - | 600 | --botao 100:B --botao 200:B --botao 300:B --botao 400:DOWN --botao 440:B --botao 500:RIGHT --botao 540:B --mudar 5 --reabrir |  | ab2e986977f866cf | passa
+Waternet, Game Gear | gpgx | waternet.gg | - | 600 | --botao 100:B --botao 200:B --botao 300:B --botao 400:DOWN --botao 440:B --botao 500:RIGHT --botao 540:B --mudar 5 --state --reabrir |  | ab2e986977f866cf | passa
 
 base=https://raw.githubusercontent.com/yhzmr442/P.C.Engine/09f1eae5328b3bee82c20a3f43caebab0d1773c6/
 
