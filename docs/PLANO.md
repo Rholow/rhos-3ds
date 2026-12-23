@@ -10,7 +10,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | pronto: T1 a T5 feitos |
 | 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 5 de 10 feitos |
-| 4 | 3ds-scan | scan/ | em andamento: Scan 1 feito |
+| 4 | 3ds-scan | scan/ | em andamento: Scan 1 feito, falta o build no Actions |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
 | 6 | fechamento com a release v0.1 | todas | a fazer |
 
@@ -180,10 +180,12 @@ Prompt Scan 1 (estudo, plano e base):
 - [x] 3. App `.3dsx` "RH Scan", com modelo, pastas e versão
 - [x] 4. `rhscan.ini` em `sdmc:/rhos-3ds/scan/`
 - [x] 5. Log ao lado do `rhscan.ini`
-- [x] 6. scan/ no build, com o `.3dsx` avulso na pré-release
+- [ ] 6. scan/ no build, com o `.3dsx` avulso na pré-release: escrito e enviado, mas ainda sem um build verde no Actions
 - [x] 7. Seção "RH Scan: base" em docs/teste-final.md
 
-Onde parou: Scan 1 concluído, na versão 0.1.0. O app só mostra os dados: ainda não procura jogos nem cria ícones. Conferido no emulador Azahar, como Old e como New, e não no console.
+Onde parou: Scan 1 escrito, na versão 0.1.0; falta só o build verde do item 6. O app só mostra os dados: ainda não procura jogos nem cria ícones. Conferido no emulador Azahar, como Old e como New, e não no console.
+
+Actions parado: o build 39, o primeiro com o RH Scan, não começou. O GitHub recusou por cobrança da conta (pagamento ou limite de gastos em "Billing & plans"), como no build 38. A pré-release continua a do build 37, sem o RH Scan. No lugar dele, na sessão, com o commit 91225e4: as quatro pastas compilaram, os testes de luma, transfer, emu, scan, pack e tools passaram, e o `pack/montar.sh` montou o zip com `3ds/rhscan/rhscan.3dsx`. Os passos que publicam na pré-release não foram exercitados. Com a cobrança resolvida, rode o workflow `build` no `main` pela aba Actions; se passar e o `rhscan.3dsx` aparecer na pré-release, marque o item 6.
 
 Próximo passo: prompt Scan 2. Pelo plano, ele faz o modelo do ícone, a montagem do `.cia` no console, instalar e remover pelo serviço AM e o `.cia` do RH Scan, começando pelos jogos do emulador. Leia antes o plano (seções 1, 2, 3 e 6). Duas coisas a confirmar logo no começo, no Azahar: o tamanho do ícone e se um `.cia` alterado pelo app instala.
 
