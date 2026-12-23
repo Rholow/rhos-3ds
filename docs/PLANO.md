@@ -66,12 +66,12 @@ Prompt Luma 4 (desempenho):
 - [x] 4. Serviços de fundo desligados por padrão, com uma chave para cada um
 - [x] 5. Modelo, clock atual e memória livre na seção
 - [x] 6. Escolhas em `luma/rh/config.ini`, no microSD
-- [ ] 7. Actions verde e pré-release conferida
+- [x] 7. Actions verde (build 31). O `boot.firm` avulso e o do zip da rhos3ds-teste são iguais ao compilado na sessão
 - [x] 8. Seção "RH Luma: desempenho" em docs/teste-final.md
 
-Onde parou: Luma 3 concluído. Nada foi testado no console: compilado, conferido no Actions e com a navegação e as telas do menu simuladas na sessão a partir do código.
+Onde parou: Luma 4 concluído. Nada foi testado no console: compilado, conferido no Actions, com a config e a seção Desempenho testadas na sessão com o sistema simulado.
 
-Próximo passo: prompt Luma 4, que preenche a seção Desempenho: troque o item "Em breve" de `desempenhoMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O Luma 5 faz o mesmo em `jogoAtualMenu`, e o Luma 6 em `redeMenu`. O texto dos prompts 4 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md.
+Próximo passo: prompt Luma 5, que preenche a seção Jogo atual: troque o item "Em breve" de `jogoAtualMenu`, em `luma/sysmodules/rosalina/source/menus.c`. O Luma 6 faz o mesmo em `redeMenu`. O texto dos prompts 5 a 7 não está no repositório. Leia antes o luma/docs/NOTAS.md e o luma/docs/menu-rh.md. Escolha nova que precise ficar gravada vai em `luma/include/rh_config.h`.
 
 Para o `emu/`: "Miscellaneous options" > "Dump DSP firmware" agora é Ferramentas > Diversos > "Salvar o firmware do DSP no microSD". O caminho antigo ainda aparece em `emu/app/ctr/main.c`, em `emu/docs/estudo.md` e na seção do emulador em docs/teste-final.md.
 
