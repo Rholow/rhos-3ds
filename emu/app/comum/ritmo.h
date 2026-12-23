@@ -7,12 +7,23 @@
 #define TELA_HZ 59.8261f           // taxa real da tela do 3DS
 
 // --- Quadros ---
-typedef struct { double alvo; float passo; } Ritmo;
+#define PULO_MAX 3                 // quadros seguidos sem desenhar: mesmo lento, a imagem anda
+
+typedef struct {
+    double alvo;
+    float passo;
+    uint32_t proximo;              // vblank em que o próximo quadro deveria começar
+    bool perdido;                  // o atraso passou do limite e foi esquecido
+    unsigned pulados;              // seguidos, até agora
+} Ritmo;
 
 // Um jogo de ~60 quadros roda um por atualização da tela; um PAL (50) roda no tempo certo.
 void ritmo_iniciar(Ritmo *r, float fps_jogo, uint32_t vblank);
 // Número de vblank a esperar antes do próximo quadro. Atraso de mais de 3 é perdoado.
 uint32_t ritmo_proximo(Ritmo *r, uint32_t vblank);
+// Pulo de quadros automático: o quadro que começa neste vblank está atrasado e não deve ser desenhado?
+// Quem chama faz isso uma vez por quadro, antes de rodá-lo.
+bool ritmo_pular(Ritmo *r, uint32_t vblank);
 float ritmo_fps_real(float fps_jogo);   // quadros por segundo que o jogo terá na tela
 
 // --- Som ---
@@ -31,6 +42,7 @@ typedef struct {
     uint32_t quadros_janela;
     float fps_janela;              // da última janela completa
     float ms_pior;
+    uint64_t pulados;              // quadros que o jogo rodou sem desenhar
 } Medidor;
 
 #define MEDIDOR_JANELA 10.0        // segundos

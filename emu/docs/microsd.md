@@ -18,9 +18,9 @@ sdmc:/rhos-3ds/emu/
 └── bios/                          BIOS do próprio dono
 ```
 
-- `<sistema>` é o nome da tabela em contrato-abertura.md (`nes`, `gb`, `gbc`, `sms`, `gg`, `pce`, `a26`).
+- `<sistema>` é o nome da tabela em contrato-abertura.md (`nes`, `gb`, `gbc`, `sms`, `gg`, `pce`, `a26`, `md`, `snes`).
 - `<rom>` é o nome do arquivo **com a extensão**: `Meu Jogo.gb` vira `saves/gb/Meu Jogo.gb.srm`. Assim dois arquivos com o mesmo nome e extensões diferentes não se misturam. Duas ROMs do mesmo sistema com nome igual em pastas diferentes dividem o mesmo save.
-- `<núcleo>` é o nome do executável sem `rh-emu-` (`fceumm`, `gambatte`...).
+- `<núcleo>` é o nome do executável sem `rh-emu-` (`fceumm`, `gambatte`, `snes2005`...).
 
 ## Regras
 - **config.ini e jogos/:** texto `chave=valor`. Vale o ajuste do jogo; o que faltar nele vem do geral, e o que faltar no geral vem do padrão. Chave desconhecida é mantida.
@@ -28,6 +28,13 @@ sdmc:/rhos-3ds/emu/
 - **states/:** separados por núcleo, porque um núcleo não lê o state do outro. Podem deixar de funcionar quando o núcleo for atualizado; o save normal, não.
 - **log.txt:** passa a `log-anterior.txt` ao chegar a 256 KB. Só modelo, versão, pedido, avisos e erros. Nunca senha ou token.
 - **bios/:** nasce vazia e o projeto nunca põe nada nela. É opcional para tudo o que está planejado: o GBA usa a BIOS livre embutida no mGBA, e PC Engine em CD está fora.
+
+## Chaves dos ajustes
+
+| Chave | Onde | Valores | O que faz |
+|---|---|---|---|
+| `aviso_lento` | só no jogo | `continuar` ou `voltar` | resposta ao aviso de lentidão do Old. Com `continuar`, não pergunta mais. Com `voltar`, pergunta de novo, com "Voltar" já marcado. Para o aviso voltar, apague a linha |
+| `pular_quadros` | no jogo ou no `config.ini` | `sim` ou `nao` | pulo de quadros automático, só em SNES e Mega Drive. Sem a chave: ligado no Old, desligado no New. O botão na tela de baixo grava no jogo |
 
 ## Jogos
 O emulador abre uma ROM de qualquer pasta. A lista de jogos usa `sdmc:/rhos-3ds/roms/<sistema>/` (`nes`, `gb`...), que é a pasta para o `transfer/` e o `scan/` usarem também. A pasta pode ser mudada no `config.ini`.

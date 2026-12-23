@@ -4,10 +4,12 @@
 #include <string.h>
 
 #include "abrir.h"
+#include "ajustes.h"
 #include "audio.h"
 #include "caminhos.h"
 #include "console.h"
 #include "escolha.h"
+#include "lento.h"
 #include "nucleo.h"
 #include "pedido.h"
 #include "registro.h"
@@ -30,6 +32,8 @@ static u64 ultimo_quadro;          // 0: não conta o intervalo (acabou de abrir
 static bool em_jogo;
 static char aviso[256];
 static u32 teclas;
+static const NucleoControles *controles;
+static char ajustes_do_jogo[AJUSTE_ARQUIVO_MAX];
 
 // --- Saves ---
 
@@ -86,8 +90,8 @@ static uint16_t ler_botoes(void)
     static const u32 DO_3DS[6] = { KEY_A, KEY_B, KEY_X, KEY_Y, KEY_L, KEY_R };
     uint16_t b = 0;
     for (int i = 0; i < 6; i++)
-        if ((teclas & DO_3DS[i]) && NUCLEO.botoes[i] >= 0)
-            b |= 1u << NUCLEO.botoes[i];
+        if ((teclas & DO_3DS[i]) && controles->botoes[i] >= 0)
+            b |= 1u << controles->botoes[i];
     // KEY_UP e as outras já somam o direcional e o Circle Pad. Direções opostas se anulam.
     bool cima = teclas & KEY_UP, baixo = teclas & KEY_DOWN;
     bool esquerda = teclas & KEY_LEFT, direita = teclas & KEY_RIGHT;
@@ -179,8 +183,36 @@ static bool abrir_saves(const char *rom, const Sistema *s)
     return true;
 }
 
-static void rodar(const char *nome, float fps_jogo)
+// --- Pulo de quadros automático ---
+
+#define CHAVE_PULO "pular_quadros"  // sim ou nao
+
+// Vale o ajuste do jogo, depois o geral e, sem nenhum dos dois, o modelo: ligado só no Old.
+static bool ler_pulo(void)
 {
+    char valor[8];
+    if (ajuste_ler(ajustes_do_jogo, CHAVE_PULO, valor, sizeof valor) ||
+        ajuste_ler(PASTA_EMU "/config.ini", CHAVE_PULO, valor, sizeof valor))
+        return strcmp(valor, "nao") != 0;
+    return !novo_3ds;
+}
+
+static void trocar_pulo(bool *pular)
+{
+    *pular = !*pular;
+    registrar("pular quadros: %s", *pular ? "ligado" : "desligado");
+    if (!ajuste_gravar(ajustes_do_jogo, CHAVE_PULO, *pular ? "sim" : "nao"))
+        registrar("ERRO: não consegui gravar os ajustes: %s", ajustes_do_jogo);
+    ultimo_quadro = 0;             // a gravação não conta como lentidão
+    tela_jogo_mudou();
+}
+
+// `pode_pular`: o sistema tem o pulo de quadros, e o botão dele na tela de baixo.
+static void rodar(const char *nome, float fps_jogo, bool pode_pular)
+{
+    bool pular = pode_pular && ler_pulo();
+    if (pode_pular)
+        registrar("pular quadros: %s", pular ? "ligado" : "desligado");
     Ritmo ritmo;
     ritmo_iniciar(&ritmo, fps_jogo, C3D_FrameCounter(0));
     medidor_iniciar(&medidor);
@@ -201,6 +233,13 @@ static void rodar(const char *nome, float fps_jogo)
         if ((teclas & (KEY_L | KEY_R | KEY_START)) == (KEY_L | KEY_R | KEY_START))
             break;
 
+        if (pode_pular && tela_jogo_tocou())
+            trocar_pulo(&pular);
+        // Atrasado: roda o quadro, com som, mas sem desenhar. É o que segura a velocidade no Old.
+        bool pulou = pular && ritmo_pular(&ritmo, C3D_FrameCounter(0));
+        nucleo_pular(pulou);
+        medidor.pulados += pulou;
+
         u64 inicio = svcGetSystemTick();
         nucleo_quadro();
         float ms = (float)((svcGetSystemTick() - inicio) / CPU_TICKS_PER_MSEC);
@@ -219,9 +258,11 @@ static void rodar(const char *nome, float fps_jogo)
         }
         ultimo_quadro = inicio;
 
-        if (C3D_FrameBegin(0)) {
+        if (!pulou && C3D_FrameBegin(0)) {
+            const char *botao = pular ? "Pular quadros: ligado (toque: desligar)"
+                                      : "Pular quadros: desligado (toque: ligar)";
             video_desenhar_jogo();
-            tela_jogo_desenhar(nome, NUCLEO.ajuda, aviso);
+            tela_jogo_desenhar(nome, controles->ajuda, pode_pular ? botao : NULL, aviso);
             C3D_FrameEnd(0);
         }
 
@@ -241,6 +282,11 @@ static const char *jogar(const Pedido *p)
         registrar("ERRO: sistema \"%s\" não é deste emulador", p->sistema);
         return "Pedido de abertura inválido. Crie o ícone de novo.";
     }
+    if (!lento_confirmar(p->rom, s))
+        return NULL;
+    controles = nucleo_controles(s->id);
+    if (!ajuste_arquivo_do_jogo(ajustes_do_jogo, sizeof ajustes_do_jogo, PASTA_EMU, s->id, p->rom))
+        ajustes_do_jogo[0] = '\0';
 
     NucleoErro erro = nucleo_abrir(p->rom, PASTA_EMU "/bios", &SAIDAS);
     if (erro != NUCLEO_OK) {
@@ -269,11 +315,14 @@ static const char *jogar(const Pedido *p)
     audio_jogo((float)av->timing.sample_rate, fps);
 
     em_jogo = true;
-    rodar(caminho_nome(p->rom), fps);
+    rodar(caminho_nome(p->rom), fps, s->pesado && nucleo_sabe_pular());
     bool salvou = gravar_save("ao sair");
     em_jogo = false;
     audio_parar();
 
+    if (medidor.pulados)
+        registrar("quadros pulados: %.0f%% (na tela: %.1f por segundo)", 100.0 * medidor.pulados / medidor.quadros,
+                  medidor_fps(&medidor) * (1.0 - (double)medidor.pulados / medidor.quadros));
     registrar("FPS médio: %.1f em %.0f s; núcleo: %.1f ms por quadro, pior %.1f ms; som falhou %u vezes",
               medidor_fps(&medidor), medidor.segundos, medidor_ms(&medidor), medidor.ms_pior, audio_falhas());
     nucleo_fechar();

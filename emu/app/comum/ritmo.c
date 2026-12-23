@@ -13,15 +13,31 @@ float ritmo_fps_real(float fps_jogo)
 void ritmo_iniciar(Ritmo *r, float fps_jogo, uint32_t vblank)
 {
     r->passo = TELA_HZ / ritmo_fps_real(fps_jogo);
-    r->alvo = vblank;
+    r->alvo = r->proximo = vblank;
+    r->perdido = false;
+    r->pulados = 0;
 }
 
 uint32_t ritmo_proximo(Ritmo *r, uint32_t vblank)
 {
     r->alvo += r->passo;
-    if ((double)vblank > r->alvo + 3.0)
+    bool perdido = (double)vblank > r->alvo + 3.0;
+    if (perdido)
         r->alvo = vblank;
-    return (uint32_t)ceil(r->alvo - 1e-3);
+    r->perdido = perdido;
+    r->proximo = (uint32_t)ceil(r->alvo - 1e-3);
+    return r->proximo;
+}
+
+bool ritmo_pular(Ritmo *r, uint32_t vblank)
+{
+    bool atrasado = r->perdido || (int32_t)(vblank - r->proximo) > 0;
+    if (!atrasado || r->pulados == PULO_MAX) {
+        r->pulados = 0;
+        return false;
+    }
+    r->pulados++;
+    return true;
 }
 
 static float limitar(float v, float menor, float maior) { return v < menor ? menor : v > maior ? maior : v; }
