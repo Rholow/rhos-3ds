@@ -7,8 +7,8 @@
 - **`build/` é apagada a cada compilação**, então nunca sobra build antiga.
 - **`transfer/compilar.sh`** existe porque o script do grupo só recolhe sozinho o que sai na raiz da pasta. Ele copia o `.3dsx` para `saida/3ds/3ds-transfer/`.
 - **Versão num lugar só**: `VERSAO` no Makefile. O código recebe como `APP_VERSAO`.
-- **Ícone padrão da libctru** até existir um `gfx/icon.png`.
-- **`.cia` fica para um prompt seguinte.** O T1 só pede o `.3dsx`. O `.cia` precisa de title ID, ícone e banner, e do cadastro em `pack/cias-nossas.txt`.
+- **Ícone padrão da libctru** nesta base. O T5 trocou pelo nosso.
+- **O `.cia` ficou para o T5.** O T1 só pedia o `.3dsx`.
 
 ### App
 - **Telas em modo texto (console da libctru)** nesta base. O T2 trocou pelo citro2d.
@@ -189,3 +189,20 @@
 - **Um cartão microSD com uma seta entrando**, nas cores do app, com o nome 3ds-transfer. No ícone de 48x48 as letras são desenhadas ponto a ponto, porque uma fonte comum viraria borrão nesse tamanho.
 - **Os arquivos prontos ficam em `gfx/`** (`icon.png`, `banner.png` e `banner.wav`), e o build só os lê. Quem desenha é o `tools/arte.py`, rodado na sessão quando a arte muda: a imagem do devkitPro não tem o Pillow nem a fonte.
 - **Som do banner de 0,6 segundo**, com duas notas baixas geradas pelo mesmo script.
+
+### Identidade do `.cia`
+- **Unique ID `0xFF6A0`, title ID `000400000FF6A000`.** Conferido em 23/12/2026 na lista do Universal-DB (482 programas, 297 IDs): nenhum app usa de `0xFF600` a `0xFF6FF`. Os conhecidos ficam espalhados por `0xFF0xx`, `0xFF1xx`, `0xFF3xx`, `0xFF4BA` e `0xFF55C`, e o emulador do grupo usa de `0xFF3E0` a `0xFF3EF`.
+- **O ID não muda mais.** Com outro ID, o app novo apareceria ao lado do antigo no HOME Menu, em vez de tomar o lugar dele.
+- **Nome 3ds-transfer, autor rhos-3ds**, no `.cia` e no `.3dsx`. Código do produto `CTR-P-RHTR`.
+- **Versão do `.cia` em `REMASTER`**, no Makefile. Aumente junto com a `VERSAO`.
+
+### Permissões do `.cia`
+- **`transfer/cia.rsf` pede só o que o app usa**: Wi-Fi, rede, microSD, tela, botões e o clock do New 3DS. Um `.cia` não herda as permissões do Homebrew Launcher, então um serviço novo no código precisa entrar nessa lista.
+- **Modos de memória que não fecham o HOME Menu**: 64 MB no Old e 124 MB no New. O app usa poucos MB.
+- **804 MHz, cache L2 e núcleo 2 liberados no New.** O Old ignora os três.
+- **Logo livre do makerom** na abertura, e não o da Nintendo.
+
+### Compilação
+- **O Makefile gera os dois juntos** em `build/`, a partir do mesmo executável, e apaga a pasta antes. O `compilar.sh` copia para `saida/3ds/3ds-transfer/` e `saida/cias/`.
+- **makerom e bannertool vêm do `tools/instalar-ferramentas.sh` do grupo**, que baixa da release com SHA-256 fixo, só na nuvem e no Actions.
+- **O `testar-ci.sh` confere** que os arquivos antigos sumiram, que saiu só um de cada, que a página está dentro dos dois, e o title ID, o nome e o autor do `.cia`.

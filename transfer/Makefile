@@ -13,7 +13,9 @@ include $(DEVKITARM)/3ds_rules
 #---------------------------------------------------------------------------------
 # O app
 #---------------------------------------------------------------------------------
-VERSAO		:=	0.4.0
+VERSAO		:=	0.5.0
+# Versão do .cia. Aumente junto com a VERSAO, para o FBI aceitar a troca.
+REMASTER	:=	5
 TARGET		:=	3ds-transfer
 BUILD		:=	build
 # Os .o ficam todos juntos em build/: não repita nome de arquivo entre as pastas.
@@ -25,7 +27,11 @@ ROMFS		:=	$(if $(wildcard romfs/*),romfs)
 
 export APP_TITLE	:=	3ds-transfer
 export APP_DESCRIPTION	:=	Envio de arquivos por QR Code
-export APP_AUTHOR	:=	Rholow
+export APP_AUTHOR	:=	rhos-3ds
+
+# Só do .cia. O Unique ID não pode mudar depois de publicado (docs/decisoes.md, T5).
+CIA_ID		:=	0xFF6A0
+CIA_CODIGO	:=	CTR-P-RHTR
 
 #---------------------------------------------------------------------------------
 # Opções do compilador
@@ -68,10 +74,7 @@ export INCLUDE	:=	$(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 			-I$(CURDIR)/$(BUILD)
 export LIBPATHS	:=	$(foreach dir,$(LIBDIRS),-L$(dir)/lib)
 
-# Sem gfx/icon.png, vale o ícone padrão da libctru.
-ifneq ($(wildcard $(GRAPHICS)/icon.png),)
 export APP_ICON	:=	$(TOPDIR)/$(GRAPHICS)/icon.png
-endif
 
 export _3DSXDEPS	:=	$(OUTPUT).smdh
 export _3DSXFLAGS	+=	--smdh=$(OUTPUT).smdh $(if $(ROMFS),--romfs=$(CURDIR)/$(ROMFS))
@@ -90,7 +93,24 @@ clean:
 else
 #---------------------------------------------------------------------------------
 
+.PHONY: tudo
+tudo	:	$(OUTPUT).3dsx $(OUTPUT).cia
+
 $(OUTPUT).3dsx	:	$(OUTPUT).elf $(_3DSXDEPS)
+
+# O bannertool e o makerom vêm do tools/instalar-ferramentas.sh da raiz.
+banner.bnr	:	$(TOPDIR)/gfx/banner.png $(TOPDIR)/gfx/banner.wav
+	bannertool makebanner -i $< -a $(word 2,$^) -o $@ >/dev/null
+
+icone.smdh	:	$(APP_ICON)
+	bannertool makesmdh -s "$(APP_TITLE)" -l "$(APP_DESCRIPTION)" -p "$(APP_AUTHOR)" -i $< \
+		-f visible,recordusage -o $@ >/dev/null
+
+$(OUTPUT).cia	:	$(OUTPUT).elf $(TOPDIR)/cia.rsf banner.bnr icone.smdh
+	$(STRIP) -o cia.elf $<
+	makerom -f cia -o $@ -elf cia.elf -rsf $(TOPDIR)/cia.rsf -icon icone.smdh -banner banner.bnr \
+		-exefslogo -target t -DAPP_TITULO="$(APP_TITLE)" -DAPP_CODIGO="$(CIA_CODIGO)" \
+		-DAPP_ID="$(CIA_ID)" -DAPP_REMASTER="$(REMASTER)" -DAPP_ROMFS="$(TOPDIR)/romfs"
 
 $(OFILES_SOURCES) : $(HFILES)
 
