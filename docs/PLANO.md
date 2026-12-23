@@ -145,7 +145,7 @@ Prompt Emu 4 (SNES e Mega Drive, com detecção de Old e New):
 - [x] 8. Plano em dia
 
 Feito antes: Emu 1 (estudo e contrato de abertura), Emu 2 (app base com o NES) e Emu 3 (sistemas leves e o menu `rh-emu`).
-Onde parou: nada pela metade. Conferido num emulador de 3DS, menos o salto de um programa para outro e a velocidade, que só o console mostra. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
+Onde parou: nada pela metade. Build 34 verde, com os oito `.cia` na rhos3ds-teste. Conferido num emulador de 3DS, menos o salto de um programa para outro e a velocidade, que só o console mostra. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
 Próximo passo: Emu 5, com QuickNES e PicoDrive para o Old. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
 
 Para o `scan/`: o ícone de cada jogo segue [emu/docs/contrato-abertura.md](../emu/docs/contrato-abertura.md), e o `nucleos.txt` já vem no pacote. O SNES tem um title ID para o Old e outro para o New, nas duas colunas do `nucleos.txt`. Os unique IDs de `0xFF3E0` a `0xFF3EF` são do emulador; os ícones precisam de outra faixa.
