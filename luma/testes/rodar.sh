@@ -5,6 +5,12 @@ cd "$(dirname "$0")/.."
 python3 testes/conferir_firm.py saida/boot.firm
 python3 testes/conferir_menu.py sysmodules/rosalina/rosalina.elf
 
+# Leitura e escrita do luma/rh/config.ini, no gcc do próprio build.
+teste="$(mktemp)"; trap 'rm -f "$teste"' EXIT
+gcc -std=gnu11 -Wall -Wextra -Werror -fsanitize=address,undefined -o "$teste" testes/config.c
+"$teste"
+cmp arm9/data/config_template.ini sysmodules/rosalina/data/config_template.ini
+
 # Old ou New 3DS: só o rhIsN3DS(), de include/rh_modelo.h, decide. O hbldr.c converte o tipo de memória, não detecta.
 if grep -rnE '10140FFC|SOCINFO|0x10001, *0\) *[=!]=|0x10000, *0x201|getNumberOfCores\(\) *==|app_memtype *>= *6' \
     --include='*.c' --include='*.cpp' --include='*.h' --include='*.s' arm9 arm11 k11_extension sysmodules; then

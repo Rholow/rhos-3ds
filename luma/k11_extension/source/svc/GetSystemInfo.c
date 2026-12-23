@@ -29,6 +29,7 @@
 #include "ipc.h"
 #include "synchronization.h"
 #include "rh_modelo.h"
+#include "rh_config.h"
 
 Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
 {
@@ -160,6 +161,10 @@ Result GetSystemInfoHook(s64 *out, s32 type, s32 param)
                     break;
                 case 0x203: // isSdMode
                     *out = (cfwInfo.flags >> 6) & 1;
+                    break;
+
+                case RH_CFG_INFO: // escolhas do RH Luma no boot
+                    *out = cfwInfo.rhConfig;
                     break;
 
                 case 0x300: // K11Ext size

@@ -86,6 +86,7 @@ typedef enum ConfigurationStatus
 } ConfigurationStatus;
 
 extern CfgData configData;
+extern u32 rhConfig; // escolhas do RH Luma, ver include/rh_config.h
 
 bool readConfig(void);
 void writeConfig(bool isConfigOptions);

@@ -165,6 +165,8 @@ typedef struct CfwInfo
     u8 autobootCtrAppmemtype;
     bool autobootCtrUseNs;
 
+    u32 rhConfig; // RH Luma: ver include/rh_config.h
+
     u16 launchedPath[80+1];
 } CfwInfo;
 

@@ -42,6 +42,7 @@
 #include "ini.h"
 #include "firm.h"
 #include "rh_luma.h"
+#include "rh_config.h"
 
 #include "config_template_ini.h" // note that it has an extra NUL byte inserted
 
@@ -789,6 +790,40 @@ static void applyLedMasterBrightnessOverride(void)
     I2C_writeReg(I2C_DEV_MCU, 0x28, (255 * pct + 50) / 100);
 }
 
+// RH Luma: config própria, ver include/rh_config.h
+u32 rhConfig = RH_CFG_PADRAO;
+
+static bool writeRhConfig(void)
+{
+    char buf[RH_CFG_TAMANHO];
+    size_t n = rhConfigEscrever(buf, rhConfig);
+
+    return fileWrite(buf, RH_CFG_ARQUIVO, n); // cria a pasta rh, se faltar
+}
+
+static void readRhConfig(void)
+{
+    char buf[RH_CFG_TAMANHO + 1];
+    unsigned int cfg;
+
+    u32 rd = fileRead(buf, RH_CFG_ARQUIVO, RH_CFG_TAMANHO);
+    buf[rd] = '\0';
+
+    RhConfigLeitura leitura = rhConfigLer(&cfg, buf);
+    rhConfig = cfg;
+
+    // Se não der para gravar (cartão travado ou cheio), segue com os valores certos e tenta no próximo boot
+    if (leitura != RH_CFG_OK)
+        writeRhConfig();
+
+    // A escolha do RH Luma entra pela opção que o Luma3DS já tem para isso
+    if (ISN3DS)
+    {
+        configData.multiConfig &= ~(3u << (2 * (u32)NEWCPU));
+        configData.multiConfig |= (rhConfig & RH_CFG_CPU_MASCARA) << (2 * (u32)NEWCPU);
+    }
+}
+
 bool readConfig(void)
 {
     bool retMcu, ret;
@@ -825,6 +860,7 @@ bool readConfig(void)
     configData.volumeSliderOverride = configDataMcu.volumeSliderOverride;
     configData.volumeSliderOverrideStereoBalance = configDataMcu.volumeSliderOverrideStereoBalance;
     configData.ledMasterBrightnessOverride = configDataMcu.ledMasterBrightnessOverride;
+    readRhConfig();
     oldConfig = configData;
 
     return ret;
@@ -851,6 +887,14 @@ void writeConfig(bool isConfigOptions)
 
     if(updateIni && !writeLumaIniConfig())
         error("Error writing the configuration file");
+
+    // Opção "New 3DS CPU" mudada na tela de configuração do boot
+    if (isConfigOptions && ISN3DS && MULTICONFIG(NEWCPU) != (rhConfig & RH_CFG_CPU_MASCARA))
+    {
+        rhConfig = (rhConfig & ~RH_CFG_CPU_MASCARA) | MULTICONFIG(NEWCPU);
+        if (!writeRhConfig())
+            error("Error writing /luma/" RH_CFG_ARQUIVO);
+    }
 }
 
 void configMenu(bool oldPinStatus, u32 oldPinMode)
