@@ -18,7 +18,7 @@
 - **Sem acesso ao microSD**, o app abre mesmo assim e avisa na tela de baixo.
 
 ### Testes
-- **`source/core/` é testado com gcc comum**, com os verificadores de memória e de comportamento indefinido ligados. O parser HTTP entra ali depois.
+- **`source/core/` é testado com gcc comum**, com os verificadores de memória e de comportamento indefinido ligados.
 - **`transfer/testes/rodar.sh` só chama o `transfer/tools/testar-ci.sh`**, porque o teste do grupo procura esse nome. Por isso o Actions compila o app duas vezes, o que custa poucos segundos.
 
 ## T2: rede, QR Code e tela
@@ -29,8 +29,7 @@
 - **Cada tentativa abre e fecha tudo** (soc, servidor e conexões). Com a rede no ar, o Wi-Fi e o IP são conferidos a cada 2 segundos. Se um deles mudar, o app fecha tudo e recomeça.
 - **O app não pede a conexão ao sistema**: quem liga e religa o Wi-Fi é o próprio 3DS, com as redes salvas nas configurações.
 - **O log ganha uma linha por mudança**, e não uma a cada tentativa.
-- **O servidor (`source/core/servidor.c`) só usa sockets POSIX**, então roda de verdade no teste do CI. Atende até 4 conexões ao mesmo tempo, sem travar em nenhuma: o celular abre conexões de reserva que ficam paradas.
-- **Página provisória**: para o QR Code abrir alguma coisa, qualquer pedido recebe uma página curta que diz "Conectado ao 3DS". O T3 troca isso pelo servidor de verdade.
+- **O servidor (`source/core/servidor.c`) só usa sockets POSIX**, então roda de verdade no teste do CI. Atende várias conexões ao mesmo tempo (8, desde o T3), sem travar em nenhuma: o celular abre conexões de reserva que ficam paradas.
 
 ### Porta
 - **8080, e depois 8081 a 8089, na ordem.** Qualquer erro ao abrir uma porta passa para a seguinte. A escolhida vai para o log, com aviso quando não for a 8080.
@@ -52,7 +51,6 @@
 - **citro2d nas duas telas, com a fonte do próprio console**, lida na hora. Nenhuma fonte vai no pacote.
 - **O texto diminui sozinho** se não couber na largura.
 - **A tela só é redesenhada quando algo muda ou a cada meio segundo**, para sobrar processador no Old 3DS.
-- **"Recebendo" já tem lugar na tela**, mas nada usa ainda: depende do envio de arquivos.
 - **"Conectado" fica por mais 5 segundos** depois que a última conexão fecha, para dar tempo de ler.
 
 ### Console sem dormir
@@ -219,3 +217,20 @@ Arquivos do 3ds-transfer que a release deve levar, dentro do `RH-3DS-<versão>.z
 - **O app cria sozinho** o `log.txt`, o `config.ini` e o `destinos.ini`, em `/3ds/3ds-transfer/`. Nenhum deles vai no zip, senão uma atualização apagaria as escolhas do dono.
 - **Na pré-release `rhos3ds-teste`, os dois também saem avulsos.** Na release final vai só o zip.
 - **O artefato do Actions é o mesmo zip**, com os dois dentro. Com a cota da conta cheia, ele não é guardado, e o build avisa sem falhar.
+
+### Conferência no Azahar (T5)
+- **O `.cia` foi instalado e aberto no emulador**, como Old e como New 3DS: página lida de dentro dele, envio de 3 MB comparado byte a byte, FTP ligado e desligado pelo X, escolha lembrada ao abrir de novo, log e saída com START. No New, a rede usou o núcleo 2.
+- **O que o emulador não mostra**: o ícone e o banner no HOME Menu, o som, a instalação pelo FBI, a volta ao HOME Menu e as permissões exigidas pelo sistema de verdade. Isso fica para o teste final.
+
+## Fechamento da v0.1
+
+Resumo para o fechamento, no canal projeto.
+
+- **Versões**: a release do grupo é a v0.1. O 3ds-transfer tem número próprio, 0.5.0, um por etapa (T1 a T5), e é ele que aparece no log.
+- **Pronto**: envio pela página com QR Code, fila, progresso, destinos editáveis, arquivo repetido, cancelamento, limite à rede local, FTP opcional, `.3dsx` e `.cia`.
+- **O que a release deve levar**: a tabela "Release", acima.
+- **Conferido só na nuvem**: testes do CI, Chromium, FileZilla e Azahar.
+- **Só o teste final responde**: a velocidade real no Old e no New, o `.cia` no HOME Menu, a tampa fechada, o Wi-Fi caindo no meio do envio, o Safari e o Firefox.
+- **Se a velocidade decepcionar**, o log diz quem segura. Tempo alto no microSD pede uma thread só para gravar; tempo baixo aponta para o Wi-Fi.
+- **O FBI não vem no pacote.** O dono precisa tê-lo no console para instalar os `.cia` do grupo.
+- **Depois da v0.1**: destinos para as pastas de jogos do emulador (`sdmc:/rhos-3ds/roms/<sistema>/`). Hoje dá para acrescentar à mão no `destinos.ini` ou usar "Outro".

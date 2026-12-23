@@ -7,7 +7,7 @@ Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `transfer/` do docs
 - O celular ou o computador abre a página no navegador e envia jogos, homebrew, temas e saves direto para a pasta certa no microSD.
 - FTP só como extra, desligado por padrão: o botão X liga e desliga. As regras de gravação são as mesmas da página, em `source/core/recepcao.c`.
 - O envio por QR Code é só deste app. Não existe no 3ds-luma.
-- Sai como `.3dsx` (teste pelo Homebrew Launcher) e `.cia` (o dono põe numa pasta de utilitários no HOME Menu).
+- Sai como `.3dsx` (Homebrew Launcher) e `.cia` (instalado com o FBI, o dono põe o ícone numa pasta de utilitários no HOME Menu). Os dois saem do mesmo executável, no mesmo `make`.
 
 ## Regras
 - Tudo precisa funcionar no Old e no New 3DS. O Old é o piso de desempenho.
@@ -17,6 +17,8 @@ Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `transfer/` do docs
 - Não peça teste no console nem use 3dslink. O que só dá para ver no console vai em transfer/docs/teste-final.md.
 - Nada da Nintendo (arquivos, chaves, firmware, jogos) no repositório, no artefato ou na release.
 - Só o build mais novo fica guardado.
+- O Unique ID `0xFF6A0` não muda mais. A cada versão nova, aumente `VERSAO` e `REMASTER` no Makefile.
+- Serviço novo do sistema no código também entra na lista do `cia.rsf`: sem isso, funciona no `.3dsx` e falha no `.cia`.
 - Programas de terceiros vêm da release original, com versão, origem e licença em transfer/docs/origem.md.
 - Mexa só nesta pasta e na seção dela nos arquivos compartilhados.
 
@@ -27,9 +29,13 @@ Leia antes: o CLAUDE.md da raiz (regras do grupo), a seção `transfer/` do docs
 | `source/core/` | código que não depende do 3DS: não inclui `3ds.h` e também compila com gcc comum |
 | `source/third_party/` | código de terceiros, sem alteração |
 | `include/` | cabeçalhos |
-| `romfs/` | arquivos embutidos no app (só entra no build se tiver algo dentro) |
-| `gfx/` | ícone, banner e imagens de origem |
-| `tools/` | scripts desta pasta |
+| `cia.rsf` | descrição do `.cia` para o makerom: permissões, memória e romfs |
+| `romfs/` | a página de envio, embutida no app |
+| `gfx/` | ícone, banner e som do banner, prontos para o build |
+| `tools/` | `testar-ci.sh` (teste do CI), `servir.c` (a página num navegador da sessão) e `arte.py` (desenha o `gfx/`) |
 | `testes/` | testes do `source/core/`, com pedidos gravados de navegadores em `pedidos/`, e o `rodar.sh`, chamado pelo teste do grupo |
 | `docs/` | decisões, origem dos componentes e teste final |
-| `build/` | saída da compilação, nunca versionada |
+| `build/` | saída da compilação, nunca versionada: `3ds-transfer.3dsx` e `3ds-transfer.cia` |
+
+## Fechamento da v0.1
+O app está pronto para a release v0.1 do grupo. Quem fizer o fechamento, no canal projeto, encontra o resumo e as pendências no fim de transfer/docs/decisoes.md, e o teste no console em transfer/docs/teste-final.md. Resultado ruim no teste final volta para esta pasta.
