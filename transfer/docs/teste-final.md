@@ -14,7 +14,7 @@ Repita no Old 3DS e, se houver um à mão, no New 3DS. O app já vem no pacote, 
 - [ ] No computador, abrir `/3ds/3ds-transfer/log.txt` no microSD. Entre elas ficam as linhas da rede. Cada abertura tem uma linha com data, hora, versão e modelo certo (`Old 3DS` ou `New 3DS`), e cada saída tem outra:
 
 ```
-2026-12-22 14:03:05 3ds-transfer v0.3.0 aberto, modelo: Old 3DS
+2026-12-22 14:03:05 3ds-transfer v0.4.0 aberto, modelo: Old 3DS
 2026-12-22 14:03:20 3ds-transfer fechado
 ```
 
@@ -72,7 +72,7 @@ Faça depois do teste "Rede e QR". Repita no Old 3DS e, se houver um à mão, no
 - [ ] "Outro", com `../teste`: a página recusa com "Pasta inválida".
 
 **Cancelar e cair**
-- [ ] Tocar em "Cancelar" no meio de um envio: o 3DS mostra "O envio falhou", e não sobra o arquivo `3ds-transfer.parte` na pasta.
+- [ ] Tocar em "Cancelar" no meio de um envio: o 3DS mostra "Envio cancelado", e não sobra o arquivo `3ds-transfer.parte` na pasta.
 - [ ] Desligar o Wi-Fi do 3DS no meio de um envio: a página avisa que a conexão caiu. Ligar de novo, esperar o QR Code voltar e tocar em "Tentar de novo": o envio funciona.
 - [ ] START no meio de um envio: o app fecha em poucos segundos, sem travar.
 
@@ -92,3 +92,72 @@ Anote as duas linhas do arquivo de mais de 500 MB em cada console:
 
 - [ ] A velocidade fica perto de 1 MB/s. Se ficar bem abaixo, repita com o console perto do roteador e anote as duas medidas.
 - [ ] Não há no log a linha "O Wi-Fi não ficou só para o app". Se houver, anote o código.
+
+## Segurança e FTP (T4)
+
+Faça depois do teste "Envio pela página". Repita no Old 3DS e, se houver um à mão, no New 3DS, marcando a coluna do console. O celular e o computador precisam estar na mesma rede Wi-Fi do 3DS.
+
+**Arquivo repetido**
+
+| O que fazer | O que deve acontecer | Old | New |
+|---|---|---|---|
+| Enviar um arquivo pequeno e enviar o mesmo de novo | A página pergunta Substituir, Renomear ou Pular | | |
+| Tocar em "Pular" | Nada muda no microSD | | |
+| Enviar de novo e tocar em "Renomear" | Ficam os dois arquivos, o novo com um número no nome | | |
+| Enviar outro arquivo com o mesmo nome e tocar em "Substituir" | Fica só o novo | | |
+| Enviar três repetidos, marcar "Fazer o mesmo com os outros repetidos" e tocar em "Pular" | A página pergunta uma vez só | | |
+
+**microSD cheio**
+
+Pelo computador, copie arquivos grandes para o microSD até sobrarem uns 100 MB. Apague-os no fim.
+
+| O que fazer | O que deve acontecer | Old | New |
+|---|---|---|---|
+| Enviar pela página um arquivo maior que o espaço livre | A página recusa antes de enviar e diz que não cabe. O 3DS mostra o mesmo aviso | | |
+| Enviar um arquivo pequeno em seguida | Funciona | | |
+| Olhar a pasta de destino | Não sobrou `3ds-transfer.parte` nem o arquivo grande | | |
+
+**Cancelar**
+
+Use um arquivo de uns 100 MB, para dar tempo.
+
+| O que fazer | O que deve acontecer | Old | New |
+|---|---|---|---|
+| Apertar B no meio do envio | O 3DS mostra "Envio cancelado", e a página diz que foi cancelado no 3DS | | |
+| Enviar de novo e tocar em "Cancelar" na página | O 3DS mostra "Envio cancelado", com "Cancelado na página", e a página mostra "Envio cancelado" | | |
+| Enviar três arquivos e apertar B no primeiro | A fila toda para, e a página oferece "Tentar de novo" | | |
+| Olhar a pasta de destino | Não sobrou `3ds-transfer.parte` nem arquivo pela metade | | |
+
+**Desligar o Wi-Fi no meio**
+
+| O que fazer | O que deve acontecer | Old | New |
+|---|---|---|---|
+| Desligar o Wi-Fi do 3DS no meio de um envio | A tela de baixo mostra "Sem rede", o nome do arquivo e o motivo. A página avisa que a conexão caiu | | |
+| Ligar o Wi-Fi e esperar o QR Code voltar | O app se recupera sem ser fechado, e um envio novo funciona | | |
+| Desligar o Wi-Fi do celular no meio de um envio | Uns 30 segundos depois, o 3DS mostra "O envio falhou" e volta a aceitar outro | | |
+| Olhar a pasta de destino | Não sobrou `3ds-transfer.parte` nem arquivo pela metade | | |
+
+**FTP com o FileZilla**
+
+Enquanto o FTP está ligado, quem estiver na mesma rede Wi-Fi pode ler, gravar e apagar no microSD. Use só em rede de confiança e desligue no fim.
+
+| O que fazer | O que deve acontecer | Old | New |
+|---|---|---|---|
+| Abrir o app pela primeira vez | A tela de baixo mostra "FTP desligado: X liga", e não há endereço `ftp://` na de cima | | |
+| Apertar X | Aparece `ftp://IP:5000` embaixo do QR Code, sem cobrir o outro endereço | | |
+| No FileZilla, pôr o IP em "Host" e 5000 em "Porta", deixar usuário e senha vazios e conectar. Ele avisa que a conexão não tem criptografia: clicar em OK | Aparecem as pastas do microSD | | |
+| Enviar um arquivo com acento no nome para `/cia/` | O 3DS mostra o progresso, e o arquivo aparece na lista com o nome certo | | |
+| Baixar esse arquivo para o computador | Fica igual ao original | | |
+| Enviar o mesmo arquivo de novo e escolher "Substituir" | Dá erro, dizendo que o arquivo já existe. O FTP não troca arquivos: é preciso apagar o antigo antes | | |
+| Apertar B no meio de um envio grande | O envio para, e o FileZilla não consegue recomeçar nos 10 segundos seguintes | | |
+| Criar uma pasta, mudar o nome dela e apagar | Funciona | | |
+| Fechar o app e abrir de novo | O FTP continua ligado | | |
+| Apertar X | O endereço `ftp://` some, e o FileZilla não conecta mais | | |
+| Olhar `/3ds/3ds-transfer/config.ini` no computador | Está `ftp=nao` | | |
+
+**Velocidade do FTP**, no `/3ds/3ds-transfer/log.txt`, com o mesmo arquivo de mais de 500 MB do teste T3:
+
+| Console | MB/s pela página | MB/s pelo FTP |
+|---|---|---|
+| Old 3DS | | |
+| New 3DS | | |
