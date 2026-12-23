@@ -76,7 +76,7 @@ Prompt Luma 5 (ajustes por jogo), plano em luma/docs/por-jogo.md:
 - [x] 4. Arquivo corrompido vira `.bak`
 - [x] 5. "Abra um jogo para ajustar" fora de um jogo
 - [ ] 6. Actions e pré-release
-- [ ] 7. Seção "RH Luma: ajustes por jogo" em docs/teste-final.md
+- [x] 7. Seção "RH Luma: ajustes por jogo" em docs/teste-final.md
 
 Onde parou: Luma 4 concluído. Nada foi testado no console: compilado, conferido no Actions, com a config e a seção Desempenho testadas na sessão com o sistema simulado.
 

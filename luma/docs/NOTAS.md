@@ -54,6 +54,11 @@ Cuidados:
 - A Rosalina guarda as atuais em `rhEscolhas` e grava em `R/menus/desempenho.c` (`mudarEscolhas`).
 - Opção nova: um bit e um nome em `include/rh_config.h`, um caso em `testes/config.c`, e pronto. Quem tem um arquivo antigo ganha o padrão da opção nova e mantém o resto. Só mude `RH_CFG_VERSAO` se quiser zerar as escolhas de todos.
 
+**`/luma/rh/jogos/<title ID>.ini`**: ajustes de um jogo só
+- O formato fica em `include/rh_jogo.h`, e o `testes/jogo.c` testa a cada build. A Rosalina grava (`R/menus/jogo_atual.c`), e o loader lê e aplica (`L/jogo.c`).
+- Opção nova: um campo em `RhJogo`, um caso em `rhJogoLer`, outro em `rhJogoEscrever`, a linha no menu e o lugar no loader que a aplica. Arquivo antigo fica com o padrão nela.
+- Para gravar outros arquivos em `/luma/rh` pela Rosalina, use `R/rh_arquivos.c`.
+
 ## 3. Clock e cache L2 do New 3DS
 | O quê | Onde |
 |---|---|
@@ -66,7 +71,7 @@ Cuidados:
 - No RH Luma, o padrão é `clock+l2`. O valor vem de `/luma/rh/config.ini` (`cpu_new_3ds`), que entra no lugar do `config.ini` em todo boot, e se muda na seção Desempenho. Vale ao reiniciar, porque o patch no NS é feito uma vez por boot.
 - O ajuste do Menu do New 3DS não é salvo. O NS aplica a configuração de cada aplicativo ao abri-lo.
 - A escolha global não vale para jogos feitos para o New 3DS, que já pedem o seu clock.
-- **Não existe ajuste por jogo.** Quem sabe qual título está abrindo é o loader (`L/loader.c`) e o pm (`sysmodules/pm/source/launch.c`).
+- **Ajuste por jogo:** o loader lê `/luma/rh/jogos/<title ID>.ini` ao abrir o título e manda o clock à extensão do kernel por `svcKernelSetState(RH_CPU_JOGO, ...)`. O pm encerra quando o jogo fecha. Plano em [por-jogo.md](por-jogo.md).
 - No Old 3DS a chamada `0x10001` devolve erro, e nada disso aparece.
 
 ## 4. Detecção Old/New

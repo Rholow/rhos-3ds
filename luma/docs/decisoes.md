@@ -56,3 +56,18 @@ A árvore nova e o lugar de cada função estão em [menu-rh.md](menu-rh.md).
 - **O serviço liga uma vez por boot.** Se a rede cair depois, a chave mostra "Ligado, mas parado agora", e o RH Luma não fica tentando de novo com um jogo aberto.
 - **Correção no InputRedirection:** no original, se a rede caía, os patches dos botões ficavam aplicados, e ligar de novo os tirava. Agora eles são desfeitos antes.
 - **Testado na sessão, fora do console:** a leitura da config com o arquivo cortado em cada ponto possível, e a seção com o sistema simulado (Old e New, Wi-Fi que cai, cartão que não grava).
+
+## Luma 5: ajustes por jogo
+O formato do arquivo e o caminho de cada ajuste estão em [por-jogo.md](por-jogo.md).
+- **As mudanças valem quando o jogo é aberto de novo**, e a seção avisa. Plugin e patch só entram na abertura, e uma regra só para tudo é mais fácil de entender. Para mudar o clock na hora, sem gravar, existe Ferramentas > Menu do New 3DS.
+- **Cada opção tem "Padrão", além das escolhas.** Assim dá para mudar só o patch de um jogo e deixar o resto seguindo a opção geral. "Padrão" mostra ao lado o valor geral de agora.
+- **O clock por jogo fica na extensão do kernel**, e não no patch do NS que o Luma 4 usa. Aquele patch só soma clock ao que o jogo pede e não consegue desligar o clock alto para um jogo só. Ele continua igual, para o padrão.
+- **"de fábrica" num jogo é o que o próprio jogo pede.** Um jogo feito para o New 3DS continua em 804 MHz.
+- **"Patch .ips" mexe só no `code.ips`.** Os outros arquivos de `luma/titles/<title ID>/` seguem "Enable game patching". Ligado num jogo, o patch vale mesmo com essa opção geral desligada, que é como ela nasce.
+- **O patch do dono fica por conta dele.** Um `code.ips` que não encaixa derruba o jogo ao abrir, como no Luma3DS original. Nesse caso o menu não ajuda, porque o jogo não fica aberto: apague o arquivo dele em `luma/rh/jogos/`, ou o próprio `code.ips`, no computador.
+- **Jogo é title ID `00040000` ou `00040002`.** Aplicativos do sistema, como as Configurações, ficam de fora, para um ajuste não atrapalhar o próprio console. Homebrew `.3dsx` também: ele roda com o title ID de outro aplicativo.
+- **A linha `versao` fica no fim do arquivo.** Arquivo cortado por falta de bateria perde essa linha e é tratado como corrompido, em vez de valer pela metade.
+- **Só o loader renomeia para `.bak`**, ao abrir o jogo. Um cartão que não deu para ler não conta como arquivo corrompido.
+- **Nome do jogo lido na hora do próprio título**, em português ou em inglês. O ícone inteiro (14 KB) fica na memória só durante a leitura.
+- **Correção na seção Desempenho:** no Old 3DS, o cursor começava no item do clock, que ali fica escondido. A tela aparecia sem cursor, e um A mudava a escolha do New 3DS sem mostrar. Agora o cursor começa no primeiro item visível de qualquer seção.
+- **Testado na sessão, fora do console:** o menu, o loader e a parte do clock da extensão, com o código real e o sistema simulado (Old e New): salvar, reabrir, outro jogo, voltar ao padrão, arquivos estragados, cartão que falha e o NS pedindo o clock antes ou depois do loader. O carregamento de verdade do plugin e do patch só o console mostra.

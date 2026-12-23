@@ -53,8 +53,8 @@ As listas do menu estão em português. As telas que cada função abre ainda es
 Seções:
 1. No HOME Menu, aperte **L + ↓ (direcional) + Select**.
    - [ ] Aparecem cinco seções: Desempenho, Jogo atual, Rede, Ferramentas e Sistema.
-2. Entre com A em Jogo atual e Rede, uma de cada vez. A seção Desempenho tem um roteiro próprio, mais abaixo.
-   - [ ] As duas mostram "Em breve". A não faz nada e B volta.
+2. Entre com A em Rede. As seções Desempenho e Jogo atual têm roteiros próprios, mais abaixo.
+   - [ ] Mostra "Em breve". A não faz nada e B volta.
 3. Entre em Ferramentas, volte com B, feche o menu com B e abra de novo pelo atalho.
    - [ ] O cursor já está em Ferramentas.
 4. Entre em Sistema.
@@ -89,7 +89,7 @@ Faça depois do teste "RH Luma: menu". O menu abre com **L + ↓ (direcional) + 
 
 **No Old 3DS, Old 3DS XL ou 2DS**
 1. Abra Desempenho.
-   - [ ] A primeira linha é "Clock fixo em 268 MHz neste modelo". Apertar A nela não faz nada.
+   - [ ] A primeira linha é "Clock fixo em 268 MHz neste modelo", e o cursor já começa nela. Apertar A não faz nada.
    - [ ] Não aparece nenhuma opção para mudar o clock.
    - [ ] "Modelo:" mostra o seu console.
    - [ ] "Clock atual:" mostra 268 MHz.
@@ -138,6 +138,53 @@ Com um desses serviços de rede ligado, o console não dorme ao fechar a tampa e
    - [ ] Tudo volta ao padrão: serviços em [Desligado] e, no New 3DS, 804 MHz + cache L2.
    - [ ] O arquivo `luma/rh/config.ini` existe outra vez.
    - [ ] As outras opções do Luma, como a splash, continuam como estavam.
+
+#### RH Luma: ajustes por jogo
+Faça depois do teste "RH Luma: desempenho". Você precisa de dois jogos de 3DS, o jogo 1 e o jogo 2. O menu abre com **L + ↓ (direcional) + Select**, e a seção é a segunda da lista. Os ajustes ficam em `luma/rh/jogos/`, no microSD, um arquivo por jogo.
+
+"Fechar o jogo" é apertar HOME e depois X, e confirmar se ele perguntar. Só voltar ao HOME Menu não fecha.
+
+**Fora de um jogo**
+1. No HOME Menu, sem jogo aberto, entre em Jogo atual.
+   - [ ] Mostra só "Abra um jogo para ajustar". A não faz nada e B volta.
+
+**Salvar num jogo**
+1. Abra o jogo 1 e entre em Jogo atual.
+   - [ ] Mostra o nome do jogo e o title ID. Um nome em japonês aparece com `?`, e isso é normal.
+   - [ ] "Plugin .3gx" e "Patch .ips" começam com "Padrão:", e embaixo aparece "Ajustes: os do padrão".
+   - [ ] No Old 3DS, Old 3DS XL e 2DS, **não aparece** nenhuma opção de clock.
+   - [ ] No New 3DS e New 2DS XL, a primeira linha é "Clock: [Padrão: 804 MHz + cache L2]".
+2. Aperte A em "Plugin .3gx".
+   - [ ] Muda para "[ligado]", e embaixo aparece "Ajustes: salvos só para este jogo".
+3. Só no New 3DS: aperte A em "Clock" até aparecer "[de fábrica]".
+4. Feche o menu, feche o jogo e abra o mesmo jogo de novo. Entre em Jogo atual.
+   - [ ] O jogo abre normalmente, e as escolhas continuam lá.
+   - [ ] No New 3DS, Desempenho mostra "Clock atual: 268 MHz, cache L2 desligado". Se o jogo for feito para o New 3DS, pode mostrar 804 MHz: "de fábrica" é o que o jogo pede.
+
+**Outro jogo continua no padrão**
+1. Feche o jogo 1, abra o jogo 2 e entre em Jogo atual.
+   - [ ] Tudo está em "Padrão:", com "Ajustes: os do padrão".
+   - [ ] No New 3DS, Desempenho mostra "Clock atual: 804 MHz, cache L2 ligado".
+
+**Voltar ao padrão**
+1. Feche o jogo 2, abra o jogo 1, entre em Jogo atual e aperte A em "Voltar ao padrão".
+   - [ ] As linhas voltam para "Padrão:", e embaixo aparece "Ajustes: os do padrão".
+2. Feche o jogo 1 e abra de novo.
+   - [ ] Continua no padrão. No New 3DS, "Clock atual:" volta a 804 MHz com o cache L2 ligado.
+
+**Arquivo estragado**
+1. Com o jogo 1 aberto, mude "Plugin .3gx" para "[ligado]" e anote o title ID. Desligue o console e coloque o microSD no computador.
+2. Em `luma/rh/jogos/`, abra o arquivo com esse title ID no Bloco de Notas, apague tudo, escreva `teste` e salve. Devolva o microSD e abra o jogo 1.
+   - [ ] O jogo abre normalmente, e Jogo atual mostra tudo no padrão.
+   - [ ] No computador, o arquivo agora termina em `.bak`.
+
+**Plugin e patch** (só se você tiver um plugin `.3gx` ou um patch `code.ips` para o jogo)
+1. Com o plugin em `luma/plugins/<title ID>/`, deixe "Carregador de plugins" em [Desligado] na seção Desempenho e "Plugin .3gx" em [ligado] no jogo. Feche e abra o jogo.
+   - [ ] O plugin carrega nele e não carrega em outro jogo.
+2. Com o patch em `luma/titles/<title ID>/code.ips`, entre em Jogo atual.
+   - [ ] Embaixo aparece "Patch no cartão: code.ips".
+3. Mude "Patch .ips" para "[ligado]", feche e abra o jogo. Depois mude para "[desligado]" e repita.
+   - [ ] Ligado, o patch funciona. Desligado, o jogo fica como o original.
 
 ### transfer/
 Siga a lista única em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md): 58 passos, do Homebrew Launcher ao `.cia` instalado com o FBI, na pasta de utilitários, e o que anotar.

@@ -27,7 +27,7 @@ O RH Luma é o custom firmware do sistema, feito a partir do Luma3DS v13.5 (GPL-
 | `sysmodules/pm/` | abre e fecha processos, limites de memória e de CPU |
 | `sysmodules/sm/` | registro dos serviços do sistema |
 | `sysmodules/pxi/` | conversa entre ARM11 e ARM9 |
-| `docs/` | NOTAS.md (guia do código) e decisoes.md |
+| `docs/` | NOTAS.md (guia do código), menu-rh.md (menu), por-jogo.md (ajustes por jogo) e decisoes.md |
 | `testes/` | conferência do `boot.firm`, do menu da Rosalina e da splash |
 
 ## Nossos arquivos
@@ -38,4 +38,8 @@ O resto veio da release. Para ver o que já mudamos no código do Luma3DS, compa
 - `include/rh_luma.h`: nome e versão do RH Luma, num lugar só.
 - `include/rh_modelo.h`: `rhIsN3DS()`, a única detecção de Old/New.
 - `include/rh_config.h`: config própria, `/luma/rh/config.ini` no microSD.
+- `include/rh_jogo.h`: ajustes por jogo, `/luma/rh/jogos/<title ID>.ini`. Plano em `docs/por-jogo.md`.
+- `sysmodules/loader/source/jogo.c`: lê e aplica os ajustes ao abrir o jogo.
 - `sysmodules/rosalina/source/menus/desempenho.c`: seção Desempenho do menu.
+- `sysmodules/rosalina/source/menus/jogo_atual.c`: seção Jogo atual do menu.
+- `sysmodules/rosalina/source/rh_arquivos.c`: grava os arquivos de `/luma/rh`.

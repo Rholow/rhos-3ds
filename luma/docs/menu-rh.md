@@ -39,7 +39,13 @@ Menu da Rosalina
 │   ├── InputRedirection: [...]
 │   ├── Carregador de plugins: [...]       a mesma opção de Ferramentas
 │   └── (embaixo) modelo, clock atual e memória livre
-├── Jogo atual       "Em breve" (Luma 5)
+├── Jogo atual       Luma 5, em R/menus/jogo_atual.c
+│   ├── Abra um jogo para ajustar          só sem jogo aberto, sem função
+│   ├── Clock: [...]                       só no New 3DS
+│   ├── Plugin .3gx: [...]
+│   ├── Patch .ips: [...]
+│   ├── Voltar ao padrão
+│   └── (embaixo) nome, title ID, ajustes e patch no cartão
 ├── Rede             "Em breve" (Luma 6)
 ├── Ferramentas      tudo o que era do menu principal, na mesma ordem
 └── Sistema
@@ -164,6 +170,8 @@ Medida no programa compilado, com os mesmos pacotes nas três linhas. O sistema 
 | Menu novo, antes de reduzir | 127.496 | 34.268 | 174.696 | 336.460 bytes | 336 KB |
 | Menu novo, como ficou | 127.544 | 34.268 | 171.104 | 332.916 bytes | **332 KB** |
 
-O menu novo libera 4 KB em relação ao original. Cada `Menu` reservava 25 itens, usados ou não; agora ocupa só os que tem. As pilhas das threads e a cópia da tela, feita ao abrir o menu, não mudaram.
+Com a seção Desempenho (Luma 4) continuou em 332 KB. Com a Jogo atual (Luma 5) foi a 336 KB, igual ao original.
+
+O menu novo liberou 4 KB em relação ao original. Cada `Menu` reservava 25 itens, usados ou não; agora ocupa só os que tem. As pilhas das threads e a cópia da tela, feita ao abrir o menu, não mudaram.
 
 A memória livre de verdade só dá para ler com o console ligado. O que se compara aqui é o quanto a Rosalina ocupa, que é o que muda nela. O `testes/conferir_menu.py` mostra o valor em cada build e avisa se passar do original.
