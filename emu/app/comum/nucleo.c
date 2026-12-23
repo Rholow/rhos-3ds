@@ -9,6 +9,8 @@
 
 #define MAPA_MAX 72
 #define AMOSTRAS_AVULSAS 64
+#define TROCAS_MAX 8
+#define CAMINHO_DO_NUCLEO 255      // o Genesis Plus GX corta o caminho aqui e perderia a extensão
 
 static struct {
     NucleoSaidas saidas;
@@ -23,7 +25,19 @@ static struct {
     int16_t avulsas[AMOSTRAS_AVULSAS * 2];   // núcleos que mandam uma amostra por vez
     size_t avulsas_total;
     char pasta[CAMINHO_MAX + 1], nome[CAMINHO_MAX + 1], extensao[16];
+    char curto[32];
 } n;
+
+static NucleoOpcao trocas[TROCAS_MAX];     // fora do `n`, que é zerado a cada abertura
+static int trocas_total;
+
+bool nucleo_opcao(const char *chave, const char *valor)
+{
+    if (trocas_total == TROCAS_MAX)
+        return false;
+    trocas[trocas_total++] = (NucleoOpcao){ chave, valor };
+    return true;
+}
 
 static void registrar(enum retro_log_level nivel, const char *formato, ...)
 {
@@ -39,9 +53,12 @@ static void registrar(enum retro_log_level nivel, const char *formato, ...)
         n.saidas.aviso(nivel == RETRO_LOG_ERROR, texto);
 }
 
-// Primeiro o que o app escolheu; depois o padrão declarado pelo próprio núcleo.
+// Primeiro as trocas, depois o que o app escolheu e, por fim, o padrão declarado pelo próprio núcleo.
 static const char *valor_da_opcao(const char *chave)
 {
+    for (int i = trocas_total - 1; i >= 0; i--)
+        if (strcmp(trocas[i].chave, chave) == 0)
+            return trocas[i].valor;
     for (const NucleoOpcao *o = NUCLEO.opcoes; o && o->chave; o++)
         if (strcmp(o->chave, chave) == 0)
             return o->valor;
@@ -184,8 +201,10 @@ static void descrever_jogo(const char *rom, size_t tamanho)
     snprintf(n.pasta, sizeof n.pasta, "%.*s", (int)pasta, rom);
     snprintf(n.nome, sizeof n.nome, "%.*s", ponto ? (int)(ponto - nome) : (int)strlen(nome), nome);
     snprintf(n.extensao, sizeof n.extensao, "%s", ponto ? ponto + 1 : "");
+    // A ROM já está na memória: o caminho só serve para o núcleo ver a extensão.
+    snprintf(n.curto, sizeof n.curto, "jogo.%s", n.extensao);
     n.jogo = (struct retro_game_info_ext){
-        .full_path = rom, .dir = n.pasta, .name = n.nome, .ext = n.extensao,
+        .full_path = strlen(rom) > CAMINHO_DO_NUCLEO ? n.curto : rom, .dir = n.pasta, .name = n.nome, .ext = n.extensao,
         .data = n.rom, .size = tamanho, .persistent_data = true,
     };
 }
@@ -207,7 +226,7 @@ NucleoErro nucleo_abrir(const char *rom, const char *pasta_bios, const NucleoSai
         retro_set_input_poll(ler_controles);
         retro_set_input_state(controle);
         retro_init();
-        struct retro_game_info info = { .path = rom, .data = n.rom, .size = tamanho };
+        struct retro_game_info info = { .path = n.jogo.full_path, .data = n.rom, .size = tamanho };
         if (retro_load_game(&info)) {
             retro_get_system_av_info(&n.av);
             return NUCLEO_OK;

@@ -1,6 +1,5 @@
 #include "tela.h"
 #include "caminhos.h"
-#include "nucleo.h"
 #include "video.h"
 
 #include <3ds.h>
@@ -17,10 +16,12 @@
 #define LINHA_A   20.0f
 
 static C2D_TextBuf textos;
+static const char *titulo;
 static bool mudou;
 
-bool tela_iniciar(void)
+bool tela_iniciar(const char *nome)
 {
+    titulo = nome;
     textos = C2D_TextBufNew(4096);
     hidSetRepeatParameters(20, 5);
     return textos != NULL;
@@ -63,9 +64,7 @@ static void comecar(void)
     C2D_TextBufClear(textos);
     C2D_TargetClear(video_cima, FUNDO);
     C2D_SceneBegin(video_cima);
-    char titulo[64];
-    snprintf(titulo, sizeof titulo, "RH Emu: %s", NUCLEO.console);
-    escrever(24, 20, 0.9f, CLARO, 0, titulo);
+    escrever(24, 20, strlen(titulo) > 24 ? 0.7f : 0.9f, CLARO, 0, titulo);
     escrever(24, 48, 0.5f, APAGADO, 0, "versão " APP_VERSAO);
 }
 
@@ -75,18 +74,21 @@ static void parte_de_baixo(void)
     C2D_SceneBegin(video_baixo);
 }
 
-int tela_lista(const Lista *l, const char *pasta, int selecionado)
+int tela_lista(const char *assunto, const char *const *itens, int total, int selecionado, const char *vazio,
+               bool volta)
 {
-    char texto[CAMINHO_MAX + 160];
-    int total = (int)l->total;
+    char texto[512];
     if (selecionado < 0 || selecionado >= total)
         selecionado = 0;
+    const char *sair = volta ? "B: voltar\nSTART: sair" : "START: sair";
 
     while (aptMainLoop()) {
         hidScanInput();
         u32 apertou = hidKeysDown(), repetiu = hidKeysDownRepeat();
         if (apertou & KEY_START)
             return TELA_SAIR;
+        if (volta && (apertou & KEY_B))
+            return TELA_VOLTAR;
         if (total) {
             if (apertou & KEY_A)
                 return selecionado;
@@ -102,13 +104,11 @@ int tela_lista(const Lista *l, const char *pasta, int selecionado)
         }
 
         comecar();
-        if (total) {
-            snprintf(texto, sizeof texto, "Jogo %d de %d\n\nA: abrir\nDirecional: escolher\nL e R: pular página\nSTART: sair",
-                     selecionado + 1, total);
-        } else {
-            snprintf(texto, sizeof texto, "Nenhum jogo encontrado.\n\nPonha os seus jogos de %s (.%s) em:\n%s\n\nSTART: sair",
-                     NUCLEO.console, NUCLEO.extensoes, pasta);
-        }
+        if (total)
+            snprintf(texto, sizeof texto, "%s: %d de %d\n\nA: abrir\nDirecional: escolher%s\n%s", assunto,
+                     selecionado + 1, total, total > LINHAS ? "\nL e R: pular página" : "", sair);
+        else
+            snprintf(texto, sizeof texto, "%s\n\n%s", vazio, sair);
         escrever(24, 84, 0.6f, CLARO, 352, texto);
 
         parte_de_baixo();
@@ -118,7 +118,7 @@ int tela_lista(const Lista *l, const char *pasta, int selecionado)
             bool este = primeiro + i == selecionado;
             if (este)
                 C2D_DrawRectSolid(8, y - 2, 0.4f, LARGURA_BAIXO - 16, LINHA_A + 3, FAIXA);
-            escrever_nome(16, y, 0.55f, este ? CLARO : APAGADO, LARGURA_BAIXO - 32, l->nomes[primeiro + i]);
+            escrever_nome(16, y, 0.55f, este ? CLARO : APAGADO, LARGURA_BAIXO - 32, itens[primeiro + i]);
         }
         C3D_FrameEnd(0);
     }
@@ -147,7 +147,7 @@ TelaResposta tela_aviso(const char *mensagem, const char *detalhe)
 
 void tela_jogo_mudou(void) { mudou = true; }
 
-void tela_jogo_desenhar(const char *jogo, const char *aviso)
+void tela_jogo_desenhar(const char *jogo, const char *ajuda, const char *aviso)
 {
     if (!mudou)
         return;
@@ -155,7 +155,7 @@ void tela_jogo_desenhar(const char *jogo, const char *aviso)
     C2D_TextBufClear(textos);
     parte_de_baixo();
     escrever_nome(20, 18, 0.6f, CLARO, LARGURA_BAIXO - 40, jogo);
-    escrever(20, 52, 0.55f, APAGADO, 0, NUCLEO.ajuda);
+    escrever(20, 52, 0.55f, APAGADO, 0, ajuda);
     escrever(20, 142, 0.55f, CLARO, 0, "L + R + START: fechar o jogo");
     if (aviso && aviso[0])
         escrever(20, 172, 0.5f, ALERTA, LARGURA_BAIXO - 40, aviso);

@@ -112,3 +112,46 @@ A e X são o A do NES; B e Y são o B. Direções opostas ao mesmo tempo se anul
 - **Os testes rodam duas vezes:** no job `build`, para um núcleo quebrado não entrar no zip, e no job `emu`, que o prompt pediu. O custo é perto de um minuto.
 - **O job `emu` vem depois do `build`**, porque o `publicar.sh` apaga todos os arquivos da pré-release. Se corressem juntos, os do emulador poderiam sumir.
 - **Azahar na sessão**, como conferência manual. Foi ele que mostrou a imagem de cabeça para baixo na primeira versão. Ver testes.md.
+
+## Emu 3 (23/12/2026)
+
+### Mudanças em relação aos planos anteriores
+Vale o prompt do Emu 3:
+- **Os quatro núcleos entram juntos:** Gambatte, Genesis Plus GX, Beetle PCE Fast e Stella 2014. O QuickNES e o PicoDrive ficam para a etapa do desempenho, porque só servem para o Old ir mais rápido.
+- **Genesis Plus GX também no Old**, só para Master System e Game Gear. Mega Drive fica para depois.
+- **Atari 2600 em `roms/a26/`**, e o sistema se chama `a26`, e não `a2600`.
+
+### Escolha do núcleo
+- **O app de menu (`rh-emu`) escolhe.** Ele mostra os sistemas que têm jogos, depois os jogos, e abre o executável do núcleo. Continua valendo um executável por núcleo.
+- **A pasta decide antes da extensão.** Um `.gb` em `roms/gbc/` conta como Game Boy Color, e um `.bin` em `roms/a26/`, como Atari. Fora das pastas, vale a extensão.
+- **Uma tabela só**, em `app/comum/sistemas.c`: extensões, núcleo por modelo e proporção. O `nucleos.txt` sai dela no build, então não há como ficarem diferentes.
+- **Só o menu aparece no HOME Menu.** Os executáveis dos núcleos saem sem a marca "visible", inclusive o do NES, que era visível no Emu 2.
+- **Ao sair de um jogo aberto pelo menu, volta ao menu.** Aberto por um ícone, volta ao HOME Menu. O pedido diz quem abriu (`origem`).
+- **A lista começa no último jogo aberto**, guardado em `ultimo.txt`.
+
+### Imagem
+| Sistema | Imagem | Pixel | Na tela de cima |
+|---|---|---|---|
+| NES | 256x224 | 1:1 | 256x224, sem escala, como no Emu 2 |
+| Game Boy, Color | 160x144 | 1:1 | 267x240 |
+| Game Gear | 160x144 | 6:5 | 320x240, a proporção 4:3 da tela original |
+| Master System | 256x192 | 8:7 | 366x240 |
+| PC Engine | 256x240 | 8:7 | 293x240. Em 320 ou 512 colunas, a largura é a mesma |
+| Atari 2600 | 160x210 | 12:7 | 274x210 |
+
+- **Imagem baixa cresce até 240 linhas; a partir de 200 linhas, fica 1:1 na vertical.** Ampliar 210 linhas para 240 borraria sem ganho visível.
+- **Escala nítida em dois passos:** a GPU amplia um número inteiro de vezes, sem suavizar, e depois reduz suavizando. As bordas ficam limpas, sem pixels de tamanhos diferentes. Não gasta processador, só GPU.
+- **Paletas:** Game Boy com o verde da tela original (`GB - DMG`). Game Boy Color com as cores corrigidas para a tela dele, na conta rápida. Quem decide entre os dois é o próprio jogo, e não a pasta: a pasta só muda onde fica o save. PC Engine em RGB. Os outros usam a do núcleo.
+
+### Opções dos núcleos
+- **Gambatte:** som reduzido pelo filtro `sinc` e sem cabo de conexão pela rede. O relógio do cartucho é salvo em `.rtc`.
+- **Genesis Plus GX:** ROM de até 10 MB, em vez dos 32 MB que o núcleo reserva no 3DS e que não cabem no Old. Sem CD e sem procurar BIOS. Som FM só nos jogos que o usam. O save tem sempre 64 KB, porque o núcleo não diz o tamanho certo durante o jogo.
+- **Beetle PCE Fast:** só HuCard, sem CD. Mostra as linhas 3 a 242.
+- **Stella 2014:** START é o RESET do console, e SELECT é o SELECT. As chaves de dificuldade ficam para o menu do jogo.
+- **X e Y repetem A e B** em todos, por enquanto.
+
+### Testes
+- **O executor lê o texto da tela do Game Boy** pela memória de vídeo, como no NES.
+- **mooneye: só os testes que valem para o Game Boy comum.** Dos 94, 58 passam e 36 são falhas conhecidas do Gambatte: tempo exato da tela e do timer, e troca de banco em cartuchos MBC1 grandes e MBC2.
+- **Sem suíte livre pronta para Game Gear, PC Engine e Atari 2600:** jogos livres, e o teste cobra que a imagem mude e não pare. A 240p Test Suite de PC Engine só tem o código no GitHub, e o binário fica num site que não dá para fixar por versão.
+- **A de Master System roda em modo Mark III.** Ela desliga o cartucho para ler a BIOS, e o Genesis Plus GX sem BIOS não prevê isso.

@@ -12,9 +12,7 @@ typedef struct { const char *chave, *valor; } NucleoOpcao;
 // O que muda de um executável para outro: um arquivo por núcleo em app/nucleos/.
 typedef struct {
     const char *id;                // "fceumm": nome do executável sem o rh-emu-
-    const char *console;           // "NES": vai nas mensagens
-    const char *sistema;           // "nes": nome na tabela do contrato
-    const char *extensoes;         // "nes"
+    const char *console;           // "NES": vai no título
     const NucleoOpcao *opcoes;     // só o que difere do padrão do núcleo; termina em {0}
     // Botão do núcleo (RETRO_DEVICE_ID_JOYPAD_*) para A, B, X, Y, L e R do 3DS. -1: nenhum.
     signed char botoes[6];
@@ -41,6 +39,8 @@ typedef struct {
     void (*aviso)(bool erro, const char *texto);              // mensagem do núcleo para o log
 } NucleoSaidas;
 
+// Troca uma opção do núcleo, antes de nucleo_abrir. Os textos precisam continuar existindo.
+bool nucleo_opcao(const char *chave, const char *valor);
 NucleoErro nucleo_abrir(const char *rom, const char *pasta_bios, const NucleoSaidas *saidas);
 void nucleo_quadro(void);
 void nucleo_fechar(void);

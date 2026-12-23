@@ -7,10 +7,12 @@
 #include <unistd.h>
 
 #include "caminhos.h"
+#include "escala.h"
 #include "lista.h"
 #include "pedido.h"
 #include "ritmo.h"
 #include "saves.h"
+#include "sistemas.h"
 
 static int falhas, conferidos;
 #define CONFERIR(cond) do { conferidos++; if (!(cond)) { falhas++; \
@@ -82,6 +84,17 @@ static void testar_pedido(void)
     CONFERIR(pedido_ler("pedido.txt", AGORA, &p) == PEDIDO_VENCIDO);
     CONFERIR(access("pedido.txt", F_OK) != 0);   // apagado mesmo quando não serve
     CONFERIR(pedido_ler("pedido.txt", AGORA, &p) == PEDIDO_AUSENTE);
+
+    // O que o menu grava é o que o núcleo lê, mesmo por cima de um pedido velho.
+    Pedido g = { .sistema = "gbc", .rom = "sdmc:/rhos-3ds/roms/gbc/Ação (1).gbc", .origem = "menu", .criado = AGORA - 5 };
+    fclose(fopen("pedido.txt", "w"));
+    CONFERIR(pedido_gravar("pedido.txt", &g) && access("pedido.txt.tmp", F_OK) != 0);
+    CONFERIR(pedido_ler("pedido.txt", AGORA, &p) == PEDIDO_OK);
+    IGUAL(p.sistema, "gbc");
+    IGUAL(p.rom, g.rom);
+    IGUAL(p.origem, "menu");
+    strcpy(g.rom, "jogo.gb");
+    CONFERIR(!pedido_gravar("pedido.txt", &g) && !pedido_gravar("pasta-que-falta/pedido.txt", &p));
 }
 
 static void testar_argumentos(void)
@@ -89,12 +102,16 @@ static void testar_argumentos(void)
     Pedido p;
     char *so_app[] = { "app", NULL }, *com_rom[] = { "app", ROM, "--sistema=nes", NULL };
     char *sem_disp[] = { "app", "/roms/a.nes", NULL }, *ruim[] = { "app", "jogo.nes", NULL };
+    char *do_menu[] = { "app", ROM, "--sistema=nes", "--origem=menu", NULL };
     char *sistema_longo[] = { "app", ROM, "--sistema=um-nome-grande-demais", NULL };
     CONFERIR(pedido_dos_argumentos(1, so_app, &p) == PEDIDO_AUSENTE);
     CONFERIR(pedido_dos_argumentos(0, NULL, &p) == PEDIDO_AUSENTE);
     CONFERIR(pedido_dos_argumentos(3, com_rom, &p) == PEDIDO_OK);
     IGUAL(p.rom, ROM);
     IGUAL(p.sistema, "nes");
+    IGUAL(p.origem, "argumento");
+    CONFERIR(pedido_dos_argumentos(4, do_menu, &p) == PEDIDO_OK);
+    IGUAL(p.origem, "menu");
     CONFERIR(pedido_dos_argumentos(2, sem_disp, &p) == PEDIDO_OK);
     IGUAL(p.rom, "sdmc:/roms/a.nes");
     IGUAL(p.sistema, "");
@@ -131,38 +148,89 @@ static void testar_saves(void)
     uint8_t sram[64] = { 0 }, outra[64] = { 0 };
     Save s;
     const char *arquivo = "./saves/nes/Jogo.nes.srm";
-    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", NULL, 0) == SAVE_NADA);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", "srm", NULL, 0) == SAVE_NADA);
     CONFERIR(save_gravar(&s) == SAVE_NADA);
-    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", sram, sizeof sram) == SAVE_NADA);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", "srm", sram, sizeof sram) == SAVE_NADA);
     CONFERIR(save_gravar(&s) == SAVE_NADA && tamanho(arquivo) == -1);   // nada mudou: não cria arquivo
     sram[5] = 42;
     CONFERIR(save_gravar(&s) == SAVE_GRAVADO && tamanho(arquivo) == 64);
     CONFERIR(save_gravar(&s) == SAVE_NADA);
     sram[6] = 43;
     CONFERIR(save_gravar(&s) == SAVE_GRAVADO);                          // troca o que já existe
-    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_CARREGADO);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", "srm", outra, sizeof outra) == SAVE_CARREGADO);
     CONFERIR(memcmp(sram, outra, sizeof sram) == 0 && tamanho("./saves/nes/Jogo.nes.srm.tmp") == -1);
 
     // Faltou energia entre apagar o velho e renomear o novo: vale o .tmp inteiro.
     memset(outra, 0, sizeof outra);
     rename(arquivo, "./saves/nes/Jogo.nes.srm.tmp");
-    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_CARREGADO && outra[5] == 42);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", "srm", outra, sizeof outra) == SAVE_CARREGADO && outra[5] == 42);
     // .tmp pela metade é ignorado.
     truncate("./saves/nes/Jogo.nes.srm.tmp", 10);
     memset(outra, 0, sizeof outra);
-    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_NADA && outra[5] == 0);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", "srm", outra, sizeof outra) == SAVE_NADA && outra[5] == 0);
     // Save ilegível: não abre e nunca grava por cima.
     FILE *f = fopen(arquivo, "w");
     fclose(f);
-    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", outra, sizeof outra) == SAVE_ERRO);
+    CONFERIR(save_abrir(&s, "./saves/nes", "sdmc:/r/Jogo.nes", "srm", outra, sizeof outra) == SAVE_ERRO);
     outra[1] = 9;
     CONFERIR(save_gravar(&s) == SAVE_NADA && tamanho(arquivo) == 0);
     // Pasta que não dá para criar: avisa em vez de fingir que gravou.
-    CONFERIR(save_abrir(&s, "./saves/nes/Jogo.nes.srm/x", "a.nes", sram, sizeof sram) != SAVE_CARREGADO);
+    CONFERIR(save_abrir(&s, "./saves/nes/Jogo.nes.srm/x", "a.nes", "srm", sram, sizeof sram) != SAVE_CARREGADO);
     s.memoria = sram;
     s.tamanho = sizeof sram;
     s.resumo = 0;
     CONFERIR(save_gravar(&s) == SAVE_ERRO);
+}
+
+static void testar_sistemas(void)
+{
+#define SISTEMA(rom, id_) do { const Sistema *s_ = sistema_da_rom(rom); CONFERIR(s_ && strcmp(s_->id, id_) == 0); } while (0)
+    // A pasta decide.
+    SISTEMA("sdmc:/rhos-3ds/roms/nes/Jogo.nes", "nes");
+    SISTEMA("sdmc:/rhos-3ds/roms/gb/Jogo.gb", "gb");
+    SISTEMA("sdmc:/rhos-3ds/roms/gbc/Jogo.gb", "gbc");
+    SISTEMA("sdmc:/rhos-3ds/roms/gb/Jogo.gbc", "gb");
+    SISTEMA("sdmc:/rhos-3ds/roms/SMS/Jogo.SMS", "sms");
+    SISTEMA("sdmc:/rhos-3ds/roms/gg/Jogo.gg", "gg");
+    SISTEMA("sdmc:/rhos-3ds/roms/pce/Jogo.pce", "pce");
+    SISTEMA("sdmc:/rhos-3ds/roms/a26/Jogo.bin", "a26");
+    // Fora das pastas, ou na pasta errada, decide a extensão.
+    SISTEMA("sdmc:/outra/Jogo.gbc", "gbc");
+    SISTEMA("sdmc:/outra/Jogo.gb", "gb");
+    SISTEMA("sdmc:/rhos-3ds/roms/nes/Jogo.gg", "gg");
+    SISTEMA("sdmc:/Jogo.a26", "a26");
+    SISTEMA("Jogo.sms", "sms");
+    CONFERIR(!sistema_da_rom("sdmc:/rhos-3ds/roms/nes/Leia-me.txt") && !sistema_da_rom("sdmc:/x/sem-extensao"));
+    CONFERIR(!sistema_da_rom("") && !sistema_da_rom("/"));
+
+    for (int i = 0; i < SISTEMAS_TOTAL; i++) {
+        const Sistema *s = &SISTEMAS[i];
+        CONFERIR(sistema_por_id(s->id) == s);
+        CONFERIR(nucleo_unique_id(s->nucleo_old) >= 0xFF3E1 && nucleo_unique_id(s->nucleo_new) >= 0xFF3E1);
+        CONFERIR(sistema_usa(s, sistema_nucleo(s, false)) && sistema_usa(s, sistema_nucleo(s, true)));
+        CONFERIR(!sistema_usa(s, ""));
+    }
+    CONFERIR(nucleo_unique_id("") == 0xFF3E0 && nucleo_unique_id("nenhum") == 0);
+    CONFERIR(TITLE_ID(0xFF3E3) == 0x000400000FF3E300ull);
+}
+
+static void testar_escala(void)
+{
+#define ESCALA(id, l, a, tl, ta, rx, ry, suave_) do { Escala e = escala_calcular(sistema_por_id(id), l, a); \
+    if (e.largura != tl || e.altura != ta) printf("%s %ux%u: %dx%d\n", id, l, a, e.largura, e.altura); \
+    CONFERIR(e.largura == tl && e.altura == ta && e.repetir_x == rx && e.repetir_y == ry && e.suave == suave_); \
+    CONFERIR(e.x == (400 - tl) / 2 && e.y == (240 - ta) / 2); } while (0)
+    ESCALA("nes", 256u, 224u, 256, 224, 1, 1, false);    // como no Emu 2
+    ESCALA("gb", 160u, 144u, 267, 240, 2, 2, true);
+    ESCALA("gbc", 160u, 144u, 267, 240, 2, 2, true);
+    ESCALA("gg", 160u, 144u, 320, 240, 2, 2, true);      // 4:3, a forma da tela do Game Gear
+    ESCALA("sms", 256u, 192u, 366, 240, 2, 2, true);
+    ESCALA("sms", 256u, 224u, 293, 224, 2, 1, true);
+    ESCALA("pce", 256u, 240u, 293, 240, 2, 1, true);
+    ESCALA("pce", 352u, 240u, 293, 240, 1, 1, true);     // mais colunas, mesma largura na TV
+    ESCALA("pce", 512u, 240u, 293, 240, 1, 1, true);
+    ESCALA("a26", 160u, 210u, 274, 210, 2, 1, true);
+    ESCALA("a26", 160u, 250u, 274, 250, 2, 1, true);     // PAL: 5 linhas cortadas em cima e embaixo
 }
 
 static void testar_lista(void)
@@ -271,6 +339,8 @@ int main(int argc, char **argv)
     testar_argumentos();
     testar_caminhos();
     testar_saves();
+    testar_sistemas();
+    testar_escala();
     testar_lista();
     testar_ritmo();
     testar_som();

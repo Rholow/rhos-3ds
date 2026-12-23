@@ -8,8 +8,6 @@ static const NucleoOpcao OPCOES[] = {
 const NucleoConfig NUCLEO = {
     .id = "fceumm",
     .console = "NES",
-    .sistema = "nes",
-    .extensoes = "nes",
     .opcoes = OPCOES,
     .botoes = {
         RETRO_DEVICE_ID_JOYPAD_A, RETRO_DEVICE_ID_JOYPAD_B,   // A, B

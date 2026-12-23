@@ -96,6 +96,33 @@ PedidoResultado pedido_ler(const char *arquivo, uint64_t agora, Pedido *p)
     return erro ? PEDIDO_ILEGIVEL : pedido_interpretar(texto, n, agora, p);
 }
 
+bool pedido_gravar(const char *arquivo, const Pedido *p)
+{
+    char tmp[CAMINHO_MAX];
+    if (!rom_valida(p->rom) || snprintf(tmp, sizeof tmp, "%s.tmp", arquivo) >= (int)sizeof tmp)
+        return false;
+    FILE *f = fopen(tmp, "wb");
+    if (!f)
+        return false;
+    bool ok = fprintf(f, "pedido=1\nsistema=%s\nrom=%s\ncriado=%llu\norigem=%s\nfim=1\n", p->sistema, p->rom,
+                      (unsigned long long)p->criado, p->origem) > 0;
+    ok = fclose(f) == 0 && ok;
+    if (ok) {
+        remove(arquivo);           // no microSD o rename não troca um arquivo que já existe
+        ok = rename(tmp, arquivo) == 0;
+    }
+    if (!ok)
+        remove(tmp);
+    return ok;
+}
+
+static void opcao(const char *arg, const char *nome, char *destino, size_t tamanho)
+{
+    size_t n = strlen(nome);
+    if (strncmp(arg, nome, n) == 0 && !guardar(destino, tamanho, arg + n, strlen(arg + n)))
+        strcpy(destino, "?");
+}
+
 PedidoResultado pedido_dos_argumentos(int argc, char *const *argv, Pedido *p)
 {
     memset(p, 0, sizeof *p);
@@ -105,9 +132,10 @@ PedidoResultado pedido_dos_argumentos(int argc, char *const *argv, Pedido *p)
     // O Homebrew Launcher às vezes passa o caminho sem o dispositivo.
     int n = snprintf(p->rom, sizeof p->rom, "%s%s", argv[1][0] == '/' ? "sdmc:" : "", argv[1]);
     for (int i = 2; i < argc; i++)
-        if (argv[i] && strncmp(argv[i], "--sistema=", 10) == 0)
-            if (!guardar(p->sistema, sizeof p->sistema, argv[i] + 10, strlen(argv[i] + 10)))
-                strcpy(p->sistema, "?");
+        if (argv[i]) {
+            opcao(argv[i], "--sistema=", p->sistema, sizeof p->sistema);
+            opcao(argv[i], "--origem=", p->origem, sizeof p->origem);
+        }
     return n < (int)sizeof p->rom && rom_valida(p->rom) ? PEDIDO_OK : PEDIDO_ROM_INVALIDA;
 }
 

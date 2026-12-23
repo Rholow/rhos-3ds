@@ -31,6 +31,9 @@ typedef enum {
 PedidoResultado pedido_interpretar(const char *texto, size_t tamanho, uint64_t agora, Pedido *p);
 // Lê o arquivo inteiro e o apaga antes de devolver, dando certo ou não.
 PedidoResultado pedido_ler(const char *arquivo, uint64_t agora, Pedido *p);
-// argv[1] é a ROM e um dos seguintes pode ser --sistema=<nome>. PEDIDO_AUSENTE se não há ROM.
+// Grava em .tmp e troca o nome, para ninguém ler um pedido pela metade. false: não gravou.
+bool pedido_gravar(const char *arquivo, const Pedido *p);
+// argv[1] é a ROM; os seguintes podem ser --sistema=<nome> e --origem=<nome>. PEDIDO_AUSENTE se
+// não há ROM.
 PedidoResultado pedido_dos_argumentos(int argc, char *const *argv, Pedido *p);
 const char *pedido_motivo(PedidoResultado r);

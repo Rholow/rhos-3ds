@@ -18,12 +18,13 @@ static bool nome_tmp(const Save *s, char *tmp, size_t tamanho)
     return snprintf(tmp, tamanho, "%s.tmp", s->arquivo) < (int)tamanho;
 }
 
-SaveResultado save_abrir(Save *s, const char *pasta, const char *rom, void *memoria, size_t tamanho)
+SaveResultado save_abrir(Save *s, const char *pasta, const char *rom, const char *tipo, void *memoria,
+                         size_t tamanho)
 {
     memset(s, 0, sizeof *s);
     if (!memoria || tamanho == 0)
         return SAVE_NADA;
-    if (snprintf(s->arquivo, sizeof s->arquivo, "%s/%s.srm", pasta, caminho_nome(rom)) >= (int)sizeof s->arquivo)
+    if (snprintf(s->arquivo, sizeof s->arquivo, "%s/%s.%s", pasta, caminho_nome(rom), tipo) >= (int)sizeof s->arquivo)
         return SAVE_ERRO;
     s->memoria = memoria;
     s->tamanho = tamanho;

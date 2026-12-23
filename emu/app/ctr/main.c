@@ -1,68 +1,57 @@
 #include <3ds.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "abrir.h"
 #include "audio.h"
 #include "caminhos.h"
-#include "lista.h"
+#include "console.h"
+#include "escolha.h"
 #include "nucleo.h"
 #include "pedido.h"
 #include "registro.h"
 #include "ritmo.h"
 #include "saves.h"
+#include "sistemas.h"
 #include "tela.h"
 #include "video.h"
 
-#define PASTA_ROMS "sdmc:/rhos-3ds/roms/"
 #define FPS_MINIMO 55.0f           // para um jogo de 60; num PAL, a mesma proporção
 #define REPETIR_AVISO 60.0         // segundos entre avisos de lentidão no log
+#define SAVES 2                    // o save do jogo e o relógio do cartucho
 
 // O padrão da libctru (32 KB) é pouco para um núcleo.
 u32 __stacksize__ = 512 * 1024;
 
-static bool novo_3ds;
-static const char *modelo;
-static Save save;
+static Save saves[SAVES];
 static Medidor medidor;
 static u64 ultimo_quadro;          // 0: não conta o intervalo (acabou de abrir ou de voltar)
 static bool em_jogo;
 static char aviso[256];
 static u32 teclas;
 
-// --- Sistema ---
-
-static void detectar_modelo(void)
-{
-    // Sem resposta do sistema, trata como Old, que é o piso de desempenho.
-    if (R_FAILED(APT_CheckNew3DS(&novo_3ds)))
-        novo_3ds = false;
-    if (novo_3ds)
-        osSetSpeedupEnable(true);  // 804 MHz e cache L2
-
-    static const char *const NOMES[] = { "3DS", "3DS XL", "New 3DS", "2DS", "New 3DS XL", "New 2DS XL" };
-    u8 id = 0xFF;
-    if (R_SUCCEEDED(cfguInit())) {
-        if (R_FAILED(CFGU_GetSystemModel(&id)))
-            id = 0xFF;
-        cfguExit();
-    }
-    modelo = id < sizeof NOMES / sizeof *NOMES ? NOMES[id] : "desconhecido";
-}
+// --- Saves ---
 
 static bool gravar_save(const char *quando)
 {
-    switch (save_gravar(&save)) {
-    case SAVE_GRAVADO:
-        registrar("save gravado (%s): %s", quando, save.arquivo);
-        return true;
-    case SAVE_ERRO:
-        registrar("ERRO: não consegui gravar o save (%s): %s", quando, save.arquivo);
-        snprintf(aviso, sizeof aviso, "O save não foi gravado. Confira o espaço no microSD.");
-        tela_jogo_mudou();
-        return false;
-    default:
-        return true;
+    bool ok = true;
+    for (int i = 0; i < SAVES; i++) {
+        switch (save_gravar(&saves[i])) {
+        case SAVE_GRAVADO:
+            registrar("save gravado (%s): %s", quando, saves[i].arquivo);
+            break;
+        case SAVE_ERRO:
+            registrar("ERRO: não consegui gravar o save (%s): %s", quando, saves[i].arquivo);
+            snprintf(aviso, sizeof aviso, "O save não foi gravado. Confira o espaço no microSD.");
+            tela_jogo_mudou();
+            ok = false;
+            break;
+        default:
+            break;
+        }
     }
+    return ok;
 }
 
 // Chamado pelo aptMainLoop, na mesma linha de execução do jogo.
@@ -126,7 +115,7 @@ static const NucleoSaidas SAIDAS = {
 
 // --- Jogo ---
 
-static const char *mensagem_do_erro(NucleoErro erro)
+static const char *mensagem_do_erro(NucleoErro erro, const Sistema *s)
 {
     static char texto[96];
     switch (erro) {
@@ -135,7 +124,7 @@ static const char *mensagem_do_erro(NucleoErro erro)
     case NUCLEO_ROM_GRANDE:
         return "Este jogo é grande demais para este console.";
     case NUCLEO_ROM_RECUSADA:
-        snprintf(texto, sizeof texto, "Este arquivo não parece ser um jogo de %s.", NUCLEO.console);
+        snprintf(texto, sizeof texto, "Este arquivo não parece ser um jogo de %s.", s->nome);
         return texto;
     default:
         return "Não consegui ler o jogo. Confira o microSD.";
@@ -153,6 +142,41 @@ static void avisar_lentidao(float normal)
     ultimo = medidor.segundos;
     registrar("AVISO: FPS abaixo de %.0f no Old 3DS: %.1f nos últimos %.0f s (núcleo: %.1f ms por quadro)",
               minimo, medidor.fps_janela, MEDIDOR_JANELA, medidor_ms(&medidor));
+}
+
+// O sistema do pedido, se este núcleo o atende. Sem ele, vale a pasta ou a extensão da ROM.
+static const Sistema *sistema_do_pedido(const Pedido *p)
+{
+    const Sistema *s = p->sistema[0] ? sistema_por_id(p->sistema) : sistema_da_rom(p->rom);
+    if (s && sistema_usa(s, NUCLEO.id))
+        return s;
+    for (int i = 0; i < SISTEMAS_TOTAL && !p->sistema[0]; i++)
+        if (sistema_usa(&SISTEMAS[i], NUCLEO.id))
+            return &SISTEMAS[i];
+    return NULL;
+}
+
+// false: o save existe e não deu para ler.
+static bool abrir_saves(const char *rom, const Sistema *s)
+{
+    static const struct { const char *tipo; unsigned memoria; } TIPOS[SAVES] = {
+        { "srm", RETRO_MEMORY_SAVE_RAM }, { "rtc", RETRO_MEMORY_RTC },
+    };
+    char pasta[96];
+    snprintf(pasta, sizeof pasta, PASTA_EMU "/saves/%s", s->id);
+    for (int i = 0; i < SAVES; i++) {
+        SaveResultado r = save_abrir(&saves[i], pasta, rom, TIPOS[i].tipo, retro_get_memory_data(TIPOS[i].memoria),
+                                     retro_get_memory_size(TIPOS[i].memoria));
+        if (r == SAVE_ERRO) {
+            registrar("ERRO: o save existe, mas não deu para ler: %s", saves[i].arquivo);
+            return false;
+        }
+        if (r == SAVE_CARREGADO)
+            registrar("save: %s", saves[i].arquivo);
+        else if (i == 0)
+            registrar("save: %s", saves[i].memoria ? "ainda não existe" : "este jogo não usa");
+    }
+    return true;
 }
 
 static void rodar(const char *nome, float fps_jogo)
@@ -181,6 +205,14 @@ static void rodar(const char *nome, float fps_jogo)
         nucleo_quadro();
         float ms = (float)((svcGetSystemTick() - inicio) / CPU_TICKS_PER_MSEC);
         audio_fim_do_quadro();
+        // Alguns núcleos só descobrem se o jogo é de 50 ou 60 quadros depois de começar.
+        const struct retro_system_timing *t = &nucleo_av()->timing;
+        if (fabsf((float)t->fps - fps_jogo) > 0.5f) {
+            fps_jogo = (float)t->fps;
+            registrar("o jogo passou a %.2f quadros por segundo", fps_jogo);
+            ritmo_iniciar(&ritmo, fps_jogo, C3D_FrameCounter(0));
+            audio_jogo((float)t->sample_rate, fps_jogo);
+        }
         if (ultimo_quadro) {
             if (medidor_quadro(&medidor, (inicio - ultimo_quadro) / (CPU_TICKS_PER_MSEC * 1000.0), ms))
                 avisar_lentidao(ritmo_fps_real(fps_jogo));
@@ -188,10 +220,8 @@ static void rodar(const char *nome, float fps_jogo)
         ultimo_quadro = inicio;
 
         if (C3D_FrameBegin(0)) {
-            C2D_TargetClear(video_cima, C2D_Color32(0, 0, 0, 0xFF));
-            C2D_SceneBegin(video_cima);
             video_desenhar_jogo();
-            tela_jogo_desenhar(nome, aviso);
+            tela_jogo_desenhar(nome, NUCLEO.ajuda, aviso);
             C3D_FrameEnd(0);
         }
 
@@ -206,38 +236,35 @@ static void rodar(const char *nome, float fps_jogo)
 static const char *jogar(const Pedido *p)
 {
     registrar("ROM: %s (origem: %s)", p->rom, p->origem[0] ? p->origem : "não informada");
-    if (p->sistema[0] && strcmp(p->sistema, NUCLEO.sistema) != 0) {
+    const Sistema *s = sistema_do_pedido(p);
+    if (!s) {
         registrar("ERRO: sistema \"%s\" não é deste emulador", p->sistema);
         return "Pedido de abertura inválido. Crie o ícone de novo.";
     }
 
     NucleoErro erro = nucleo_abrir(p->rom, PASTA_EMU "/bios", &SAIDAS);
     if (erro != NUCLEO_OK) {
-        const char *m = mensagem_do_erro(erro);
+        const char *m = mensagem_do_erro(erro, s);
         registrar("ERRO: %s", m);
         return m;
     }
 
-    char pasta[96];
-    snprintf(pasta, sizeof pasta, PASTA_EMU "/saves/%s", NUCLEO.sistema);
-    SaveResultado s = save_abrir(&save, pasta, p->rom, retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),
-                                 retro_get_memory_size(RETRO_MEMORY_SAVE_RAM));
-    if (s == SAVE_ERRO) {
-        registrar("ERRO: o save existe, mas não deu para ler: %s", save.arquivo);
+    if (!abrir_saves(p->rom, s)) {
+        memset(saves, 0, sizeof saves);
         nucleo_fechar();
         video_limpar_jogo();
         return "Não consegui ler o save deste jogo. Para não perder o seu progresso, ele não foi aberto. Confira o microSD.";
     }
-    registrar("save: %s", s == SAVE_CARREGADO ? save.arquivo : save.memoria ? "ainda não existe" : "este jogo não usa");
 
+    video_jogo(s);
     const struct retro_system_av_info *av = nucleo_av();
     float fps = (float)av->timing.fps;
     registrar("vídeo: %ux%u a %.2f quadros por segundo; som: %.0f Hz", av->geometry.base_width,
               av->geometry.base_height, fps, av->timing.sample_rate);
     aviso[0] = '\0';
     if (!audio_ligado())
-        snprintf(aviso, sizeof aviso, "Sem som: falta o arquivo dspfirm.cdc. Gere pelo menu Rosalina (L + baixo "
-                                      "+ SELECT): Miscellaneous options, Dump DSP firmware.");
+        snprintf(aviso, sizeof aviso, "Sem som: falta o arquivo dspfirm.cdc. Gere pelo menu da Rosalina (L + baixo "
+                                      "+ SELECT): Ferramentas, Diversos, Salvar o firmware do DSP.");
     tela_jogo_mudou();
     audio_jogo((float)av->timing.sample_rate, fps);
 
@@ -250,40 +277,9 @@ static const char *jogar(const Pedido *p)
     registrar("FPS médio: %.1f em %.0f s; núcleo: %.1f ms por quadro, pior %.1f ms; som falhou %u vezes",
               medidor_fps(&medidor), medidor.segundos, medidor_ms(&medidor), medidor.ms_pior, audio_falhas());
     nucleo_fechar();
-    memset(&save, 0, sizeof save);
+    memset(saves, 0, sizeof saves);
     video_limpar_jogo();
     return salvou ? NULL : "O save deste jogo não foi gravado. Confira o espaço no microSD.";
-}
-
-// Mostra a lista e devolve true com o pedido preenchido, ou false para sair.
-static bool escolher(Pedido *p)
-{
-    static int selecionado;
-    char pasta[64];
-    snprintf(pasta, sizeof pasta, PASTA_ROMS "%s", NUCLEO.sistema);
-    Lista l;
-    int total = lista_carregar(&l, pasta, NUCLEO.extensoes);
-    if (total < 0)
-        registrar("ERRO: não consegui ler a pasta %s", pasta);
-    else
-        registrar("lista: %d jogos em %s", total, pasta);
-
-    int i;
-    bool valido;
-    do {
-        i = tela_lista(&l, pasta, selecionado);
-        valido = false;
-        if (i >= 0) {
-            selecionado = i;
-            memset(p, 0, sizeof *p);
-            strcpy(p->origem, "lista");
-            valido = snprintf(p->rom, sizeof p->rom, "%s/%s", pasta, l.nomes[i]) < (int)sizeof p->rom;
-            if (!valido)
-                registrar("ERRO: nome de arquivo longo demais: %s", l.nomes[i]);
-        }
-    } while (i >= 0 && !valido);
-    lista_liberar(&l);
-    return valido;
 }
 
 static bool receber_pedido(int argc, char **argv, Pedido *p, bool *invalido)
@@ -310,14 +306,15 @@ static bool receber_pedido(int argc, char **argv, Pedido *p, bool *invalido)
 
 int main(int argc, char **argv)
 {
-    detectar_modelo();
+    console_iniciar();
     registro_iniciar();
     registrar("==== rh-emu-%s %s ====", NUCLEO.id, APP_VERSAO);
-    registrar("modelo: %s 3DS (%s), %s", novo_3ds ? "New" : "Old", modelo,
-              novo_3ds ? "804 MHz com cache L2" : "268 MHz");
+    console_registrar();
     registrar("núcleo: %s %s", nucleo_nome(), nucleo_versao());
 
-    if (!video_iniciar() || !tela_iniciar()) {
+    static char titulo[64];
+    snprintf(titulo, sizeof titulo, "RH Emu: %s", NUCLEO.console);
+    if (!video_iniciar() || !tela_iniciar(titulo)) {
         registrar("ERRO: não consegui iniciar o vídeo");
         return 1;
     }
@@ -330,16 +327,19 @@ int main(int argc, char **argv)
     Pedido pedido;
     bool invalido = false;
     bool direto = receber_pedido(argc, argv, &pedido, &invalido);
+    // Quem veio do menu volta para ele. Sem o menu instalado, vale a lista daqui.
+    bool do_menu = direto && strcmp(pedido.origem, "menu") == 0;
     bool continuar = true;
     if (invalido)
         continuar = tela_aviso("Pedido de abertura inválido. Crie o ícone de novo.", NULL) == TELA_ESCOLHER;
 
-    while (continuar && (direto || escolher(&pedido))) {
+    while (continuar && (direto || escolher_jogo(NUCLEO.id, &pedido))) {
         const char *erro = jogar(&pedido);
-        if (erro)
-            continuar = tela_aviso(erro, pedido.rom) == TELA_ESCOLHER;
-        else if (direto)
-            continuar = false;     // aberto por um ícone: sair do jogo volta ao HOME Menu
+        if (aptShouldClose())
+            break;                 // fechado pelo HOME Menu: não abre mais nada
+        bool escolher = erro ? tela_aviso(erro, pedido.rom) == TELA_ESCOLHER : !direto || do_menu;
+        // Aberto por um ícone: sair do jogo volta ao HOME Menu.
+        continuar = escolher && !(direto && abrir_menu());
         direto = false;
     }
 

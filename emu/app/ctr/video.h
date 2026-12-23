@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "sistemas.h"
+
 extern C3D_RenderTarget *video_cima, *video_baixo;
 
 bool video_iniciar(void);
@@ -14,5 +16,6 @@ void video_encerrar(void);
 uint16_t *video_destino(unsigned largura, unsigned altura, size_t *passo_bytes);
 void video_receber(const uint16_t *imagem, unsigned largura, unsigned altura, size_t passo_bytes);
 
+void video_jogo(const Sistema *s); // ao abrir um jogo: a proporção vem do sistema
 void video_limpar_jogo(void);      // esquece a imagem do jogo anterior
-void video_desenhar_jogo(void);    // dentro de um quadro: centralizado, em escala inteira
+void video_desenhar_jogo(void);    // dentro de um quadro, na tela de cima, que fica escolhida no fim

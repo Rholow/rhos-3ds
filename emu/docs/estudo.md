@@ -26,7 +26,7 @@ O que é **medido** foi compilado ou rodado nesta sessão, na imagem `devkitpro/
 | Permissões | tenta liberar chamadas de sistema extras (`svchax`), necessárias para recompilador dinâmico | não: nenhum núcleo escolhido precisa |
 | Licença | GPLv3 | nenhum código dele entra. Só o `libretro.h`, que é MIT |
 
-O som pelo DSP precisa do arquivo `sdmc:/3ds/dspfirm.cdc`, que é da Nintendo e nunca vai no pacote. O dono gera o seu no próprio console, pelo menu Rosalina do Luma3DS (Miscellaneous options). Sem ele, o emulador usa o CSND.
+O som pelo DSP precisa do arquivo `sdmc:/3ds/dspfirm.cdc`, que é da Nintendo e nunca vai no pacote. O dono gera o seu no próprio console, pelo menu da Rosalina (Ferramentas, Diversos, "Salvar o firmware do DSP"). Sem ele, o emulador usa o CSND.
 
 ## Núcleos pedidos
 

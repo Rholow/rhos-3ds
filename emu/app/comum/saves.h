@@ -1,4 +1,4 @@
-// Save do jogo (SRAM) no microSD: emu/docs/microsd.md.
+// Save do jogo (SRAM, e o relógio de alguns cartuchos de Game Boy) no microSD: emu/docs/microsd.md.
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -17,6 +17,8 @@ typedef struct {
 
 // Aponta para a SRAM e carrega o arquivo, se existir. SAVE_ERRO: o arquivo existe e não deu
 // para ler, então o jogo não deve abrir (salvar por cima perderia o progresso).
-SaveResultado save_abrir(Save *s, const char *pasta, const char *rom, void *memoria, size_t tamanho);
+// `tipo` é o fim do nome: "srm" ou "rtc".
+SaveResultado save_abrir(Save *s, const char *pasta, const char *rom, const char *tipo, void *memoria,
+                         size_t tamanho);
 // Grava em .tmp e troca o nome. Não faz nada se o save não mudou.
 SaveResultado save_gravar(Save *s);
