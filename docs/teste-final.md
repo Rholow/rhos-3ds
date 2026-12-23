@@ -140,7 +140,7 @@ Com um desses serviços de rede ligado, o console não dorme ao fechar a tampa e
    - [ ] As outras opções do Luma, como a splash, continuam como estavam.
 
 ### transfer/
-Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md).
+Siga a lista única em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md): 58 passos, do Homebrew Launcher ao `.cia` instalado com o FBI, na pasta de utilitários, e o que anotar.
 
 ### emu/
 
