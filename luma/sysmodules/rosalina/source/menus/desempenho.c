@@ -9,7 +9,6 @@
 #include "menus.h"
 #include "draw.h"
 #include "fmt.h"
-#include "ifile.h"
 #include "utils.h"
 #include "plugin.h"
 #include "input_redirection.h"
@@ -17,6 +16,7 @@
 #include "menus/miscellaneous.h"
 #include "gdb/server.h"
 #include "rh_config.h"
+#include "rh_arquivos.h"
 
 static char cpuTitulo[49];
 static char depuradorTitulo[49];
@@ -79,56 +79,19 @@ bool DesempenhoMenu_EhOld3ds(void)
     return !isN3DS;
 }
 
-static Result gravarEscolhas(u32 escolhas)
-{
-    char buf[RH_CFG_TAMANHO];
-    size_t n = rhConfigEscrever(buf, escolhas);
-
-    s64 out;
-    svcGetSystemInfo(&out, 0x10000, 0x203);
-    FS_ArchiveID archiveId = (bool)out ? ARCHIVE_SDMC : ARCHIVE_NAND_RW;
-
-    FS_Archive archive;
-    Result res = FSUSER_OpenArchive(&archive, archiveId, fsMakePath(PATH_EMPTY, ""));
-    if (R_FAILED(res))
-        return res;
-    FSUSER_CreateDirectory(archive, fsMakePath(PATH_ASCII, "/luma/" RH_CFG_PASTA), 0); // se já existe, tudo bem
-    FSUSER_CloseArchive(archive);
-
-    IFile file = {0};
-    u64 total;
-    res = IFile_Open(&file, archiveId, fsMakePath(PATH_EMPTY, ""), fsMakePath(PATH_ASCII, "/luma/" RH_CFG_ARQUIVO), FS_OPEN_CREATE | FS_OPEN_WRITE);
-    if (R_FAILED(res))
-        return res;
-    res = IFile_Write(&file, &total, buf, n, FS_WRITE_FLUSH);
-    if (R_SUCCEEDED(res))
-        res = IFile_SetSize(&file, n);
-    IFile_Close(&file);
-
-    return res;
-}
-
 // Grava antes de aplicar: se o cartão falhar, nada muda, e o que o menu mostra é sempre o que está gravado
 static bool mudarEscolhas(u32 novas)
 {
-    Result res = gravarEscolhas(novas);
-    if (R_SUCCEEDED(res))
+    char buf[RH_CFG_TAMANHO];
+    Result res = RhArquivos_Gravar("/luma/" RH_CFG_ARQUIVO, buf, rhConfigEscrever(buf, novas));
+    if (R_FAILED(res))
     {
-        rhEscolhas = novas;
-        return true;
+        RhArquivos_AvisarFalha("Desempenho", res);
+        return false;
     }
 
-    do
-    {
-        Draw_Lock();
-        Draw_DrawString(10, 10, COLOR_TITLE, "Desempenho");
-        Draw_DrawFormattedString(10, 30, COLOR_WHITE, "N\xC6o deu para gravar a escolha (0x%08lx).\nNada mudou.\n\nAperte B para voltar.", (u32)res);
-        Draw_FlushFramebuffer();
-        Draw_Unlock();
-    }
-    while (!(waitInput() & KEY_B) && !menuShouldExit);
-
-    return false;
+    rhEscolhas = novas;
+    return true;
 }
 
 void DesempenhoMenu_AlternarCpu(void)

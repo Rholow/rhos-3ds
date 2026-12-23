@@ -35,6 +35,7 @@
 #include "luma_config.h"
 #include "menus/n3ds.h"
 #include "menus/desempenho.h"
+#include "menus/jogo_atual.h"
 #include "menus/miscellaneous.h"
 #include "menus/cheats.h"
 #include "minisoc.h"
@@ -461,6 +462,11 @@ static void menuDraw(Menu *menu, u32 selected)
         DesempenhoMenu_AtualizarItens();
         DesempenhoMenu_DesenharEstado();
     }
+    else if (menu == &jogoAtualMenu)
+    {
+        JogoAtualMenu_AtualizarItens();
+        JogoAtualMenu_DesenharEstado();
+    }
 
     Draw_DrawString(10, 10, COLOR_TITLE, menu->title);
     u32 numItems = menuCountItems(menu);
@@ -588,6 +594,11 @@ void menuShow(Menu *root)
                     previousMenus[nbPreviousMenus++] = currentMenu;
                     currentMenu = currentMenu->items[selectedItem].menu;
                     selectedItem = 0;
+                    if (currentMenu == &jogoAtualMenu)
+                        JogoAtualMenu_Abrir();
+                    // O cursor começa no primeiro item que aparece
+                    while (menuItemIsHidden(&currentMenu->items[selectedItem]))
+                        selectedItem = menuAdvanceCursor(selectedItem, menuCountItems(currentMenu), 1);
                     break;
                 default:
                     __builtin_trap(); // oops

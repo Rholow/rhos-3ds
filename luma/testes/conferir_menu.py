@@ -58,7 +58,15 @@ POSICOES = [
 ]
 SECOES = ["Desempenho", "Jogo atual", "Rede", "Ferramentas", "Sistema"]
 # Itens sem função: A não faz nada.
-SO_TEXTO = [b"Em breve", b"Clock fixo em 268 MHz neste modelo"]
+SO_TEXTO = [b"Em breve", b"Clock fixo em 268 MHz neste modelo", b"Abra um jogo para ajustar"]
+# Menus sem item fixo: um destes dois sempre aparece, porque uma condição é o contrário da outra.
+OPOSTAS = {"jogoAtualMenu": {"JogoAtualMenu_TemJogo", "JogoAtualMenu_SemJogo"}}
+# Cada ajuste por jogo, e a condição para aparecer. O clock nunca aparece no Old 3DS.
+JOGO_ATUAL = [(None, "JogoAtualMenu_SemJogo"),
+              ("JogoAtualMenu_AlternarCpu", "JogoAtualMenu_TemJogoNoNew3ds"),
+              ("JogoAtualMenu_AlternarPlugin", "JogoAtualMenu_TemJogo"),
+              ("JogoAtualMenu_AlternarIps", "JogoAtualMenu_TemJogo"),
+              ("JogoAtualMenu_VoltarAoPadrao", "JogoAtualMenu_TemJogo")]
 METODO, SUBMENU = 1, 2
 # 48 letras cabem ao lado do cursor; o título divide a linha com o relógio.
 MAX_ITEM, MAX_TITULO = 48, 30
@@ -107,10 +115,10 @@ class Elf:
         return b"" if pos is None else self.dados[pos:self.dados.index(b"\0", pos)]
 
     def menu(self, endereco):
-        """Título e itens (texto, tipo, alvo, tem condição) de um struct Menu."""
+        """Título e itens (texto, tipo, alvo, condição ou 0) de um struct Menu."""
         itens, pos = [], endereco + 4
         while (item := self.palavras(pos, 4))[1] != 0:
-            itens.append((self.texto(item[0]), item[1], item[2], item[3] != 0))
+            itens.append((self.texto(item[0]), item[1], item[2], item[3]))
             pos += 16
         return self.texto(self.palavras(endereco, 1)[0]), itens
 
@@ -142,7 +150,9 @@ confere(len(menus) == len(arvore), "um submenu aparece em dois lugares")
 confere([i[0].decode("cp850") for i in menus["rosalinaMenu"][1]] == SECOES, "seções do menu principal")
 
 for nome, (titulo, itens) in menus.items():
-    confere(itens and not all(i[3] for i in itens), f"{nome}: precisa de um item sempre visível")
+    condicoes = {elf.funcoes.get(i[3] & ~1) for i in itens}
+    confere(itens and (not all(i[3] for i in itens) or OPOSTAS.get(nome, {None}) <= condicoes),
+            f"{nome}: precisa de um item sempre visível")
     for texto, limite in [(titulo, MAX_TITULO)] + [(i[0], MAX_ITEM) for i in itens]:
         confere(len(texto) <= limite, f"{nome}: texto longo demais: {texto.decode('cp850')}")
         confere(set(texto) <= LETRAS, f"{nome}: letra que a fonte não tem: {texto!r}")
@@ -154,6 +164,8 @@ for nome, funcoes in ORIGINAIS.items():
     confere(nome in menus, f"{nome} sumiu do menu")
     achadas = [elf.funcoes.get(i[2] & ~1) for i in menus[nome][1] if i[1] == METODO]
     confere(achadas == funcoes.split(), f"{nome}: funções diferentes das originais: {achadas}")
+confere([(elf.funcoes.get(i[2] & ~1), elf.funcoes.get(i[3] & ~1)) for i in menus["jogoAtualMenu"][1]] == JOGO_ATUAL,
+        "itens da seção Jogo atual")
 for nome in EM_USO:
     confere(nome in elf.simbolos, f"{nome} saiu do programa")
 for nome, posicao, funcao in POSICOES:

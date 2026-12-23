@@ -32,6 +32,7 @@
 #include "menus/process_list.h"
 #include "menus/n3ds.h"
 #include "menus/desempenho.h"
+#include "menus/jogo_atual.h"
 #include "menus/debugger.h"
 #include "menus/miscellaneous.h"
 #include "menus/sysconfig.h"
@@ -49,14 +50,6 @@
 
 // Item das seções que ainda não têm função: A não faz nada
 #define ITEM_EM_BREVE { "Em breve", METHOD, .method = NULL }
-
-static Menu jogoAtualMenu = {
-    "Jogo atual",
-    {
-        ITEM_EM_BREVE,
-        {},
-    }
-};
 
 static Menu redeMenu = {
     "Rede",
