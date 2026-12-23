@@ -17,13 +17,15 @@ Um programa pequeno em C, `emu/testes/executor/`, ligado ao núcleo (`.so`) pela
 - se fechar e abrir de novo no mesmo processo dá a mesma imagem (`--reabrir`);
 - em quantos quadros a imagem mudou, e qual foi o último (`--mudar N`). O teste falha se mudar menos que N vezes ou se a imagem parar nos últimos 120 quadros.
 
-`--opcao CHAVE=VALOR` troca uma opção do núcleo só naquele teste.
+`--pular N` roda N quadros sem desenhar para cada um desenhado, como o pulo automático: a última imagem tem de ser a mesma de quando não pula. `--som N` cobra que o som passe de um volume mínimo. `--opcao CHAVE=VALOR` troca uma opção do núcleo só naquele teste.
 
 O `emu/testes/rodar.py` baixa as ROMs, roda tudo em paralelo e compara. Uma falha mostra no log o texto da tela e os valores. Para ver as imagens: `rodar.sh --fotos <pasta>`.
 
-`emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves, lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo).
+`emu/testes/unidade/` confere, com AddressSanitizer, o que não depende do 3DS: contrato de abertura, saves, lista, ritmo dos quadros e a fila do som (simulada de 60 a 34 quadros por segundo), o pulo de quadros (simulado em três níveis de lentidão) e os ajustes gravados por jogo.
 
-Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva perto de 40 segundos em 4 processadores: quase tudo é compilar os cinco núcleos, em paralelo. As 141 linhas da lista rodam em 6 segundos.
+Para rodar tudo na sessão: `emu/testes/rodar.sh`. Leva perto de 1 min 20 s em 4 processadores: quase tudo é compilar os sete núcleos, em paralelo. As 161 linhas da lista rodam em 15 segundos.
+
+**O Snes9x 2002 roda na versão ARM, com o qemu.** No 3DS ele desenha com outro código, em parte em assembly ARM, e na versão de PC várias telas saem diferentes. Testar a de PC não diria nada sobre o console. O `preparar.sh` instala o qemu e o compilador ARM; se não conseguir, só esses testes são pulados, com um aviso.
 
 ## Resultado esperado
 O arquivo `emu/testes/lista.txt` tem uma linha por teste: nome, núcleo, ROM, SHA-256, quadros, opções, texto esperado, hash da imagem e situação. Uma linha `base=` diz de onde vêm as ROMs seguintes; `zip=URL | SHA-256` diz que elas estão dentro de um zip. `jogo.bin > jogo.a26` troca a extensão, para o núcleo reconhecer.
@@ -71,6 +73,16 @@ As falhas do mooneye são de tempo exato (tela, timer, `push` e `rst`) e de troc
 
 **Defeito achado para o Emu 7 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção, conferida fora do repositório, é usar sempre o segundo caminho do último `if` da função, que copia a memória e marca todos os blocos: com ela o state volta certo no Game Gear, no Mark III e no Master System. No Master System o defeito não aparece.
 
+## Resultado do Emu 4
+
+| Sistema | Núcleo | Testes | Resultado |
+|---|---|---|---|
+| SNES, Old | Snes9x 2002, versão ARM | 240p Test Suite, 7 | todos corretos: abertura, barras, grade, Mode 7, rolagem, rolagem pulando quadros e som |
+| SNES, New | Snes9x 2005 | os mesmos 7 | todos corretos, e as imagens são idênticas às do 2002 |
+| Mega Drive | Genesis Plus GX | 240p Test Suite, 6 | todos corretos: abertura, barras, PLUGE, rolagem, rolagem pulando quadros e som FM |
+
+**Erro achado e corrigido:** a tela de Mode 7 saía deslocada no Snes9x 2002 em ARM. Muitos jogos usam esse modo em pistas e mapas. A correção está em `emu/nucleos/ajustes/snes2002.sed`. Também foram comparadas, uma vez, 12 opções do menu e os 15 padrões da 240p nos dois núcleos: todas iguais depois da correção.
+
 ## ROMs
 Baixadas na hora, no commit ou na versão fixa, com SHA-256 conferido, numa pasta temporária fora do repositório. Nunca vão para commit, artefato, release ou cache do Actions.
 
@@ -84,8 +96,8 @@ Baixadas na hora, no commit ou na versão fixa, com SHA-256 conferido, numa past
 | PC Engine | sample, sample2, sample3 | yhzmr442/P.C.Engine |
 | Atari 2600 | 2048, DangerZone, Tetris26 | chesterbr/2048-2600, a-dietrich/DangerZone, udibr/tetris26 |
 | GBA (previsto) | arm, thumb, memory, save | jsmolka/gba-tests |
+| SNES, Mega Drive | 240p Test Suite | testsuite240p, página oficial no SourceForge |
 | SNES (previsto) | CPUTest | PeterLemon/SNES, só a pasta CPUTest |
-| Mega Drive (previsto) | a escolher no Emu 4: 240p Test Suite ou jogo livre | |
 
 - **O zip de Game Boy é baixado inteiro**, mas só os arquivos da lista são tirados dele. Dos outros, só os arquivos da lista são baixados. Esses repositórios juntam muita coisa.
 - **Jogos livres no lugar de programas nossos**, que era o plano do Emu 1: achei jogos prontos, com licença e versão fixa, e eles exercitam muito mais o núcleo.
@@ -105,5 +117,7 @@ Não entra no Actions: é conferência manual, para tela, menus, `.cia` e log. V
 **O salto de um programa para outro não funciona no Azahar.** Ele não tem o HOME Menu, que é da Nintendo, e sem ele a libctru usa um recurso do Luma3DS que o Azahar também não tem: a tela fica preta. Para conferir, instale os `.cia` com `-i`, grave um `pedido.txt` e abra o `.app` do núcleo.
 
 Conferido no Emu 3: o menu com os 7 sistemas e a lista de jogos, o pedido que ele grava, cada núcleo abrindo por um pedido com a proporção certa, o save de Master System gravado ao sair, a tentativa de voltar ao menu e o modo Old.
+
+Conferido no Emu 4: o aviso no Old com "Continuar" e "Voltar", a escolha gravada (não pergunta de novo), SNES nos dois núcleos, Mega Drive em ponto a ponto, o botão do pulo de quadros e, com o processador do Azahar reduzido a 20%, o pulo chegando ao limite de 3 em cada 4 quadros sem o som falhar.
 
 - Tempo: nesta sessão, em 4 processadores, os 9 núcleos levaram 2 min 30 s para Linux, e os do 3DS, tempo parecido. O job tem limite de 60 minutos para o grupo todo. O emulador deve ficar abaixo de 15, com os núcleos já compilados guardados no cache do Actions pela chave do commit e dos ajustes.

@@ -156,6 +156,35 @@ base=https://github.com/sverx/SMSTestSuite/releases/download/v0.38/
 240p Master System, cores | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 400 | --opcao genesis_plus_gx_system_hw=mark-III --botao 200:B --botao 300:DOWN --botao 340:B |  | 661e000037cb24f9 | passa
 240p Master System, grade | gpgx | SMSTestSuite.sms | edbe62071e94cbd10faa51f9035159f36b1b2fae8e3e4bec2a0f20848d877ebb | 500 | --opcao genesis_plus_gx_system_hw=mark-III --botao 200:B --botao 260:DOWN --botao 290:DOWN --botao 320:DOWN --botao 380:B |  | 65a4697963d8601f | passa
 
+# 240p Test Suite de SNES e de Mega Drive, da página oficial do projeto (SourceForge), em versão fixa.
+# O SNES roda nos dois núcleos e tem de dar a mesma imagem. O snes2002 roda na versão ARM, com o qemu:
+# no 3DS ele desenha com outro código, e é esse que interessa conferir (rodar.sh).
+zip=https://downloads.sourceforge.net/project/testsuite240p/OldFiles/SNES_SFC/240pSuite-SNES-1.03.zip | e503ae6ae740a217692ff395f3f31a5f89d365615a28c9644455acb1f0c651c0
+
+240p SNES (Old), abertura | snes2002 | 240pSuite.sfc | - | 600 | --state --reabrir |  | 2cb71165820af19c | passa
+240p SNES (Old), barras SMPTE | snes2002 | 240pSuite.sfc | - | 360 | --botao 130:A:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 300:A:3 |  | a1b3290bcf1c4e69 | passa
+240p SNES (Old), grade | snes2002 | 240pSuite.sfc | - | 360 | --botao 130:A:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 186:DOWN:3 --botao 194:DOWN:3 --botao 202:DOWN:3 --botao 300:A:3 |  | 9f1057676e461c3f | passa
+240p SNES (Old), Mode 7 | snes2002 | 240pSuite.sfc | - | 360 | --botao 130:A:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 186:DOWN:3 --botao 194:DOWN:3 --botao 202:DOWN:3 --botao 210:DOWN:3 --botao 218:DOWN:3 --botao 226:DOWN:3 --botao 234:DOWN:3 --botao 242:DOWN:3 --botao 250:DOWN:3 --botao 258:DOWN:3 --botao 266:DOWN:3 --botao 274:DOWN:3 --botao 300:A:3 |  | bd741704be26eed9 | passa
+240p SNES (Old), rolagem | snes2002 | 240pSuite.sfc | - | 600 | --botao 130:DOWN:3 --botao 138:DOWN:3 --botao 146:DOWN:3 --botao 154:DOWN:3 --botao 162:DOWN:3 --botao 172:A:3 --mudar 300 --state --reabrir |  | 9e48ccb0aa4711eb | passa
+240p SNES (Old), rolagem pulando 3 de 4 quadros | snes2002 | 240pSuite.sfc | - | 600 | --botao 130:DOWN:3 --botao 138:DOWN:3 --botao 146:DOWN:3 --botao 154:DOWN:3 --botao 162:DOWN:3 --botao 172:A:3 --mudar 75 --pular 3 |  | 9e48ccb0aa4711eb | passa
+240p SNES (Old), som | snes2002 | 240pSuite.sfc | - | 400 | --botao 130:DOWN:3 --botao 138:DOWN:3 --botao 146:DOWN:3 --botao 154:DOWN:3 --botao 162:DOWN:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 186:DOWN:3 --botao 194:DOWN:3 --botao 202:DOWN:3 --botao 210:DOWN:3 --botao 220:A:3 --botao 250:A:3 --som 1000 |  | 8b32d25e35d7d42f | passa
+240p SNES (New), abertura | snes2005 | 240pSuite.sfc | - | 600 | --state --reabrir |  | 2cb71165820af19c | passa
+240p SNES (New), barras SMPTE | snes2005 | 240pSuite.sfc | - | 360 | --botao 130:A:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 300:A:3 |  | a1b3290bcf1c4e69 | passa
+240p SNES (New), grade | snes2005 | 240pSuite.sfc | - | 360 | --botao 130:A:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 186:DOWN:3 --botao 194:DOWN:3 --botao 202:DOWN:3 --botao 300:A:3 |  | 9f1057676e461c3f | passa
+240p SNES (New), Mode 7 | snes2005 | 240pSuite.sfc | - | 360 | --botao 130:A:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 186:DOWN:3 --botao 194:DOWN:3 --botao 202:DOWN:3 --botao 210:DOWN:3 --botao 218:DOWN:3 --botao 226:DOWN:3 --botao 234:DOWN:3 --botao 242:DOWN:3 --botao 250:DOWN:3 --botao 258:DOWN:3 --botao 266:DOWN:3 --botao 274:DOWN:3 --botao 300:A:3 |  | bd741704be26eed9 | passa
+240p SNES (New), rolagem | snes2005 | 240pSuite.sfc | - | 600 | --botao 130:DOWN:3 --botao 138:DOWN:3 --botao 146:DOWN:3 --botao 154:DOWN:3 --botao 162:DOWN:3 --botao 172:A:3 --mudar 300 --state --reabrir |  | 9e48ccb0aa4711eb | passa
+240p SNES (New), rolagem pulando 3 de 4 quadros | snes2005 | 240pSuite.sfc | - | 600 | --botao 130:DOWN:3 --botao 138:DOWN:3 --botao 146:DOWN:3 --botao 154:DOWN:3 --botao 162:DOWN:3 --botao 172:A:3 --mudar 75 --pular 3 |  | 9e48ccb0aa4711eb | passa
+240p SNES (New), som | snes2005 | 240pSuite.sfc | - | 400 | --botao 130:DOWN:3 --botao 138:DOWN:3 --botao 146:DOWN:3 --botao 154:DOWN:3 --botao 162:DOWN:3 --botao 170:DOWN:3 --botao 178:DOWN:3 --botao 186:DOWN:3 --botao 194:DOWN:3 --botao 202:DOWN:3 --botao 210:DOWN:3 --botao 220:A:3 --botao 250:A:3 --som 1000 |  | 8b32d25e35d7d42f | passa
+
+zip=https://downloads.sourceforge.net/project/testsuite240p/OldFiles/Sega_Genesis-MegaDrive-SegaCD_MegaCD/240pSuite-GenesisMD-1.21.zip | 2054524a7f8695d8df7f4cf1a773af6b26d4c7fe7f74d8f115fab2641a5a9dc5
+
+240p Mega Drive, abertura | gpgx | 240pSuite-1.21.bin > 240pSuite.md | - | 600 | --state --reabrir |  | 879e1196e1dc6cad | passa
+240p Mega Drive, barras SMPTE | gpgx | 240pSuite-1.21.bin > 240pSuite.md | - | 400 | --botao 150:Y:3 --botao 200:DOWN:3 --botao 208:DOWN:3 --botao 230:Y:3 |  | cd847b56e683c0e7 | passa
+240p Mega Drive, PLUGE | gpgx | 240pSuite-1.21.bin > 240pSuite.md | - | 400 | --botao 150:Y:3 --botao 230:Y:3 |  | 41ff2a992712697f | passa
+240p Mega Drive, rolagem | gpgx | 240pSuite-1.21.bin > 240pSuite.md | - | 600 | --botao 150:DOWN:3 --botao 160:Y:3 --botao 200:DOWN:3 --botao 208:DOWN:3 --botao 216:DOWN:3 --botao 224:DOWN:3 --botao 236:Y:3 --botao 256:Y:3 --mudar 300 --state --reabrir |  | ccc50a9eaaabd5bf | passa
+240p Mega Drive, rolagem pulando 3 de 4 quadros | gpgx | 240pSuite-1.21.bin > 240pSuite.md | - | 600 | --botao 150:DOWN:3 --botao 160:Y:3 --botao 200:DOWN:3 --botao 208:DOWN:3 --botao 216:DOWN:3 --botao 224:DOWN:3 --botao 236:Y:3 --botao 256:Y:3 --mudar 75 --pular 3 |  | ccc50a9eaaabd5bf | passa
+240p Mega Drive, som FM | gpgx | 240pSuite-1.21.bin > 240pSuite.md | - | 330 | --botao 150:DOWN:3 --botao 158:DOWN:3 --botao 168:Y:3 --botao 210:Y:3 --botao 250:Y:3 --som 5000 |  | 7c1afc87b426adb9 | passa
+
 # Sistemas sem suíte de teste livre pronta: jogos livres. A imagem tem de mudar e não pode parar.
 zip=https://github.com/joyrider3774/waternet/releases/download/v1.0/Waternet.Sega.Master.System.zip | b0abd1c7ca992709c4a3fcb4fb3e8a0ffaf42aa2fe216784d00d683347ba2581
 

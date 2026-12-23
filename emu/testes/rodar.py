@@ -130,6 +130,15 @@ def rodar(teste, rom, args):
             problemas.append(f"a imagem mudou {saida['mudancas']} vezes, esperava pelo menos {minimo}")
         if int(teste["quadros"]) - int(saida["ultima_mudanca"]) > PARADO_MAX:
             problemas.append(f"a imagem parou no quadro {saida['ultima_mudanca']}")
+    if "--pular" in teste["opcoes"]:
+        cada = int(re.search(r"--pular (\d+)", teste["opcoes"])[1]) + 1
+        desenhar = -(-int(teste["quadros"]) // cada)
+        if int(saida["desenhados"]) != desenhar:
+            problemas.append(f"desenhou {saida['desenhados']} quadros, esperava {desenhar}")
+    if "--som" in teste["opcoes"]:
+        pico = int(re.search(r"--som (\d+)", teste["opcoes"])[1])
+        if int(saida["som_pico"]) < pico:
+            problemas.append(f"som: o pico foi {saida['som_pico']}, esperava pelo menos {pico}")
     # O som tem de sair no ritmo certo: taxa / fps amostras por quadro, com folga de 1%.
     esperado = float(saida["taxa"]) / float(saida["fps"]) * int(teste["quadros"])
     if abs(int(saida["som"]) - esperado) > esperado * 0.01:
@@ -138,6 +147,8 @@ def rodar(teste, rom, args):
 
 
 def conferir(teste, args, pasta, temporaria):
+    if not os.path.exists(os.path.join(args.executores, teste["nucleo"], "executor")):
+        return "PULADO", ["este núcleo não foi compilado"], {}
     rom, erro = preparar(teste, pasta, temporaria)
     if erro:
         return "FALHOU", [erro], {}
@@ -166,7 +177,8 @@ def main():
             for teste, (estado, problemas, saida) in zip(testes, resultados):
                 contagem[estado] += 1
                 nota = " (falha conhecida, como esperado)" if estado == "ok" and teste["situacao"] != "passa" else ""
-                print(f"{estado:7} {teste['nucleo']}: {teste['nome']}{nota}")
+                fps = f" ({saida['velocidade']} FPS)" if "velocidade" in saida else ""
+                print(f"{estado:7} {teste['nucleo']}: {teste['nome']}{fps}{nota}")
                 for problema in problemas:
                     print(f"        {problema}")
                 if estado == "FALHOU" or args.mostrar:
@@ -175,7 +187,7 @@ def main():
                 if estado == "FALHOU" and teste["situacao"] != "passa":
                     print("        Era uma falha conhecida e mudou: confira a imagem e atualize a lista.txt.")
                 if estado == "PULADO":
-                    print(f"::warning::Teste do emulador pulado, a ROM não baixou: {teste['nome']}")
+                    print(f"::warning::Teste do emulador pulado, {problemas[0]}: {teste['nome']}")
     print(f"ROMs de teste: {contagem['ok']} como esperado, {contagem['FALHOU']} com falha, {contagem['PULADO']} puladas, "
           f"em {time.monotonic() - inicio:.0f} s")
     return 1 if contagem["FALHOU"] else 0

@@ -13,8 +13,14 @@ Medido em 23/12/2026, com os commits de origem.md. **Nada aqui foi medido num 3D
 | Atari 2600 | Stella 2014 | 5.748 a 9.566 | **25 a 59**, conforme o jogo | 60 |
 | Master System | Genesis Plus GX | 5.786 (13.948 em tela parada) | **25 a 42** | 60 |
 | PC Engine | Beetle PCE Fast | 3.850 a 4.486 | **19 a 37** | 60, com pouca folga nas cenas pesadas |
+| SNES | Snes9x 2002 no Old, 2005 no New | 8.469 a 9.259 (2005) | **perto de 30** desenhando tudo, mais com o pulo de quadros | **40 a 60**, e menos nos jogos com chip especial |
+| Mega Drive | Genesis Plus GX | 4.353 a 4.505 | **18 a 31** desenhando tudo; o jogo anda a **25 a 43** pulando 3 de cada 4 quadros | 55 a 60 |
 
-**Conclusão:** no Old, só Game Boy e Game Boy Color devem ir bem do jeito que está. NES fica no limite. Master System, Game Gear, Atari 2600 e PC Engine devem ficar lentos em parte dos jogos. O app não pula quadros ainda: quando o console não dá conta, o jogo inteiro anda devagar e o som fica mais grave.
+**Conclusão:** no Old, só Game Boy e Game Boy Color devem ir bem do jeito que está. NES fica no limite. Master System, Game Gear, Atari 2600 e PC Engine devem ficar lentos em parte dos jogos. **O Mega Drive no Old fica em câmera lenta mesmo pulando quadros:** o desenho é só um terço do trabalho. A saída é o PicoDrive, no Emu 5.
+
+SNES e Mega Drive pulam quadros sozinhos no Old. Nos outros sistemas, ou quando nem o pulo resolve, o jogo inteiro anda devagar e o som fica mais grave.
+
+**A estimativa do SNES vem dos relatos de 2018, e não da contagem:** ~30 FPS a 268 MHz e ~50 a 804 MHz, os dois com o Snes9x 2002. A 240p Test Suite é bem mais leve que um jogo de verdade: quase não usa o processador nem o som do SNES. Pela contagem dela daria 60 no Old, o que não é realista. No New o núcleo é o 2005, mais pesado: se o teste final mostrar lentidão ali, dá para usar o 2002 também no New ou ligar o pulo de quadros.
 
 ## Como foi medido
 
@@ -32,12 +38,20 @@ O executor sem tela roda o núcleo o mais rápido que dá, sem esperar a tela, e
 | Genesis Plus GX | SMSTestSuite.sms, tela parada | 13.948 |
 | Genesis Plus GX | waternet.sms | 5.786 |
 | Genesis Plus GX | waternet.gg | 6.180 |
+| Snes9x 2005 | 240p, abertura | 8.469 |
+| Snes9x 2005 | 240p, rolagem | 9.259 |
+| Snes9x 2005 | 240p, rolagem pulando 3 de 4 | 18.852 |
+| Genesis Plus GX | 240p de Mega Drive, abertura | 4.505 |
+| Genesis Plus GX | 240p de Mega Drive, rolagem | 4.353 |
+| Genesis Plus GX | 240p de Mega Drive, rolagem pulando 3 de 4 | 5.960 |
 | Beetle PCE Fast | sample.pce | 3.850 |
 | Beetle PCE Fast | sample2.pce | 4.329 |
 | Beetle PCE Fast | sample3.pce | 4.486 |
 | Stella 2014 | 2048.a26 | 7.518 |
 | Stella 2014 | DangerZone.a26 | 9.566 |
 | Stella 2014 | tetris.a26 | 5.748 |
+
+O Snes9x 2002 fica fora desta tabela: ele só é testado na versão ARM, dentro do qemu, e o FPS dali mede o qemu. A comparação com o 2005 está na contagem abaixo. O log do Actions mostra o FPS de cada teste, mas com vários ao mesmo tempo, então varia muito.
 
 Esse número serve para comparar núcleos e perceber uma piora. Não dá para dividir pelo clock e chegar no 3DS, porque os processadores são muito diferentes. Por isso existe a segunda medida.
 
@@ -61,6 +75,18 @@ Os mesmos núcleos, compilados para o processador do 3DS (ARMv6 com VFP), rodam 
 | Beetle PCE Fast | sample3.pce | 3,61 | 4,75 | 4.448 |
 | Beetle PCE Fast | sample2.pce | 4,18 | 5,37 | 4.866 |
 | Beetle PCE Fast | sample.pce | 4,20 | 5,28 | 4.493 |
+
+**SNES e Mega Drive, na rolagem da 240p Test Suite**
+
+| Núcleo | Quadro desenhado | Quadro pulado | O pulo economiza |
+|---|---|---|---|
+| Snes9x 2002 (Old) | 1,14 | 0,30 | 74% |
+| Snes9x 2005 (New) | 1,96 | 0,32 | 84% |
+| Genesis Plus GX, Mega Drive | 4,29 | 2,71 | 37% |
+
+- **O 2002 gasta 42% menos que o 2005** num quadro desenhado: é o ganho do desenho em ARM. Por isso ele fica no Old.
+- **No Mega Drive, o que pesa é o processador e o chip de som**, que não podem ser pulados.
+- **O som mais leve do Mega Drive economiza 4%** quando há som (4,52 para 4,35 milhões, na tela de som FM) e nada em silêncio.
 
 São os últimos 30 quadros de cada rodada, de 60 a 160 quadros. Como é o começo da ROM, algumas ainda estão na abertura. A cena do Waternet é a do menu.
 
@@ -89,10 +115,11 @@ Os núcleos caem quase todos entre 2 e 3,4 ciclos por instrução. A estimativa 
 
 | Sistema | Caminho | Etapa |
 |---|---|---|
-| NES | QuickNES no Old: metade das instruções do FCEUmm na medição do Emu 1, com relato de 60 | Emu 4 |
-| Master System, Game Gear | medir o PicoDrive com esta mesma ferramenta e trocar no Old se compensar | Emu 4 |
+| NES | QuickNES no Old: metade das instruções do FCEUmm na medição do Emu 1, com relato de 60 | Emu 5 |
+| Mega Drive | PicoDrive no Old: relato de ~40, contra ~15 do Genesis Plus GX | Emu 5 |
+| Master System, Game Gear | medir o PicoDrive com esta mesma ferramenta e trocar no Old se compensar | Emu 5 |
 | PC Engine | o custo está espalhado: tem de 3 a 15 vezes mais falhas de cache que os outros. Testar otimização por tamanho e opções do núcleo | Emu 8 |
 | Atari 2600 | opções do núcleo e do som | Emu 8 |
-| Todos | som e vídeo no segundo processador, e pulo de quadros automático no Old | Emu 8 |
+| Todos | som e vídeo no segundo processador, e o pulo de quadros automático nos outros sistemas | Emu 8 |
 
 Cada mudança de velocidade traz a contagem de antes e de depois, com as mesmas ROMs.

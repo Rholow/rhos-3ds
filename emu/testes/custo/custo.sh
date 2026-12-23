@@ -5,7 +5,8 @@
 # Uso: custo.sh compilar <núcleo> <pasta>
 #      custo.sh medir <núcleo> <pasta> <rom> <quadros> [opções do executor]
 # Precisa de: qemu-user, gcc-arm-linux-gnueabihf e g++-arm-linux-gnueabihf (Ubuntu ou Debian).
-# "medir" leva perto de 1 segundo por quadro e mostra a média e o pior dos últimos 30 quadros.
+# "medir" leva perto de 1 segundo por quadro e mostra a média, o melhor e o pior dos últimos 30 quadros.
+# Com "--pular 3", o melhor é o custo de um quadro que roda sem desenhar.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 modo="$1"; nucleo="$2"; pasta="$(mkdir -p "$3" && cd "$3" && pwd)"; shift 3
@@ -28,8 +29,8 @@ case "$modo" in
     gcc -O2 -Wall -Wextra -o "$contar" testes/custo/contar.c
     qemu-arm -L "/usr/$prefixo" -d in_asm,exec,nochain -D /dev/stderr "$pasta/$nucleo/executor" "$@" 2>&1 >/dev/null |
       "$contar" | tail -n 30 |
-      awk '{ i += $2; f += $3; if ($2 > p) p = $2 }
-           END { printf "milhões de instruções por quadro: média %.2f, pior %.2f; falhas de cache: %d\n", i/NR/1e6, p/1e6, f/NR }'
+      awk '{ i += $2; f += $3; if ($2 > p) p = $2; if (NR == 1 || $2 < m) m = $2 }
+           END { printf "milhões de instruções por quadro: média %.2f, melhor %.2f, pior %.2f; falhas de cache: %d\n", i/NR/1e6, m/1e6, p/1e6, f/NR }'
     ;;
   *) echo "uso: custo.sh compilar|medir ..." >&2; exit 1 ;;
 esac

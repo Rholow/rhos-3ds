@@ -1,4 +1,4 @@
-// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, lista, ritmo e som.
+// Testes das partes do app que não dependem do 3DS: contrato, caminhos, saves, lista, ritmo, som e ajustes.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -6,6 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include "ajustes.h"
 #include "caminhos.h"
 #include "escala.h"
 #include "lista.h"
@@ -194,12 +195,18 @@ static void testar_sistemas(void)
     SISTEMA("sdmc:/rhos-3ds/roms/gg/Jogo.gg", "gg");
     SISTEMA("sdmc:/rhos-3ds/roms/pce/Jogo.pce", "pce");
     SISTEMA("sdmc:/rhos-3ds/roms/a26/Jogo.bin", "a26");
+    SISTEMA("sdmc:/rhos-3ds/roms/md/Jogo.bin", "md");
+    SISTEMA("sdmc:/rhos-3ds/roms/md/Jogo.SMD", "md");
+    SISTEMA("sdmc:/rhos-3ds/roms/snes/Jogo.smc", "snes");
     // Fora das pastas, ou na pasta errada, decide a extensão.
     SISTEMA("sdmc:/outra/Jogo.gbc", "gbc");
     SISTEMA("sdmc:/outra/Jogo.gb", "gb");
     SISTEMA("sdmc:/rhos-3ds/roms/nes/Jogo.gg", "gg");
     SISTEMA("sdmc:/Jogo.a26", "a26");
     SISTEMA("Jogo.sms", "sms");
+    SISTEMA("sdmc:/outra/Jogo.sfc", "snes");
+    SISTEMA("sdmc:/outra/Jogo.gen", "md");
+    SISTEMA("sdmc:/outra/Jogo.bin", "md");
     CONFERIR(!sistema_da_rom("sdmc:/rhos-3ds/roms/nes/Leia-me.txt") && !sistema_da_rom("sdmc:/x/sem-extensao"));
     CONFERIR(!sistema_da_rom("") && !sistema_da_rom("/"));
 
@@ -210,6 +217,14 @@ static void testar_sistemas(void)
         CONFERIR(sistema_usa(s, sistema_nucleo(s, false)) && sistema_usa(s, sistema_nucleo(s, true)));
         CONFERIR(!sistema_usa(s, ""));
     }
+    // SNES: o núcleo muda com o modelo. O aviso e o pulo de quadros são só destes dois.
+    const Sistema *snes = sistema_por_id("snes"), *md = sistema_por_id("md");
+    IGUAL(sistema_nucleo(snes, false), "snes2002");
+    IGUAL(sistema_nucleo(snes, true), "snes2005");
+    IGUAL(sistema_nucleo(md, false), "gpgx");
+    for (int i = 0; i < SISTEMAS_TOTAL; i++)
+        CONFERIR(SISTEMAS[i].pesado == (&SISTEMAS[i] == snes || &SISTEMAS[i] == md));
+    CONFERIR(nucleo_unique_id("snes2002") == 0xFF3E8 && nucleo_unique_id("snes2005") == 0xFF3E9);
     CONFERIR(nucleo_unique_id("") == 0xFF3E0 && nucleo_unique_id("nenhum") == 0);
     CONFERIR(TITLE_ID(0xFF3E3) == 0x000400000FF3E300ull);
 }
@@ -229,6 +244,13 @@ static void testar_escala(void)
     ESCALA("pce", 256u, 240u, 293, 240, 2, 1, true);
     ESCALA("pce", 352u, 240u, 293, 240, 1, 1, true);     // mais colunas, mesma largura na TV
     ESCALA("pce", 512u, 240u, 293, 240, 1, 1, true);
+    ESCALA("snes", 256u, 224u, 293, 224, 2, 1, true);
+    ESCALA("snes", 256u, 239u, 293, 239, 2, 1, true);
+    ESCALA("snes", 512u, 224u, 293, 224, 1, 1, true);    // alta resolução: mesma largura na TV
+    ESCALA("snes", 512u, 448u, 293, 224, 1, 1, true);    // entrelaçado: metade das linhas
+    ESCALA("md", 320u, 224u, 320, 224, 1, 1, false);     // ponto a ponto
+    ESCALA("md", 320u, 240u, 320, 240, 1, 1, false);
+    ESCALA("md", 256u, 224u, 320, 224, 2, 1, true);
     ESCALA("a26", 160u, 210u, 274, 210, 2, 1, true);
     ESCALA("a26", 160u, 250u, 274, 250, 2, 1, true);     // PAL: 5 linhas cortadas em cima e embaixo
 }
@@ -275,6 +297,45 @@ static void testar_ritmo(void)
         janelas += medidor_quadro(&m, 1.0 / 40, 20);
     CONFERIR(janelas == 2 && fabsf(m.fps_janela - 40) < 0.2f && fabsf(medidor_fps(&m) - 40) < 0.1f);
     CONFERIR(fabsf(medidor_ms(&m) - 20) < 0.01f);
+}
+
+// O laço do app/ctr/main.c com o pulo de quadros: um quadro desenhado leva `desenhado` atualizações da
+// tela, um pulado leva `pulado`. Devolve a velocidade do jogo (1: normal) e quantos quadros desenhou.
+static float simular_pulo(bool pular, double desenhado, double pulado, float *na_tela)
+{
+    Ritmo r;
+    ritmo_iniciar(&r, 60.0988f, 0);
+    double agora = 0;
+    int desenhados = 0, seguidos = 0;
+    const int total = 3000;
+    for (int i = 0; i < total; i++) {
+        bool pulou = pular && ritmo_pular(&r, (uint32_t)agora);
+        agora += pulou ? pulado : desenhado;
+        desenhados += !pulou;
+        seguidos = pulou ? seguidos + 1 : 0;
+        CONFERIR(seguidos <= PULO_MAX);
+        uint32_t alvo = ritmo_proximo(&r, (uint32_t)agora);
+        if (agora < alvo)
+            agora = alvo;
+    }
+    *na_tela = (float)desenhados / total;
+    return (float)(total / agora);
+}
+
+static void testar_pulo(void)
+{
+    float tela;
+    CONFERIR(simular_pulo(true, 0.8, 0.5, &tela) > 0.999f && tela == 1.0f);      // no tempo: não pula nada
+    CONFERIR(simular_pulo(false, 1.4, 0.6, &tela) < 0.72f && tela == 1.0f);      // desligado: câmera lenta
+    float v = simular_pulo(true, 1.4, 0.6, &tela);
+    printf("pulo, quadro de 1,4 e pulado de 0,6: velocidade %.2f, desenhados %.2f\n", v, tela);
+    CONFERIR(v > 0.99f && tela > 0.45f && tela < 0.6f);
+    v = simular_pulo(true, 2.5, 0.6, &tela);
+    printf("pulo, quadro de 2,5 e pulado de 0,6: velocidade %.2f, desenhados %.2f\n", v, tela);
+    CONFERIR(v > 0.88f && tela > 0.24f && tela < 0.3f);
+    // Nem pulando dá: ainda assim um quadro em cada quatro aparece.
+    v = simular_pulo(true, 3.0, 1.5, &tela);
+    CONFERIR(v < 0.7f && tela > 0.24f && tela < 0.4f);
 }
 
 // Simula a fila do ndsp: o jogo produz um pedaço por quadro e o DSP consome sem parar.
@@ -331,6 +392,42 @@ static void testar_som(void)
     }
 }
 
+static void testar_ajustes(void)
+{
+    char a[AJUSTE_ARQUIVO_MAX], v[16], curto[8], texto[64] = { 0 };
+    CONFERIR(ajuste_arquivo_do_jogo(a, sizeof a, ".", "snes", "sdmc:/r/Ação (1).sfc"));
+    IGUAL(a, "./jogos/snes/Ação (1).sfc.ini");
+    CONFERIR(!ajuste_arquivo_do_jogo(curto, sizeof curto, ".", "snes", "sdmc:/r/a.sfc"));
+    CONFERIR(!ajuste_ler(a, "aviso_lento", v, sizeof v));
+    CONFERIR(ajuste_gravar(a, "aviso_lento", "continuar") && ajuste_ler(a, "aviso_lento", v, sizeof v));
+    IGUAL(v, "continuar");
+    // Troca uma chave e mantém as outras e os comentários, mesmo num arquivo escrito no Windows.
+    FILE *f = fopen(a, "wb");
+    fputs("# meu\r\naviso_lento=voltar\r\noutra=1\r\naviso_lento_x=2", f);
+    fclose(f);
+    CONFERIR(ajuste_ler(a, "aviso_lento", v, sizeof v));
+    IGUAL(v, "voltar");
+    CONFERIR(ajuste_gravar(a, "aviso_lento", "continuar") && ajuste_gravar(a, "pular_quadros", "nao"));
+    f = fopen(a, "rb");
+    size_t n = fread(texto, 1, sizeof texto - 1, f);
+    fclose(f);
+    texto[n < 5 ? 0 : 5] = '\0';
+    IGUAL(texto, "# meu");
+    CONFERIR(ajuste_ler(a, "outra", v, sizeof v) && strcmp(v, "1") == 0);
+    CONFERIR(ajuste_ler(a, "aviso_lento_x", v, sizeof v) && strcmp(v, "2") == 0);
+    CONFERIR(ajuste_ler(a, "aviso_lento", v, sizeof v) && strcmp(v, "continuar") == 0);
+    CONFERIR(ajuste_ler(a, "pular_quadros", v, sizeof v) && strcmp(v, "nao") == 0);
+    CONFERIR(!ajuste_ler(a, "aviso_lento", v, 4));       // não cabe: não vale pela metade
+    // Arquivo grande demais: não lê e não estraga.
+    f = fopen(a, "wb");
+    for (int i = 0; i < AJUSTES_TAMANHO_MAX; i++)
+        fputc('x', f);
+    fclose(f);
+    CONFERIR(!ajuste_ler(a, "aviso_lento", v, sizeof v) && !ajuste_gravar(a, "aviso_lento", "continuar"));
+    CONFERIR(tamanho(a) == AJUSTES_TAMANHO_MAX);
+    CONFERIR(!ajuste_gravar("", "a", "b"));
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2 || chdir(argv[1]) != 0)
@@ -343,6 +440,8 @@ int main(int argc, char **argv)
     testar_escala();
     testar_lista();
     testar_ritmo();
+    testar_pulo();
+    testar_ajustes();
     testar_som();
     printf("unidade: %d conferidos, %d falhas\n", conferidos, falhas);
     return falhas != 0;

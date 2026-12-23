@@ -7,6 +7,8 @@
 //   --state              salva o estado, roda 60 quadros, volta e confere se dá a mesma imagem
 //   --mudar N            conta os quadros em que a imagem mudou (o rodar.py cobra pelo menos N)
 //   --opcao CHAVE=VALOR  troca uma opção do núcleo
+//   --pular N            roda N quadros sem desenhar para cada um desenhado, como o pulo automático
+//   --som N              o som mais alto tem de chegar a N, de 32767 (quem cobra é o rodar.py)
 //   --reabrir            fecha o jogo, abre de novo e confere se dá a mesma imagem
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +21,7 @@
 #define BOTOES_MAX 32
 
 static uint16_t imagem[LADO_MAX * LADO_MAX];
-static unsigned largura, altura, imagens;
+static unsigned largura, altura, imagens, desenhados, pular;
 static unsigned long long som_total;
 static int som_pico;
 static unsigned quadro;
@@ -40,6 +42,7 @@ static void video(const uint16_t *dados, unsigned l, unsigned a, size_t passo)
         return;
     if (l > LADO_MAX || a > LADO_MAX)
         falhar("imagem grande demais");
+    desenhados++;
     largura = l;
     altura = a;
     for (unsigned y = 0; y < a; y++)
@@ -76,10 +79,19 @@ static unsigned long long resumo(void)
     return (h ^ largura) * 1099511628211ull ^ altura;
 }
 
+// `faltam`: quantos quadros vêm depois deste. O último de cada rodada é sempre desenhado, para a imagem
+// final ser a mesma sem pular.
+static void um_quadro(unsigned faltam)
+{
+    nucleo_pular(pular && faltam % (pular + 1) != 0);
+    nucleo_quadro();
+    quadro++;
+}
+
 static void rodar(unsigned n)
 {
-    for (unsigned i = 0; i < n; i++, quadro++)
-        nucleo_quadro();
+    while (n--)
+        um_quadro(n);
 }
 
 // Como rodar(), mas olhando a imagem a cada quadro.
@@ -87,7 +99,7 @@ static void rodar_contando(unsigned n)
 {
     unsigned long long anterior = 0;
     for (unsigned i = 0; i < n; i++) {
-        rodar(1);
+        um_quadro(n - 1 - i);
         unsigned long long h = resumo();
         if (i && h != anterior) {
             mudancas++;
@@ -184,7 +196,7 @@ int main(int argc, char **argv)
 {
     if (argc < 3) {
         fprintf(stderr, "uso: executor <rom> <quadros> [--botao Q:NOME[:N]] [--ppm ARQUIVO] [--state] [--reabrir]"
-                        " [--mudar N] [--opcao CHAVE=VALOR]\n");
+                        " [--mudar N] [--pular N] [--som N] [--opcao CHAVE=VALOR]\n");
         return 1;
     }
     const char *rom = argv[1], *ppm = NULL;
@@ -195,6 +207,8 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--ppm") == 0 && i + 1 < argc) ppm = argv[++i];
         else if (strcmp(argv[i], "--opcao") == 0 && i + 1 < argc) ler_opcao(argv[++i]);
         else if (strcmp(argv[i], "--mudar") == 0 && i + 1 < argc) { contar = true; i++; }
+        else if (strcmp(argv[i], "--pular") == 0 && i + 1 < argc) pular = (unsigned)atoi(argv[++i]);
+        else if (strcmp(argv[i], "--som") == 0 && i + 1 < argc) i++;
         else if (strcmp(argv[i], "--state") == 0) state = true;
         else if (strcmp(argv[i], "--reabrir") == 0) reabrir = true;
         else falhar("opção desconhecida");
@@ -214,7 +228,8 @@ int main(int argc, char **argv)
     const struct retro_system_av_info *av = nucleo_av();
     unsigned long long final = resumo();
     printf("nucleo=%s %s\n", nucleo_nome(), nucleo_versao());
-    printf("imagem=%ux%u\nhash=%016llx\nimagens=%u\n", largura, altura, final, imagens);
+    printf("imagem=%ux%u\nhash=%016llx\nimagens=%u\ndesenhados=%u\n", largura, altura, final,
+           imagens, desenhados);
     printf("taxa=%.0f\nfps=%.3f\nsom=%llu\nsom_pico=%d\n", av->timing.sample_rate, av->timing.fps, som_total, som_pico);
     printf("velocidade=%.0f\n", quadros / tempo);   // quadros por segundo, sem esperar a tela
     if (contar)
