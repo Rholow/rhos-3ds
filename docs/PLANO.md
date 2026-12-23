@@ -10,7 +10,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | pronto: T1 a T5 feitos |
 | 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 5 de 10 feitos |
-| 4 | 3ds-scan | scan/ | a fazer |
+| 4 | 3ds-scan | scan/ | em andamento: Scan 1 feito |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
 | 6 | fechamento com a release v0.1 | todas | a fazer |
 
@@ -174,8 +174,22 @@ Para o `transfer/` e o `scan/`: os jogos ficam em `sdmc:/rhos-3ds/roms/<sistema>
 
 ## scan/
 
-Feito: nada ainda.
-Próximo passo: prompt 3ds-scan.
+Prompt Scan 1 (estudo, plano e base):
+- [x] 1. scan/CLAUDE.md
+- [x] 2. Estudo e plano em [scan/docs/plano-scan.md](../scan/docs/plano-scan.md)
+- [x] 3. App `.3dsx` "RH Scan", com modelo, pastas e versão
+- [x] 4. `rhscan.ini` em `sdmc:/rhos-3ds/scan/`
+- [x] 5. Log ao lado do `rhscan.ini`
+- [x] 6. scan/ no build, com o `.3dsx` avulso na pré-release
+- [x] 7. Seção "RH Scan: base" em docs/teste-final.md
+
+Onde parou: Scan 1 concluído, na versão 0.1.0. O app só mostra os dados: ainda não procura jogos nem cria ícones. Conferido no emulador Azahar, como Old e como New, e não no console.
+
+Próximo passo: prompt Scan 2. Pelo plano, ele faz o modelo do ícone, a montagem do `.cia` no console, instalar e remover pelo serviço AM e o `.cia` do RH Scan, começando pelos jogos do emulador. Leia antes o plano (seções 1, 2, 3 e 6). Duas coisas a confirmar logo no começo, no Azahar: o tamanho do ícone e se um `.cia` alterado pelo app instala.
+
+Para o `luma/`: abrir um GBA pelo ícone depende de um gancho pequeno no arm9 do RH Luma, que abre um firm uma vez só depois de reiniciar. O que ele precisa fazer está na seção 5 do plano. Sem ele, funciona segurando Y ao reiniciar.
+Para o `luma/`, o `emu/` e o `transfer/`: os unique IDs de `0xFF130` a `0xFF320` são do RH Scan.
+Para o `transfer/`: DS e GBA ficam em `sdmc:/rhos-3ds/roms/nds/` e `sdmc:/rhos-3ds/roms/gba/`.
 
 ## conquistas/
 

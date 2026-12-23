@@ -339,6 +339,23 @@ Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R 
 
 ### scan/
 
+#### RH Scan: base
+O app ainda não cria ícones: aqui o teste é só abrir, ver os dados e fechar.
+1. Abra o Homebrew Launcher e escolha "RH Scan".
+   - [ ] A tela de cima mostra "RH Scan" e a versão.
+   - [ ] "Modelo" mostra a família certa, "Old 3DS" ou "New 3DS", e o nome do console entre parênteses. O 2DS é da família Old, e o New 2DS XL, da New.
+   - [ ] "Ajustes" mostra "rhscan.ini criado agora", e "Log" mostra "log.txt".
+2. Veja a lista da tela de baixo.
+   - [ ] São 11 consoles, de DS a Atari 2600, cada um com a sua pasta.
+   - [ ] As pastas que já estão no microSD aparecem como "ligada", em verde. As outras aparecem como "não existe", em amarelo, e isso não é erro.
+3. Aperte START.
+   - [ ] Volta ao Homebrew Launcher ou ao HOME Menu.
+4. Desligue o console, coloque o microSD no computador e abra a pasta `rhos-3ds/scan`.
+   - [ ] O `log.txt` diz o mesmo modelo que a tela, traz uma linha para cada pasta e termina com "RH Scan fechado".
+5. Abra o `rhscan.ini`. Na seção `[nes]`, troque `ligada=` por `desligada=`. Em `[geral]`, troque 300 por 100. Salve, devolva o microSD e abra o app de novo.
+   - [ ] O NES aparece como "desligada", "Ícones" mostra "até 100" e "Ajustes" mostra só "rhscan.ini".
+6. Desfaça as duas trocas do passo 5, ou apague o `rhscan.ini`: o app cria outro com o padrão.
+
 ### conquistas/
 
 ### pack/

@@ -41,6 +41,7 @@ Lista completa em [transfer/docs/origem.md](../transfer/docs/origem.md).
 Genesis Plus GX e Snes9x 2002 têm poucas linhas trocadas ao compilar (`emu/nucleos/ajustes/`). Lista completa, com os núcleos planejados e as ROMs de teste: [emu/docs/origem.md](../emu/docs/origem.md).
 
 ## scan/
+Nenhum componente de terceiros no app ainda, além das bibliotecas do devkitPro listadas no começo. Os planejados para DS e GBA, com versão, origem e licença, estão em [scan/docs/plano-scan.md](../scan/docs/plano-scan.md), seções 4 e 5. Eles entram aqui quando entrarem no pacote.
 
 ## conquistas/
 
