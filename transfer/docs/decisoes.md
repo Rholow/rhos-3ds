@@ -182,3 +182,10 @@
 - **Conferido nos modos Old e New 3DS**: as telas novas, o X ligando e desligando o FTP, a escolha lembrada ao abrir de novo, envio e leitura por FTP, B no meio de um envio pela página e pelo FTP, e o aviso "Esta rede não é local" com um IP de fora.
 - **Queda da rede no meio de um envio**: tirando o emulador da rede, o arquivo pela metade é apagado em 30 segundos, e o app volta a atender quando a rede volta. O emulador não avisa o app de que o Wi-Fi caiu; por isso a tela "Sem rede" no meio de um envio só sai no teste final.
 - **Para repetir**: o Azahar descobre o próprio IP abrindo uma conexão com 8.8.8.8 na porta 53. Numa rede fechada, isso pede `ip route add local 8.8.8.8 dev lo src <ip>` e algo escutando na porta 53.
+
+## T5: `.cia` e fechamento
+
+### Ícone, banner e som
+- **Um cartão microSD com uma seta entrando**, nas cores do app, com o nome 3ds-transfer. No ícone de 48x48 as letras são desenhadas ponto a ponto, porque uma fonte comum viraria borrão nesse tamanho.
+- **Os arquivos prontos ficam em `gfx/`** (`icon.png`, `banner.png` e `banner.wav`), e o build só os lê. Quem desenha é o `tools/arte.py`, rodado na sessão quando a arte muda: a imagem do devkitPro não tem o Pillow nem a fonte.
+- **Som do banner de 0,6 segundo**, com duas notas baixas geradas pelo mesmo script.

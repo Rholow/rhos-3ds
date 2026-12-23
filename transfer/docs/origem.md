@@ -10,6 +10,8 @@ As bibliotecas do devkitPro são baixadas do repositório oficial na hora do bui
 | Template de Makefile | ramo master | https://github.com/devkitPro/3ds-examples (templates/application) | domínio público (README do repositório) | base do transfer/Makefile |
 | qrcodegen (C) | tag `v1.8.0`, commit `720f62bddb7226106071d4728c292cb1df519ceb` | https://github.com/nayuki/QR-Code-generator/releases/tag/v1.8.0 (pasta `c/`) | MIT | gera o QR Code; em `source/third_party/qrcodegen/`, com a licença |
 
+O ícone, o banner e o som de `gfx/` são nossos, feitos por `tools/arte.py` com o Pillow 13.0.0 (https://github.com/python-pillow/Pillow, licença MIT-CMU). O banner usa letras da fonte Inter (https://github.com/rsms/inter, licença OFL 1.1), que entram só como desenho: o arquivo da fonte não está no repositório.
+
 ## Só no teste
 
 | Componente | Versão | Origem | Licença | Uso |
