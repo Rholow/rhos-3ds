@@ -90,69 +90,72 @@ Siga o roteiro em [transfer/docs/teste-final.md](../transfer/docs/teste-final.md
 ### emu/
 
 #### Emulador
-O passo a passo entra a cada etapa: o de NES está pronto, o resto ainda é só a lista do que será testado. Use jogos seus ou homebrew livre: o pacote não traz nenhum.
+Use jogos seus ou homebrew livre: o pacote não traz nenhum. Faça no Old 3DS. Se houver um New 3DS à mão, repita nele com o mesmo microSD: há uma coluna para cada um.
 
-**NES (Emu 2)**
+**Preparar**, com o microSD no computador:
+1. Crie as pastas abaixo dentro de `rhos-3ds/roms/` e copie um jogo para cada uma. Escolha ao menos um jogo que salva sozinho no cartucho, sem senha, para o teste do save.
 
-Preparar, com o microSD no computador:
-1. Copie dois ou três jogos de NES (`.nes`) para `rhos-3ds/roms/nes/` no microSD, criando as pastas que faltarem. Um deles deve ser um jogo que salva sozinho no cartucho, sem senha.
-2. Para o teste por argumento, crie com o Bloco de Notas o arquivo `3ds/teste-nes.xml` no microSD, trocando `Meu Jogo.nes` pelo nome de um dos jogos:
-   ```
-   <shortcut>
-     <executable>/3ds/rh-emu-fceumm/rh-emu-fceumm.3dsx</executable>
-     <name>Teste NES</name>
-     <arg>"sdmc:/rhos-3ds/roms/nes/Meu Jogo.nes"</arg>
-   </shortcut>
-   ```
-3. O som precisa do arquivo `3ds/dspfirm.cdc`. Se ele não existir, gere no console: abra o menu Rosalina (L + ↓ + SELECT), entre em "Miscellaneous options..." e escolha "Dump DSP firmware".
+   | Pasta | Sistema | Arquivo |
+   |---|---|---|
+   | `nes` | NES | `.nes` |
+   | `gb` | Game Boy | `.gb` |
+   | `gbc` | Game Boy Color | `.gbc` |
+   | `sms` | Master System | `.sms` |
+   | `gg` | Game Gear | `.gg` |
+   | `pce` | PC Engine, só cartão HuCard | `.pce` |
+   | `a26` | Atari 2600 | `.a26` ou `.bin` |
+2. O som precisa do arquivo `3ds/dspfirm.cdc`. Se ele não existir, gere no console: abra o menu da Rosalina (L + ↓ + SELECT), entre em "Ferramentas", depois em "Diversos", e escolha "Salvar o firmware do DSP".
+3. No console, abra o FBI e instale todos os arquivos `rh-emu` da pasta `cias`: são seis.
+   - [ ] No HOME Menu aparece só o ícone "RH Emu", sem um para cada sistema.
 
-Abrir pela lista:
-1. Instale `cias/rh-emu-fceumm.cia` com o FBI e abra "RH Emu: NES" no HOME Menu.
-   - [ ] A lista mostra os jogos da pasta. Direcional escolhe, A abre.
-   - [ ] O jogo aparece na tela de cima, nítido e sem cortes estranhos.
-   - [ ] **Som:** toca sem estalos por alguns minutos. Se aparecer "Sem som" na tela de baixo, faça o passo 3 acima.
-   - [ ] **Controles:** direcional e Circle Pad movem; A ou X é o A do NES; B ou Y é o B; START e SELECT são iguais.
-   - [ ] L + R + START juntos fecham o jogo e voltam à lista. START na lista fecha o app.
+**Um jogo de cada sistema**
 
-Abrir pelo argumento (pelo Homebrew Launcher):
-1. Abra o Homebrew Launcher e escolha "Teste NES".
-   - [ ] O jogo abre direto, sem passar pela lista.
-   - [ ] L + R + START fecha e volta ao Homebrew Launcher.
+Abra "RH Emu" no HOME Menu.
+- [ ] A lista mostra os sete sistemas, cada um com o número de jogos. Direcional escolhe, A abre, B volta.
 
-Save, com o jogo que salva no cartucho:
+Para cada linha da tabela, abra o jogo, jogue uns 2 minutos e feche com **L + R + START**. Marque o que estiver certo:
+- **Abre:** o jogo aparece, com cores e proporção normais, nítido e sem partes cortadas.
+- **Botões:** respondem como diz a tela de baixo.
+- **Som:** toca sem estalos. Se o jogo ficar lento, o som fica mais grave, e isso é esperado.
+- **Velocidade:** parece normal. A coluna "Esperado" vale para o Old; no New, todos devem ir na velocidade normal.
+
+| Sistema | Esperado no Old | Old: abre | botões | som | velocidade | New: abre | botões | som | velocidade |
+|---|---|---|---|---|---|---|---|---|---|
+| NES | um pouco lento em parte dos jogos | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Game Boy | normal | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Game Boy Color | normal, talvez lento em jogos pesados | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Master System | lento em parte dos jogos | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Game Gear | um pouco lento em parte dos jogos | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| PC Engine | lento | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+| Atari 2600 | lento em parte dos jogos | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] | [ ] |
+
+- [ ] Ao fechar um jogo, volta para o "RH Emu", com o cursor no sistema do jogo que estava aberto.
+- [ ] No Atari 2600, START é o RESET do console: é ele que começa o jogo.
+
+**Save**, com o jogo que salva no cartucho:
 - [ ] Salve dentro do jogo, feche com L + R + START e abra de novo: o progresso está lá.
 - [ ] Salve, aperte HOME, feche o app pelo HOME Menu e abra de novo: o progresso está lá.
 - [ ] Salve, feche a tampa por alguns segundos e abra: o jogo continua, com som. Desligue o console pelo botão POWER e abra o jogo de novo: o progresso está lá.
+- [ ] Se houver um New 3DS: com o mesmo microSD, o progresso feito no Old aparece nele.
 
-Velocidade: jogue uns 2 minutos, feche com L + R + START e abra `rhos-3ds/emu/log.txt` no computador.
-- [ ] **Old 3DS:** anote o "FPS médio" e os "ms por quadro" (para 60 FPS, têm de ficar abaixo de 16). Abaixo de 55 FPS o log traz um AVISO, e o som fica mais grave em vez de estalar. É esperado que o FCEUmm não chegue a 60 aqui: o núcleo do Old será outro.
-- [ ] **New 3DS**, se houver um: "FPS médio" perto de 59,8.
-- [ ] A linha do FPS diz "som falhou 0 vezes", ou um número bem pequeno.
+**Homebrew Launcher**
+1. Abra o Homebrew Launcher e escolha "RH Emu".
+   - [ ] A lista aparece, um jogo de Game Boy abre, e ao fechá-lo volta ao "RH Emu".
 
-**Sistemas:** um jogo de cada, vendo se abre, se a imagem e o som estão certos, se os botões respondem e se a velocidade é boa.
-- [ ] NES
-- [ ] Game Boy
-- [ ] Game Boy Color
-- [ ] Master System
-- [ ] Game Gear
+**Velocidade medida:** no fim, abra `rhos-3ds/emu/log.txt` no computador. Cada jogo tem uma linha "FPS médio".
+- [ ] No Old 3DS, o log diz "Old 3DS" e 268 MHz. No New, "New 3DS" e 804 MHz.
+- [ ] **Guarde uma cópia do `log.txt`**: é a primeira medição de verdade no Old, e ela decide o que acelerar depois. Os AVISOS de FPS abaixo de 55 no Old são esperados nos sistemas marcados como lentos.
+- [ ] Nos jogos que foram na velocidade normal, "som falhou" traz 0 ou um número bem pequeno.
+
+**Sistemas que ainda não existem:** o passo a passo entra quando ficarem prontos.
 - [ ] Mega Drive
-- [ ] PC Engine (cartão HuCard, sem CD)
-- [ ] Atari 2600
 - [ ] SNES
 - [ ] Game Boy Advance (no Old 3DS deve ficar lento; ali o caminho principal é o GBA nativo)
 
-**Modelo do console**
-- [ ] No Old 3DS, o log do emulador diz "Old 3DS" e 268 MHz.
-- [ ] No New 3DS, se houver um, o log diz "New 3DS" e 804 MHz.
-
-**Abertura pelo HOME Menu**
+**Ícone próprio de cada jogo** (depende do `scan/`)
 - [ ] O ícone de um jogo abre direto nele, sem passar por menu.
 - [ ] Sair do jogo volta ao HOME Menu.
 - [ ] O ícone de um jogo que foi apagado do microSD mostra "Jogo não encontrado", sem travar.
-- [ ] Só o app de menu do emulador aparece no HOME Menu, sem um ícone para cada sistema.
-
-**Saves**
-- [ ] O save do jogo continua lá depois de desligar e ligar o console.
 
 ### scan/
 
