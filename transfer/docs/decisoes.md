@@ -127,3 +127,9 @@
 - **Um erro apareceu ali**: o servidor mandava vagas vazias ao `poll`, e o emulador recusava. Agora só vão conexões abertas.
 - **A velocidade do emulador não vale para o console.** Ele não simula o Wi-Fi nem o microSD.
 - **Como repetir**: a imagem `linuxserver/azahar` numa rede Docker isolada, com `8.8.8.8` apontado para ela mesma e algo escutando na porta 53. É assim que ele descobre o próprio IP.
+
+## T4: segurança, erros e FTP
+
+### Só rede local
+- **Quem conecta de fora de 10.x, 172.16 a 172.31 e 192.168.x é desligado na hora, sem resposta.** O log ganha uma linha por IP a cada minuto, para quem insistir não encher o arquivo.
+- **Se o próprio 3DS receber um IP de fora dessas faixas**, a tela mostra "Esta rede não é local" no lugar de um QR Code que não abriria. Acontece em algumas redes de faculdade e de empresa.

@@ -33,14 +33,28 @@ static void anotar(const char *linha)
     strcat(registro, "\n");
 }
 
-static int conectar(void)
+// No teste, 127.7.x.x faz o papel de uma rede de fora. O resto de 127.x é a rede local.
+static bool permitido(uint32_t ip)
 {
+    return (ntohl(ip) >> 16) != (127 << 8 | 7);
+}
+
+// Conecta saindo do IP dado.
+static int conectar_de(const char *ip)
+{
+    struct sockaddr_in de = {.sin_family = AF_INET, .sin_addr.s_addr = inet_addr(ip)};
     struct sockaddr_in d = {.sin_family = AF_INET, .sin_port = htons(s->porta),
                             .sin_addr.s_addr = inet_addr(LOCAL)};
     int fd = socket(AF_INET, SOCK_STREAM, 0);
+    CONFERIR(bind(fd, (struct sockaddr *)&de, sizeof de) == 0);
     CONFERIR(connect(fd, (struct sockaddr *)&d, sizeof d) == 0);
     fcntl(fd, F_SETFL, O_NONBLOCK);
     return fd;
+}
+
+static int conectar(void)
+{
+    return conectar_de("127.0.0.1");
 }
 
 // Dá alguns passos até não haver mais nada para fazer.
@@ -196,6 +210,35 @@ static void testar_conexoes(void)
     for (int i = 1; i < SERVIDOR_CLIENTES; i++)
         close(cheios[i]);
     passos();
+}
+
+static int vezes(const char *texto)
+{
+    int n = 0;
+    for (const char *p = registro; (p = strstr(p, texto)) != NULL; p++)
+        n++;
+    return n;
+}
+
+static void testar_rede_local(void)
+{
+    static const char PEDIDO[] = "GET / HTTP/1.1\r\n\r\n";
+    // De fora: fecha sem responder nada, e insistir não enche o log.
+    for (int i = 0; i < 3; i++)
+        CONFERIR(trocar(conectar_de("127.7.0.1"), PEDIDO, sizeof PEDIDO - 1) == 0 && resposta[0] == '\0');
+    CONFERIR(vezes("Conexão recusada: 127.7.0.1 não é da rede local") == 1);
+    CONFERIR(trocar(conectar_de("127.7.0.2"), PEDIDO, sizeof PEDIDO - 1) == 0);
+    CONFERIR(vezes("Conexão recusada: 127.7.0.2") == 1);
+    relogio += 60000;
+    CONFERIR(trocar(conectar_de("127.7.0.2"), PEDIDO, sizeof PEDIDO - 1) == 0);
+    CONFERIR(vezes("Conexão recusada: 127.7.0.2") == 2);
+    CONFERIR(trocar(conectar_de("127.6.0.1"), PEDIDO, sizeof PEDIDO - 1) == 200);
+
+    // Como no app, sem a regra do teste: 127.x não é rede local.
+    s->config.ambiente.permitido = NULL;
+    CONFERIR(trocar(conectar(), PEDIDO, sizeof PEDIDO - 1) == 0);
+    CONFERIR(vezes("Conexão recusada: 127.0.0.1") == 1);
+    s->config.ambiente.permitido = permitido;
 }
 
 static void testar_envios(void)
@@ -396,7 +439,7 @@ void testar_servidor(void)
     // Maior que os buffers do sistema, para a resposta sair em mais de um pedaço.
     static char pagina[200001];
     memset(pagina, 'p', sizeof pagina - 1);
-    ServidorConfig config = {pagina, sizeof pagina - 1, &destinos, raiz, ver_relogio, anotar};
+    ServidorConfig config = {pagina, sizeof pagina - 1, &destinos, {raiz, ver_relogio, anotar, permitido, NULL}};
     uint32_t ip = inet_addr(LOCAL);
 
     // Cada servidor aberto ocupa uma porta e o seguinte passa para a próxima.
@@ -414,6 +457,7 @@ void testar_servidor(void)
 
     testar_paginas();
     testar_conexoes();
+    testar_rede_local();
     testar_envios();
     testar_recusas();
     testar_fila();

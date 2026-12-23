@@ -10,6 +10,13 @@ bool endereco_ip_valido(uint32_t ip)
     return ip != 0 && ip != UINT32_MAX && b[0] != 127 && !(b[0] == 169 && b[1] == 254);
 }
 
+bool endereco_rede_local(uint32_t ip)
+{
+    uint8_t b[4];
+    memcpy(b, &ip, sizeof b);
+    return b[0] == 10 || (b[0] == 172 && b[1] >= 16 && b[1] <= 31) || (b[0] == 192 && b[1] == 168);
+}
+
 bool endereco_montar(char *saida, size_t tamanho, uint32_t ip, int porta)
 {
     uint8_t b[4];

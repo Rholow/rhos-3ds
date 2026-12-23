@@ -23,6 +23,11 @@ static void registrar(const char *linha)
     fflush(stdout);
 }
 
+static bool so_este_pc(uint32_t ip)
+{
+    return ip == inet_addr("127.0.0.1");
+}
+
 int main(int argc, char **argv)
 {
     static Servidor s;
@@ -37,7 +42,7 @@ int main(int argc, char **argv)
 
     snprintf(ini, sizeof ini, "%sdestinos.ini", argv[1]);
     destinos_carregar(&destinos, ini);
-    ServidorConfig config = {pagina, n, &destinos, argv[1], relogio, registrar};
+    ServidorConfig config = {pagina, n, &destinos, {argv[1], relogio, registrar, so_este_pc, NULL}};
     if (!servidor_abrir(&s, &config, inet_addr("127.0.0.1")))
         return perror("servidor"), 1;
     printf("http://127.0.0.1:%d\n", s.porta);

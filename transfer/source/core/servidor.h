@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "ambiente.h"
+#include "conexao.h"
 #include "destinos.h"
 #include "gravador.h"
 #include "http.h"
@@ -23,15 +25,12 @@
 #define SERVIDOR_CLIENTES 8    // conexões ao mesmo tempo
 #define SERVIDOR_FILA     4    // envios esperando; o resto das vagas fica para a página
 #define SERVIDOR_ENTRADA  (64 * 1024) // o máximo lido da rede de cada vez
-#define SERVIDOR_JANELA   (64 * 1024) // buffer de recepção pedido para o socket do envio
 
 typedef struct {
     const char *pagina;
     size_t pagina_tamanho;
     const Destinos *destinos;
-    const char *raiz; // "sdmc:/" no 3DS
-    uint64_t (*relogio_ms)(void);
-    void (*registrar)(const char *linha); // log
+    Ambiente ambiente;
 } ServidorConfig;
 
 typedef enum {
@@ -103,6 +102,7 @@ typedef struct {
     int porta;
     uint64_t conectado_ate_ms;
     uint32_t proxima_ordem;
+    Recusado recusado;
     Envio envio;
     ServidorCliente clientes[SERVIDOR_CLIENTES];
     char destinos[DESTINOS_JSON];

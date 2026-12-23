@@ -17,6 +17,7 @@ typedef enum {
 typedef enum {
     REDE_PROCURANDO, // primeira tentativa, logo ao abrir o app
     REDE_WIFI_DESLIGADO,
+    REDE_NAO_LOCAL, // o roteador deu um IP de fora das faixas de rede local
     REDE_PORTAS_OCUPADAS,
     REDE_FALHOU,
 } RedeMotivo;

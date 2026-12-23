@@ -147,13 +147,14 @@ static void tentar(void)
         .pagina = s_pagina.texto,
         .pagina_tamanho = s_pagina.tamanho,
         .destinos = &s_destinos,
-        .raiz = "sdmc:/",
-        .relogio_ms = relogio_ms,
-        .registrar = registrar,
+        .ambiente = {.raiz = "sdmc:/", .relogio_ms = relogio_ms, .registrar = registrar},
     };
     u32 ip = (u32)gethostid();
     if (!endereco_ip_valido(ip)) {
         sem_rede(REDE_WIFI_DESLIGADO, "sem IP", ip);
+    } else if (!endereco_rede_local(ip)) {
+        // O servidor recusaria todo mundo: melhor avisar do que mostrar um QR Code que não abre.
+        sem_rede(REDE_NAO_LOCAL, "o IP não é de uma rede local", ip);
     } else if (!servidor_abrir(&s_servidor, &config, ip)) {
         if (errno == EADDRINUSE)
             sem_rede(REDE_PORTAS_OCUPADAS, "portas 8080 a 8089 ocupadas", errno);

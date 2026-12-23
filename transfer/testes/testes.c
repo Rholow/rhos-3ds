@@ -118,6 +118,14 @@ static void testar_endereco(void)
         CONFERIR(!endereco_ip_valido(inet_addr(invalidos[i])));
     }
 
+    static const char *locais[] = {"10.0.0.1", "10.255.255.254", "172.16.0.1", "172.31.255.254", "192.168.0.1", "192.168.255.254"};
+    static const char *de_fora[] = {"9.255.255.255", "11.0.0.1", "172.15.255.255", "172.32.0.1", "192.167.1.1", "192.169.1.1",
+                                    "8.8.8.8", "100.64.0.1", "127.0.0.1", "169.254.1.1", "0.0.0.0", "1.0.168.192"};
+    for (size_t i = 0; i < sizeof locais / sizeof *locais; i++)
+        CONFERIR(endereco_rede_local(inet_addr(locais[i])));
+    for (size_t i = 0; i < sizeof de_fora / sizeof *de_fora; i++)
+        CONFERIR(!endereco_rede_local(inet_addr(de_fora[i])));
+
     char s[ENDERECO_TAMANHO];
     CONFERIR(endereco_montar(s, sizeof s, inet_addr("192.168.0.10"), 8080));
     CONFERIR(strcmp(s, "http://192.168.0.10:8080") == 0);

@@ -1,10 +1,7 @@
 #include "servidor.h"
 #include "texto.h"
 
-#include <arpa/inet.h>
 #include <errno.h>
-#include <fcntl.h>
-#include <netinet/in.h>
 #include <poll.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -20,69 +17,24 @@
 #define MOSTRAR_FIM_MS      15000 // "Concluído" na tela
 #define ESPERAR_PROXIMO_MS  5000  // entre um arquivo e o seguinte da mesma fila
 
-static bool passageiro(int erro)
-{
-    return erro == EAGAIN || erro == EWOULDBLOCK || erro == EINTR;
-}
-
-static bool nao_bloquear(int fd)
-{
-    return fcntl(fd, F_SETFL, O_NONBLOCK) >= 0;
-}
-
-static int abrir_porta(uint32_t ip, int porta)
-{
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0)
-        return -1;
-
-    // Ao reabrir logo depois de uma queda, a porta ainda está presa às conexões antigas.
-    // Sem isto, o endereço mudaria e a página aberta no celular pararia de funcionar.
-    int sim = 1;
-    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &sim, sizeof sim);
-
-    struct sockaddr_in local = {0};
-    local.sin_family = AF_INET;
-    local.sin_port = htons(porta);
-    local.sin_addr.s_addr = ip;
-    if (bind(fd, (struct sockaddr *)&local, sizeof local) == 0 &&
-        listen(fd, SERVIDOR_CLIENTES) == 0 && nao_bloquear(fd))
-        return fd;
-
-    int erro = errno;
-    close(fd);
-    errno = erro;
-    return -1;
-}
-
 bool servidor_abrir(Servidor *s, const ServidorConfig *config, uint32_t ip)
 {
     memset(s, 0, sizeof *s);
     s->config = *config;
     s->escuta = -1;
-    gravador_iniciar(&s->gravador, config->relogio_ms);
+    gravador_iniciar(&s->gravador, config->ambiente.relogio_ms);
     destinos_json(config->destinos, s->destinos, sizeof s->destinos);
 
     for (int i = 0; i < SERVIDOR_PORTAS && s->escuta < 0; i++) {
         s->porta = SERVIDOR_PORTA + i;
-        s->escuta = abrir_porta(ip, s->porta);
+        s->escuta = conexao_escutar(ip, s->porta, SERVIDOR_CLIENTES);
     }
     return s->escuta >= 0;
 }
 
 static uint64_t agora(const Servidor *s)
 {
-    return s->config.relogio_ms();
-}
-
-__attribute__((format(printf, 2, 3))) static void registrar(const Servidor *s, const char *formato, ...)
-{
-    char linha[256];
-    va_list args;
-    va_start(args, formato);
-    vsnprintf(linha, sizeof linha, formato, args);
-    va_end(args);
-    s->config.registrar(linha);
+    return s->config.ambiente.relogio_ms();
 }
 
 static void cliente_fechar(ServidorCliente *c)
@@ -159,7 +111,7 @@ static void mandar_resposta(Servidor *s, ServidorCliente *c)
                                      : c->cabecalho + c->enviados;
         size_t n = (no_corpo ? total : c->cabecalho_tamanho) - c->enviados;
         ssize_t foi = send(c->fd, dados, n, 0);
-        if (foi < 0 && passageiro(errno))
+        if (foi < 0 && conexao_passageiro(errno))
             return;
         if (foi <= 0) {
             cliente_fechar(c);
@@ -263,7 +215,7 @@ static bool arquivo_comecar(void *dono, const char *bruto)
         return envio_falhar(s, 400, "O arquivo está sem nome");
     e->arquivo_inicio_ms = agora(s);
     e->leituras = 0;
-    return gravador_abrir(&s->gravador, s->config.raiz, e->pasta, e->situacao.nome) || falhar_microsd(s);
+    return gravador_abrir(&s->gravador, s->config.ambiente.raiz, e->pasta, e->situacao.nome) || falhar_microsd(s);
 }
 
 static bool arquivo_dados(void *dono, const uint8_t *dados, size_t n)
@@ -287,23 +239,12 @@ static bool arquivo_terminar(void *dono)
     texto_mb(tamanho, sizeof tamanho, g->gravados);
     texto_mb(velocidade, sizeof velocidade, velocidade_media(g->gravados, ms));
     texto_encurtar(nome, sizeof nome, e->situacao.nome, 40);
-    registrar(s, "Recebido: %s, %s em %lu,%lu s, %s/s", nome, tamanho, (unsigned long)(ms / 1000),
+    ambiente_registrar(&s->config.ambiente, "Recebido: %s, %s em %lu,%lu s, %s/s", nome, tamanho, (unsigned long)(ms / 1000),
               (unsigned long)(ms % 1000 / 100), velocidade);
-    registrar(s, "  microSD: %lu ms no total, bloco mais lento %lu ms; rede: janela %d KB, leitura média %lu bytes",
+    ambiente_registrar(&s->config.ambiente, "  microSD: %lu ms no total, bloco mais lento %lu ms; rede: janela %d KB, leitura média %lu bytes",
               (unsigned long)g->escrita_ms, (unsigned long)g->maior_escrita_ms, e->janela / 1024,
               (unsigned long)(g->gravados / (e->leituras ? e->leituras : 1)));
     return true;
-}
-
-// Recebe o maior buffer que o sistema aceitar. O do 3DS recusa quando falta memória do soc.
-static int abrir_janela(int fd)
-{
-    for (int janela = SERVIDOR_JANELA; janela >= SERVIDOR_JANELA / 4; janela /= 2)
-        if (setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &janela, sizeof janela) == 0)
-            break;
-    int valor = 0;
-    socklen_t tamanho = sizeof valor;
-    return getsockopt(fd, SOL_SOCKET, SO_RCVBUF, &valor, &tamanho) == 0 ? valor : 0;
 }
 
 static void envio_encerrar(Servidor *s, bool ok, const char *resultado)
@@ -318,7 +259,7 @@ static void envio_encerrar(Servidor *s, bool ok, const char *resultado)
         char nome[128];
         texto_encurtar(nome, sizeof nome, e->situacao.nome[0] ? e->situacao.nome : "(sem nome)", 40);
         e->situacao.falhas++;
-        registrar(s, "Envio de %s falhou: %s", nome, resultado);
+        ambiente_registrar(&s->config.ambiente, "Envio de %s falhou: %s", nome, resultado);
     }
 }
 
@@ -412,7 +353,7 @@ static void envio_comecar(Servidor *s, ServidorCliente *c)
         return;
     }
 
-    e->janela = abrir_janela(c->fd);
+    e->janela = conexao_janela(c->fd);
     size_t junto = c->entrada_tamanho - c->corpo;
     if (junto > e->resta)
         junto = e->resta;
@@ -435,7 +376,7 @@ static void envio_ler(Servidor *s, ServidorCliente *c)
     do {
         cabe = s->envio.resta < sizeof s->entrada ? s->envio.resta : sizeof s->entrada;
         n = recv(c->fd, s->entrada, cabe, 0);
-        if (n < 0 && passageiro(errno))
+        if (n < 0 && conexao_passageiro(errno))
             return;
         if (n <= 0) {
             envio_cortado(s, c, "A conexão caiu ou o envio foi cancelado");
@@ -478,7 +419,7 @@ static void atender_pode(Servidor *s, ServidorCliente *c)
     } else if (cliente_enviando(s) || na_fila(s, &arquivos) > 0) {
         situacao = "ocupado";
         texto = "O 3DS está recebendo outro arquivo";
-    } else if (statvfs(s->config.raiz, &disco) == 0 &&
+    } else if (statvfs(s->config.ambiente.raiz, &disco) == 0 &&
                (uint64_t)disco.f_bavail * disco.f_frsize < tamanho) {
         situacao = "recusado";
         texto = "Não há espaço no microSD para esse arquivo";
@@ -540,7 +481,7 @@ static void atender_pedido(Servidor *s, ServidorCliente *c)
 static void ler_pedido(Servidor *s, ServidorCliente *c)
 {
     ssize_t n = recv(c->fd, c->entrada + c->entrada_tamanho, sizeof c->entrada - c->entrada_tamanho, 0);
-    if (n < 0 && passageiro(errno))
+    if (n < 0 && conexao_passageiro(errno))
         return;
     if (n <= 0) {
         cliente_fechar(c);
@@ -564,7 +505,7 @@ static void descartar(Servidor *s, ServidorCliente *c)
 {
     // Durante um envio, s->entrada está sempre livre entre uma leitura e outra.
     ssize_t n = recv(c->fd, s->entrada, sizeof s->entrada, 0);
-    if (n == 0 || (n < 0 && !passageiro(errno)))
+    if (n == 0 || (n < 0 && !conexao_passageiro(errno)))
         cliente_fechar(c);
 }
 
@@ -578,13 +519,11 @@ static void prazo_vencido(Servidor *s, ServidorCliente *c)
 
 static bool aceitar(Servidor *s, ServidorCliente *vaga)
 {
-    int fd = accept(s->escuta, NULL, NULL);
-    if (fd < 0)
-        return passageiro(errno) || errno == ECONNABORTED;
-    if (!nao_bloquear(fd)) {
-        close(fd);
-        return true;
-    }
+    int fd;
+    uint32_t ip;
+    Aceitar r = conexao_aceitar(&s->config.ambiente, s->escuta, &s->recusado, &fd, &ip);
+    if (r != ACEITAR_OK)
+        return r != ACEITAR_FALHOU;
     vaga->estado = CLIENTE_LENDO;
     vaga->fd = fd;
     vaga->entrada_tamanho = 0;

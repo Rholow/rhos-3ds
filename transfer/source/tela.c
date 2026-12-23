@@ -122,6 +122,7 @@ static const char *aviso(RedeMotivo motivo)
     switch (motivo) {
     case REDE_PROCURANDO:      return "Procurando a rede...";
     case REDE_WIFI_DESLIGADO:  return "Ligue o Wi-Fi do 3DS";
+    case REDE_NAO_LOCAL:       return "Esta rede não é local";
     case REDE_PORTAS_OCUPADAS: return "Portas 8080 a 8089 ocupadas";
     case REDE_FALHOU:          break;
     }
