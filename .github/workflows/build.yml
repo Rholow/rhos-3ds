@@ -114,6 +114,17 @@ jobs:
           if [[ "$VERSAO" =~ ^v[0-9] ]]; then echo "Release final: o boot.firm vai no zip."; exit 0; fi
           tools/anexar.sh rhos3ds-teste luma/saida/boot.firm
 
+      # Os dois já estão no zip, no caminho do microSD. Aqui saem avulsos, para baixar sem o pacote inteiro.
+      - name: "3ds-transfer: anexar o .3dsx e o .cia à pré-release"
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ steps.versao.outputs.versao }}
+        run: |
+          if [[ "$VERSAO" =~ ^v[0-9] ]]; then echo "Release final: os dois vão no zip."; exit 0; fi
+          tools/anexar.sh rhos3ds-teste transfer/saida/3ds/3ds-transfer/3ds-transfer.3dsx
+          tools/anexar.sh rhos3ds-teste transfer/saida/cias/3ds-transfer.cia
+
       # Cópia extra: a cota de artefatos é da conta toda, e se ela estiver cheia o build não para.
       - name: Guardar o artefato por 3 dias
         id: artefato

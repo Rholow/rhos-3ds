@@ -206,3 +206,16 @@
 - **O Makefile gera os dois juntos** em `build/`, a partir do mesmo executável, e apaga a pasta antes. O `compilar.sh` copia para `saida/3ds/3ds-transfer/` e `saida/cias/`.
 - **makerom e bannertool vêm do `tools/instalar-ferramentas.sh` do grupo**, que baixa da release com SHA-256 fixo, só na nuvem e no Actions.
 - **O `testar-ci.sh` confere** que os arquivos antigos sumiram, que saiu só um de cada, que a página está dentro dos dois, e o title ID, o nome e o autor do `.cia`.
+
+### Release
+Arquivos do 3ds-transfer que a release deve levar, dentro do `RH-3DS-<versão>.zip`:
+
+| Arquivo | Caminho no microSD | Para que serve |
+|---|---|---|
+| `3ds-transfer.3dsx` | `/3ds/3ds-transfer/3ds-transfer.3dsx` | abrir pelo Homebrew Launcher, sem instalar |
+| `3ds-transfer.cia` | `/cias/3ds-transfer.cia` | instalar com o FBI e abrir pelo HOME Menu |
+
+- **`/cias/` é a pasta do pacote**, com os `.cia` do grupo. Os que o dono envia pela página vão para `/cia/`, para não se misturar.
+- **O app cria sozinho** o `log.txt`, o `config.ini` e o `destinos.ini`, em `/3ds/3ds-transfer/`. Nenhum deles vai no zip, senão uma atualização apagaria as escolhas do dono.
+- **Na pré-release `rhos3ds-teste`, os dois também saem avulsos.** Na release final vai só o zip.
+- **O artefato do Actions é o mesmo zip**, com os dois dentro. Com a cota da conta cheia, ele não é guardado, e o build avisa sem falhar.
