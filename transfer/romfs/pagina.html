@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>3ds-transfer</title>
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #161b26; color: #fff; font: 18px/1.4 system-ui, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 28px; margin: 0; }
+p { margin: 8px 0; }
+.apagado { color: #a6b0c3; font-size: 16px; }
+[hidden] { display: none !important; }
+
+button, .botao, select, input[type=text] {
+  width: 100%; min-height: 56px; border-radius: 12px; font: inherit; color: #fff;
+}
+button, .botao {
+  display: flex; align-items: center; justify-content: center; padding: 12px 16px;
+  border: 2px solid #5ab4ff; background: none; font-weight: 600; text-align: center; cursor: pointer;
+}
+.principal { background: #5ab4ff; color: #0b1420; font-size: 20px; min-height: 68px; }
+select, input[type=text] { border: 2px solid #4a566e; background: #0f1420; padding: 0 12px; }
+button:focus-visible, select:focus-visible, input:focus-visible, .botao:focus-within { outline: 3px solid #ffc857; outline-offset: 2px; }
+.botao { position: relative; margin: 20px 0; min-height: 96px; border-style: dashed; font-size: 20px; }
+.botao input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+ul { list-style: none; margin: 0 0 20px; padding: 0; }
+li, .cartao { background: #212939; border-radius: 12px; padding: 14px; margin: 0 0 12px; }
+.linha { display: flex; gap: 12px; align-items: center; }
+.nome { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.tirar { width: 48px; min-height: 48px; flex: none; border-color: #4a566e; padding: 0; }
+li select, li input[type=text] { margin-top: 10px; }
+.estado { margin: 6px 0 0; font-size: 16px; }
+.ok { color: #5bd68a; }
+.erro { color: #ff8f8f; }
+.aviso { color: #ffc857; }
+
+.trilho { height: 24px; border-radius: 12px; background: #0f1420; overflow: hidden; margin: 12px 0; }
+.barra { height: 100%; width: 0; background: #5ab4ff; }
+.numeros { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-variant-numeric: tabular-nums; }
+#cancelar { margin-top: 14px; border-color: #ff8f8f; }
+#fim { font-size: 20px; font-weight: 600; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>3ds-transfer</h1>
+  <p class="apagado">Envie jogos, homebrew, temas e saves para o microSD do 3DS.</p>
+
+  <label class="botao"><span>Escolher arquivos</span><input id="escolher" type="file" multiple></label>
+
+  <section id="andamento" class="cartao" hidden>
+    <div class="nome" id="atual"></div>
+    <div class="trilho" id="trilho" role="progressbar" aria-label="Arquivo atual" aria-valuemin="0" aria-valuemax="100"><div class="barra" id="barra"></div></div>
+    <div class="numeros"><span id="feito"></span><span id="ritmo"></span><span id="falta"></span></div>
+    <p class="apagado" id="fila"></p>
+    <button id="cancelar" type="button">Cancelar</button>
+  </section>
+
+  <div id="fim" class="cartao" role="status" hidden></div>
+
+  <div id="todos" class="cartao" hidden>
+    <label for="todos-destino">Mandar todos para</label>
+    <select id="todos-destino"></select>
+  </div>
+
+  <ul id="lista"></ul>
+
+  <button id="enviar" class="principal" type="button" hidden></button>
+  <p id="aviso" class="aviso" role="alert"></p>
+  <p class="apagado">Um arquivo com o mesmo nome no microSD é substituído. Deixe esta página aberta e a tela do aparelho ligada até o envio terminar.</p>
+</main>
+
+<script>
+'use strict';
+const LIMITE = 4294967295; // FAT32
+const OUTRO = '*outro';    // não existe em destinos.ini: lá o valor é o nome do destino
+const $ = id => document.getElementById(id);
+const itens = [];
+let destinos = [];
+let ultimaPasta = '';
+let enviando = false;
+let cancelado = false;
+let pedido = null;
+const tentados = new Set(); // nesta leva
+
+const mb = (bytes, casas) => (bytes / 1048576).toLocaleString('pt-BR', {minimumFractionDigits: casas, maximumFractionDigits: casas}) + ' MB';
+const tamanho = bytes => bytes < 1048576 ? Math.ceil(bytes / 1024) + ' KB' : mb(bytes, 1);
+const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+
+function duracao(s) {
+  s = Math.max(1, Math.ceil(s));
+  if (s < 60) return s + ' s';
+  const m = Math.floor(s / 60);
+  return m < 60 ? m + ' min ' + (s % 60) + ' s' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
+}
+
+async function consultar(caminho) {
+  const corte = new AbortController();
+  const prazo = setTimeout(() => corte.abort(), 15000);
+  try {
+    return await (await fetch(caminho, {signal: corte.signal})).json();
+  } finally {
+    clearTimeout(prazo);
+  }
+}
+
+//--- Lista de arquivos
+
+function sugerir(nome) {
+  const minusculo = nome.toLowerCase();
+  const achado = destinos.find(d => d.extensoes.split(' ').some(e => e && minusculo.endsWith(e)));
+  return achado ? achado.nome : '';
+}
+
+function encherDestinos(select, primeiro) {
+  select.replaceChildren(new Option(primeiro, ''));
+  for (const d of destinos) select.add(new Option(d.nome + ' (' + d.pasta + ')', d.nome));
+  select.add(new Option('Outro: digitar a pasta', OUTRO));
+}
+
+function trocarDestino(item, valor) {
+  const antes = destinos.find(d => d.nome === item.destino);
+  item.destino = valor;
+  item.select.value = valor;
+  item.campo.hidden = valor !== OUTRO;
+  if (valor === OUTRO && !item.campo.value) item.campo.value = ultimaPasta || (antes ? antes.pasta : 'sdmc:/');
+}
+
+function novoItem(arquivo) {
+  const item = {arquivo, nome: arquivo.name.normalize('NFC'), destino: '', estado: 'pronto'};
+  const li = item.li = document.createElement('li');
+  const linha = document.createElement('div');
+  linha.className = 'linha';
+  const nome = document.createElement('span');
+  nome.className = 'nome';
+  nome.textContent = item.nome;
+  const quanto = document.createElement('span');
+  quanto.className = 'apagado';
+  quanto.textContent = tamanho(arquivo.size);
+  const tirar = item.tirar = document.createElement('button');
+  tirar.type = 'button';
+  tirar.className = 'tirar';
+  tirar.textContent = '✕';
+  tirar.setAttribute('aria-label', 'Tirar ' + item.nome + ' da lista');
+  tirar.onclick = () => {
+    itens.splice(itens.indexOf(item), 1);
+    li.remove();
+    atualizar();
+  };
+  linha.append(nome, quanto, tirar);
+
+  const select = item.select = document.createElement('select');
+  select.setAttribute('aria-label', 'Destino de ' + item.nome);
+  encherDestinos(select, 'Escolha o destino');
+  select.onchange = () => {
+    trocarDestino(item, select.value);
+    $('aviso').textContent = '';
+    if (select.value === OUTRO) item.campo.focus();
+  };
+  const campo = item.campo = document.createElement('input');
+  campo.type = 'text';
+  campo.placeholder = 'sdmc:/minha pasta/';
+  campo.autocapitalize = 'none';
+  campo.autocomplete = 'off';
+  campo.spellcheck = false;
+  campo.setAttribute('aria-label', 'Pasta de ' + item.nome);
+  campo.oninput = () => { ultimaPasta = campo.value; };
+  item.texto = document.createElement('p');
+  item.texto.className = 'estado';
+  item.texto.hidden = true;
+  li.append(linha, select, campo, item.texto);
+  trocarDestino(item, sugerir(item.nome));
+
+  if (arquivo.size > LIMITE) marcar(item, 'recusado', 'Passa de 4 GB, que é o limite do microSD (FAT32).');
+  itens.push(item);
+  $('lista').append(li);
+}
+
+function marcar(item, estado, texto) {
+  item.estado = estado;
+  item.texto.hidden = !texto;
+  item.texto.textContent = texto;
+  item.texto.className = 'estado ' + (estado === 'ok' ? 'ok' : estado === 'enviando' ? 'apagado' : 'erro');
+  const parado = estado === 'pronto' || estado === 'erro';
+  item.select.hidden = !parado;
+  item.campo.hidden = !parado || item.destino !== OUTRO;
+  item.tirar.hidden = estado === 'enviando';
+}
+
+const porEnviar = () => itens.filter(i => i.estado === 'pronto' || i.estado === 'erro');
+// Arquivo escolhido durante o envio entra no fim da fila; o que já falhou espera o botão.
+const naFila = () => porEnviar().filter(i => !tentados.has(i));
+
+function atualizar() {
+  const lista = porEnviar();
+  $('todos').hidden = lista.length < 2;
+  $('enviar').hidden = enviando || !lista.length;
+  const total = lista.reduce((soma, i) => soma + i.arquivo.size, 0);
+  $('enviar').textContent = (lista.some(i => i.estado === 'erro') ? 'Tentar de novo: ' : 'Enviar ') +
+    plural(lista.length, 'arquivo', 'arquivos') + ' (' + tamanho(total) + ')';
+}
+
+function escolher(arquivos) {
+  if (!enviando) {
+    for (const i of itens.filter(i => i.estado === 'ok')) {
+      i.li.remove();
+      itens.splice(itens.indexOf(i), 1);
+    }
+    $('fim').hidden = true;
+  }
+  $('aviso').textContent = '';
+  for (const a of arquivos) novoItem(a);
+  atualizar();
+}
+
+//--- Envio
+
+const amostras = []; // [quando, bytes de todos os arquivos], dos últimos 5 segundos
+let bytesAntes = 0;  // dos arquivos anteriores desta leva
+
+function medir(bytes) {
+  const agora = performance.now();
+  if (amostras.length && agora - amostras[amostras.length - 1][0] < 250) return ritmoAtual();
+  amostras.push([agora, bytesAntes + bytes]);
+  while (amostras.length > 2 && agora - amostras[0][0] > 5000) amostras.shift();
+  return ritmoAtual();
+}
+
+function ritmoAtual() {
+  const a = amostras[0], b = amostras[amostras.length - 1];
+  return a && b[0] - a[0] > 400 ? (b[1] - a[1]) * 1000 / (b[0] - a[0]) : 0;
+}
+
+function mostrar(item, bytes) {
+  const total = item.arquivo.size, parte = total ? Math.min(1, bytes / total) : 1;
+  const porcento = Math.floor(parte * 100);
+  const ritmo = medir(Math.min(bytes, total));
+  const depois = naFila().reduce((soma, i) => soma + i.arquivo.size, 0);
+  $('atual').textContent = item.nome;
+  $('barra').style.width = parte * 100 + '%';
+  $('trilho').setAttribute('aria-valuenow', porcento);
+  $('feito').textContent = porcento + '% de ' + tamanho(total);
+  $('ritmo').textContent = ritmo > 0 ? mb(ritmo, 2) + '/s' : '';
+  $('falta').textContent = parte === 1 ? 'Gravando no microSD...' : ritmo > 0 ? 'Falta ' + duracao((total - bytes) / ritmo) : 'Calculando o tempo...';
+  const n = naFila().length;
+  $('fila').textContent = !n ? '' : 'Depois deste: ' + plural(n, 'arquivo', 'arquivos') +
+    (ritmo > 0 ? '. Tudo termina em ' + duracao((total - Math.min(bytes, total) + depois) / ritmo) : '');
+  document.title = porcento + '% - 3ds-transfer';
+}
+
+function destinoDe(item) {
+  return item.destino === OUTRO ? 'pasta=' + encodeURIComponent(item.campo.value) : 'destino=' + encodeURIComponent(item.destino);
+}
+
+function mandar(item, faltam) {
+  const id = Math.random().toString(36).slice(2, 12);
+  return new Promise(pronto => {
+    const x = pedido = new XMLHttpRequest();
+    x.open('POST', '/enviar?' + destinoDe(item) + '&tamanho=' + item.arquivo.size + '&faltam=' + faltam + '&id=' + id);
+    x.upload.onprogress = e => mostrar(item, e.loaded);
+    x.onload = () => {
+      try { pronto(JSON.parse(x.responseText)); } catch (e) { pronto({ok: false, texto: 'O 3DS respondeu algo inesperado.'}); }
+    };
+    x.onabort = () => pronto({ok: false, texto: 'Cancelado.'});
+    x.onerror = async () => {
+      // Se o 3DS recusou no meio, a resposta pode se perder: pergunta o que houve.
+      try {
+        const s = await consultar('/situacao');
+        if (s.id === id && !s.recebendo) return pronto(s);
+      } catch (e) { /* sem rede: cai na mensagem de baixo */ }
+      pronto({ok: false, caiu: true, texto: 'A conexão com o 3DS caiu.'});
+    };
+    const corpo = new FormData();
+    corpo.append('arquivo', item.arquivo, item.nome);
+    x.send(corpo);
+  });
+}
+
+// Espera a vez, se outro aparelho estiver enviando.
+async function pedirVez(item) {
+  while (!cancelado) {
+    let r;
+    try {
+      r = await consultar('/pode?' + destinoDe(item) + '&tamanho=' + item.arquivo.size);
+    } catch (e) {
+      return {ok: false, caiu: true, texto: 'Sem conexão com o 3DS.'};
+    }
+    if (r.situacao === 'livre') return null;
+    if (r.situacao !== 'ocupado') return {ok: false, texto: r.texto};
+    $('falta').textContent = 'Esperando a vez: ' + r.texto + '.';
+    await esperar(2000);
+  }
+  return {ok: false, texto: 'Cancelado.'};
+}
+
+async function enviarTudo() {
+  const semDestino = porEnviar().find(i => !i.destino || (i.destino === OUTRO && !i.campo.value.trim()));
+  if (semDestino) {
+    $('aviso').textContent = 'Escolha o destino de ' + semDestino.nome + '.';
+    (semDestino.destino ? semDestino.campo : semDestino.select).focus();
+    return;
+  }
+  enviando = true;
+  cancelado = false;
+  let certos = 0, errados = 0;
+  bytesAntes = 0;
+  amostras.length = 0;
+  $('aviso').textContent = '';
+  $('fim').hidden = true;
+  $('andamento').hidden = false;
+  $('andamento').scrollIntoView({block: 'center'});
+
+  tentados.clear();
+  for (;;) {
+    const fila = naFila();
+    if (!fila.length || cancelado) break;
+    const item = fila[0];
+    tentados.add(item);
+    if (!item.destino || (item.destino === OUTRO && !item.campo.value.trim())) {
+      errados++;
+      marcar(item, 'erro', 'Escolha o destino.');
+      continue;
+    }
+    marcar(item, 'enviando', 'Enviando...');
+    mostrar(item, 0);
+    atualizar();
+    const r = await pedirVez(item) || await mandar(item, fila.length - 1);
+    marcar(item, r.ok ? 'ok' : 'erro', r.texto);
+    if (r.ok) {
+      certos++;
+      bytesAntes += item.arquivo.size;
+    } else {
+      errados++;
+      amostras.length = 0;
+    }
+    if (r.caiu) {
+      $('aviso').textContent = 'Confira se o 3ds-transfer está aberto no 3DS e se este aparelho está no mesmo Wi-Fi.';
+      break;
+    }
+  }
+
+  enviando = false;
+  pedido = null;
+  document.title = '3ds-transfer';
+  $('andamento').hidden = true;
+  $('fim').hidden = false;
+  $('fim').className = 'cartao ' + (errados || cancelado ? 'erro' : 'ok');
+  $('fim').textContent = cancelado ? 'Envio cancelado. ' + plural(certos, 'arquivo enviado', 'arquivos enviados') + '.'
+    : errados ? plural(certos, 'arquivo enviado', 'arquivos enviados') + ', ' + plural(errados, 'com falha', 'com falha') + '.'
+    : 'Concluído! ' + plural(certos, 'arquivo enviado', 'arquivos enviados') + '.';
+  $('fim').scrollIntoView({block: 'nearest'});
+  atualizar();
+}
+
+//--- Ligações
+
+$('escolher').onchange = e => {
+  escolher(Array.from(e.target.files));
+  e.target.value = ''; // permite escolher o mesmo arquivo de novo
+};
+$('enviar').onclick = enviarTudo;
+$('cancelar').onclick = () => {
+  cancelado = true;
+  if (pedido) pedido.abort();
+};
+$('todos-destino').onchange = e => {
+  if (e.target.value) for (const i of porEnviar()) trocarDestino(i, e.target.value);
+  e.target.value = '';
+};
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => {
+  e.preventDefault();
+  escolher(Array.from(e.dataTransfer.files));
+});
+addEventListener('beforeunload', e => { if (enviando) e.preventDefault(); });
+
+(async () => {
+  try {
+    destinos = await consultar('/destinos');
+  } catch (e) {
+    $('aviso').textContent = 'Não consegui ler os destinos do 3DS. Recarregue a página.';
+  }
+  encherDestinos($('todos-destino'), 'Escolha para mudar todos');
+  // Arquivos escolhidos antes de a lista chegar.
+  for (const i of porEnviar()) {
+    encherDestinos(i.select, 'Escolha o destino');
+    trocarDestino(i, i.destino || sugerir(i.nome));
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+// O servidor do app, rodando no Linux, para ver a página num navegador durante o desenvolvimento.
+// Uso, na pasta transfer/: servir <pasta que faz o papel do microSD, com / no fim>
+// Compilar: gcc -std=gnu11 -O2 -Isource/core -Isource/third_party/qrcodegen source/core/*.c
+//             source/third_party/qrcodegen/*.c tools/servir.c -o /tmp/servir
+#include "servidor.h"
+
+#include <arpa/inet.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+
+static uint64_t relogio(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return t.tv_sec * 1000ULL + t.tv_nsec / 1000000;
+}
+
+static void registrar(const char *linha)
+{
+    puts(linha);
+    fflush(stdout);
+}
+
+int main(int argc, char **argv)
+{
+    static Servidor s;
+    static Destinos destinos;
+    static char pagina[262144], ini[512];
+    FILE *f = fopen("romfs/pagina.html", "rb");
+    if (argc != 2 || !f)
+        return fprintf(stderr, "uso, na pasta transfer/: servir <pasta>/\n"), 1;
+    size_t n = fread(pagina, 1, sizeof pagina, f);
+    fclose(f);
+    signal(SIGPIPE, SIG_IGN);
+
+    snprintf(ini, sizeof ini, "%sdestinos.ini", argv[1]);
+    destinos_carregar(&destinos, ini);
+    ServidorConfig config = {pagina, n, &destinos, argv[1], relogio, registrar};
+    if (!servidor_abrir(&s, &config, inet_addr("127.0.0.1")))
+        return perror("servidor"), 1;
+    printf("http://127.0.0.1:%d\n", s.porta);
+    fflush(stdout);
+    while (servidor_passo(&s, 100))
+        ;
+    return 1;
+}

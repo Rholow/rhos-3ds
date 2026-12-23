@@ -375,6 +375,13 @@ static void testar_fila(void)
     servidor_fechar(s);
     CONFERIR(!existe("cia/" GRAVADOR_PROVISORIO) && situacao().fase == ENVIO_FALHOU);
     close(primeiro);
+
+    // Reaberto em seguida, volta na mesma porta.
+    int porta = s->porta;
+    ServidorConfig config = s->config;
+    CONFERIR(servidor_abrir(s, &config, inet_addr(LOCAL)) && s->porta == porta);
+    CONFERIR(pedir("GET / HTTP/1.1\r\n\r\n") == 200);
+    servidor_fechar(s);
 }
 
 void testar_servidor(void)

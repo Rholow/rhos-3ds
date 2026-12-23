@@ -81,3 +81,27 @@
 - **HTTP e multipart próprios, em `source/core/`**, pequenos e sem biblioteca. O multipart entrega o conteúdo conforme chega e nunca guarda o arquivo.
 - **Pedidos gravados** do Chromium e do curl em `testes/pedidos/`. Cada um é lido em pedaços de todos os tamanhos e cortado em todas as posições. Os pedidos do Safari e do Firefox não foram gravados: não há esses navegadores na sessão.
 - **Conferência extra na sessão**, fora do CI: 4,4 milhões de pedidos estragados de propósito, sem erro de memória e com o mesmo resultado em qualquer tamanho de pedaço.
+
+### Página
+- **Um arquivo só, `romfs/pagina.html`, com 15 KB**, sem nada de fora: o celular pode estar numa rede sem internet. O app lê a página uma vez e a deixa na memória.
+- **Cada arquivo tem o seu destino**, já sugerido pela extensão. Com mais de um arquivo aparece também "Mandar todos para". Extensão desconhecida não ganha palpite: a página pede para escolher.
+- **A página pergunta antes de cada arquivo se pode enviar.** É aí que saem os avisos de pasta inválida, falta de espaço e arquivo acima de 4 GB, sem mandar nada à toa. Se outro aparelho estiver enviando, ela espera a vez.
+- **Se a conexão cair, a fila para** e o botão vira "Tentar de novo". O arquivo recomeça do zero.
+- **Conferida na sessão num Chromium** com tela de celular e de PC, contra o mesmo servidor do app rodando no Linux (`tools/servir.c`). Ainda não foi aberta no Safari nem no Firefox.
+
+### Destinos
+- **`destinos.ini` com uma seção por destino** (nome, pasta e extensões), e comentários que explicam o formato. É lido uma vez, ao abrir o app.
+- **"Outro" fica fora do arquivo**: aparece sempre na página.
+- **Extensões dos padrões**: `.cia`, `.3dsx`, `.zip` para temas (o Anemone lê temas em zip) e `.sav` para saves.
+- **O destino Saves grava direto em `saves/`.** O Checkpoint separa por jogo, em `saves/<jogo>/<backup>/`: para cair na pasta de um jogo, use "Outro", que já vem preenchido com a pasta do destino anterior.
+- **Arquivo sem nenhum destino válido**: valem os padrões e o arquivo não é alterado. Para voltar ao padrão, basta apagar.
+- **Só dentro do microSD**: a pasta digitada não aceita `..`, `.` nem outro dispositivo. No nome do arquivo, o que o FAT32 não aceita vira `_`.
+- **Arquivo com o mesmo nome é substituído**, e a página avisa disso.
+
+### Gravação
+- **Blocos de 128 KB, gravados sempre inteiros.** São 4 clusters de 32 KB (o tamanho do roteiro do teste final). Blocos menores custam mais chamadas ao sistema; maiores deixam a rede parada por mais tempo que a folga da janela. É uma escolha por conta: o log mede, e o tamanho é uma linha em `gravador.h`.
+- **Memória do envio: cerca de 260 KB fixos** (bloco de 128 KB, leitura de 64 KB e as conexões), mais 1 MB do soc. Não cresce com o arquivo.
+- **Nome provisório até o fim** (`3ds-transfer.parte`, na pasta de destino). Se o envio for cortado, o pedaço é apagado e o arquivo antigo de mesmo nome continua inteiro. Se o console desligar no meio, sobra esse arquivo, e o próximo envio para a pasta o reaproveita.
+- **4 GB menos 1 byte é o limite**, conferido na página, no pedido e no que chega de fato.
+- **O tamanho do arquivo não é reservado antes.** Não há como medir na nuvem quanto isso demora no console.
+- **Só a thread de rede mexe no microSD** com o app aberto: a libctru monta os caminhos num espaço único para o app inteiro.

@@ -36,6 +36,11 @@ static int abrir_porta(uint32_t ip, int porta)
     if (fd < 0)
         return -1;
 
+    // Ao reabrir logo depois de uma queda, a porta ainda está presa às conexões antigas.
+    // Sem isto, o endereço mudaria e a página aberta no celular pararia de funcionar.
+    int sim = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &sim, sizeof sim);
+
     struct sockaddr_in local = {0};
     local.sin_family = AF_INET;
     local.sin_port = htons(porta);
