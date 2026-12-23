@@ -69,7 +69,7 @@ Correção do Emu 2: o código de resultado em `$6000` aparece, sim, pelo mapa d
 
 As falhas do mooneye são de tempo exato (tela, timer, `push` e `rst`) e de troca de banco em cartuchos MBC1 grandes e MBC2. Não houve falha de instrução.
 
-**Defeito achado para o Emu 7 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção é chamar o caminho que refaz a lista inteira quando ela cresceu durante a restauração. No Master System não acontece.
+**Defeito achado para o Emu 7 (save state).** No Genesis Plus GX, carregar um state no Game Gear ou no Mark III deixa a tela sem os desenhos que já estavam na memória. O jogo volta certo: a memória inteira confere. O erro está em `vdp_context_load` (`core/vdp_ctrl.c`): restaurar os registradores marca todos os blocos para redesenhar, e logo depois a função devolve a lista de blocos ao tamanho de antes, vazia. A correção, conferida fora do repositório, é usar sempre o segundo caminho do último `if` da função, que copia a memória e marca todos os blocos: com ela o state volta certo no Game Gear, no Mark III e no Master System. No Master System o defeito não aparece.
 
 ## ROMs
 Baixadas na hora, no commit ou na versão fixa, com SHA-256 conferido, numa pasta temporária fora do repositório. Nunca vão para commit, artefato, release ou cache do Actions.

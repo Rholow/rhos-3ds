@@ -122,7 +122,7 @@ Vale o prompt do Emu 3:
 - **Atari 2600 em `roms/a26/`**, e o sistema se chama `a26`, e não `a2600`.
 
 ### Escolha do núcleo
-- **O app de menu (`rh-emu`) escolhe.** Ele mostra os sistemas que têm jogos, depois os jogos, e abre o executável do núcleo. Continua valendo um executável por núcleo.
+- **O app de menu (`rh-emu`) escolhe.** Ele mostra os sistemas, com o número de jogos de cada um, depois os jogos, e abre o executável do núcleo. Continua valendo um executável por núcleo.
 - **A pasta decide antes da extensão.** Um `.gb` em `roms/gbc/` conta como Game Boy Color, e um `.bin` em `roms/a26/`, como Atari. Fora das pastas, vale a extensão.
 - **Uma tabela só**, em `app/comum/sistemas.c`: extensões, núcleo por modelo e proporção. O `nucleos.txt` sai dela no build, então não há como ficarem diferentes.
 - **Só o menu aparece no HOME Menu.** Os executáveis dos núcleos saem sem a marca "visible", inclusive o do NES, que era visível no Emu 2.
@@ -155,3 +155,8 @@ Vale o prompt do Emu 3:
 - **mooneye: só os testes que valem para o Game Boy comum.** Dos 94, 58 passam e 36 são falhas conhecidas do Gambatte: tempo exato da tela e do timer, e troca de banco em cartuchos MBC1 grandes e MBC2.
 - **Sem suíte livre pronta para Game Gear, PC Engine e Atari 2600:** jogos livres, e o teste cobra que a imagem mude e não pare. A 240p Test Suite de PC Engine só tem o código no GitHub, e o binário fica num site que não dá para fixar por versão.
 - **A de Master System roda em modo Mark III.** Ela desliga o cartucho para ler a BIOS, e o Genesis Plus GX sem BIOS não prevê isso.
+
+### Velocidade
+- **Estimativa por instruções contadas**, e não pelo FPS do servidor. Os núcleos são compilados para ARMv6 e contados no qemu, e os relatos do fórum dão quantos ciclos cada instrução gasta. O resultado é uma faixa, em desempenho.md.
+- **O FPS e a contagem não reprovam o build.** No Actions, a máquina muda a cada vez e a contagem é lenta. Ficam como ferramenta de comparação.
+- **Os sistemas lentos entram assim mesmo.** Funcionam no New e servem de base para medir o que melhora no Old.
