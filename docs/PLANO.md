@@ -9,7 +9,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | em andamento: T1 a T4 feitos, falta do T5 em diante |
-| 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 3 de 9 feitos |
+| 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 4 de 9 feitos |
 | 4 | 3ds-scan | scan/ | a fazer |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
 | 6 | fechamento com a release v0.1 | todas | a fazer |
@@ -134,20 +134,22 @@ Próximo passo: Prompt T5.
 
 ## emu/
 
-Prompt Emu 3 (sistemas que rodam bem no Old):
-- [x] 1. Gambatte, Genesis Plus GX, Beetle PCE Fast e Stella 2014
-- [x] 2. Núcleo escolhido pela pasta e pela extensão, com o app de menu `rh-emu`
-- [x] 3. Testes sem tela no Actions: 141, de sete sistemas
-- [x] 4. Velocidade medida e estimativa para o Old
-- [x] 5. Seção Emulador em docs/teste-final.md
-- [x] 6. Plano em dia
+Prompt Emu 4 (SNES e Mega Drive, com detecção de Old e New):
+- [x] 1. Snes9x 2002 (Old) e 2005 (New), e Mega Drive no Genesis Plus GX
+- [x] 2. New: 804 MHz e cache L2 sempre ligados
+- [x] 3. Old: aviso "Este jogo pode ficar lento neste modelo", com a escolha gravada por jogo
+- [x] 4. Pulo de quadros automático nesses dois sistemas
+- [x] 5. Vídeo e som mais leves
+- [x] 6. Testes com a 240p Test Suite: 161 no total, de nove sistemas
+- [x] 7. Seção Emulador em docs/teste-final.md
+- [x] 8. Plano em dia
 
-Feito antes: Emu 1 (estudo e contrato de abertura) e Emu 2 (app base com o NES).
-Onde parou: nada pela metade. Conferido num emulador de 3DS, menos o salto de um programa para outro, que só o console mostra. No Old, só Game Boy e Game Boy Color devem ir na velocidade cheia; os outros, em parte dos jogos. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
-Próximo passo: Emu 4, com QuickNES e PicoDrive para o Old e o Mega Drive. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
+Feito antes: Emu 1 (estudo e contrato de abertura), Emu 2 (app base com o NES) e Emu 3 (sistemas leves e o menu `rh-emu`).
+Onde parou: nada pela metade. Conferido num emulador de 3DS, menos o salto de um programa para outro e a velocidade, que só o console mostra. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
+Próximo passo: Emu 5, com QuickNES e PicoDrive para o Old. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
 
-Para o `scan/`: o ícone de cada jogo segue [emu/docs/contrato-abertura.md](../emu/docs/contrato-abertura.md), e o `nucleos.txt` já vem no pacote. Os unique IDs de `0xFF3E0` a `0xFF3EF` são do emulador; os ícones precisam de outra faixa.
-Para o `transfer/` e o `scan/`: os jogos ficam em `sdmc:/rhos-3ds/roms/<sistema>/`, com `nes`, `gb`, `gbc`, `sms`, `gg`, `pce` e `a26`. O Atari 2600 é `a26`, e não mais `a2600`.
+Para o `scan/`: o ícone de cada jogo segue [emu/docs/contrato-abertura.md](../emu/docs/contrato-abertura.md), e o `nucleos.txt` já vem no pacote. O SNES tem um title ID para o Old e outro para o New, nas duas colunas do `nucleos.txt`. Os unique IDs de `0xFF3E0` a `0xFF3EF` são do emulador; os ícones precisam de outra faixa.
+Para o `transfer/` e o `scan/`: os jogos ficam em `sdmc:/rhos-3ds/roms/<sistema>/`, com `nes`, `gb`, `gbc`, `sms`, `gg`, `pce`, `a26`, `snes` e `md`. O Atari 2600 é `a26`, e não mais `a2600`.
 
 ## scan/
 
