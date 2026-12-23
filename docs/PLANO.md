@@ -9,7 +9,7 @@ Cada prompt marca aqui o que fez e qual é o próximo passo, na seção da sua p
 | 0 | Prompt 0 base | raiz e pack/ | feito |
 | 1 | 3ds-luma (Luma 1 a 7) | luma/ | em andamento |
 | 2 | 3ds-transfer | transfer/ | pronto: T1 a T5 feitos |
-| 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 5 de 10 feitos |
+| 3 | 3ds-emu | emu/ | em andamento: Emu 1 a 6 de 11 feitos, falta o build no Actions |
 | 4 | 3ds-scan | scan/ | em andamento: Scan 1 feito, falta o build no Actions |
 | 5 | 3ds-conquistas | conquistas/ | a fazer |
 | 6 | fechamento com a release v0.1 | todas | a fazer |
@@ -158,16 +158,19 @@ Para o fechamento: o pacote não traz o FBI, e sem ele os `.cia` do grupo não s
 
 ## emu/
 
-Prompt Emu 5 (filtros de tela):
-- [x] 1. Nítido, Suave e CRT (Fraca, Média, Forte), por jogo e com padrão por sistema
-- [x] 2. Proporção Original ou Esticada, e borda Preta ou Cor do jogo
-- [x] 3. Custo medido: até 0,17 ms a mais por quadro no Old, 1% de um quadro
-- [x] 4. Seção Emulador em docs/teste-final.md: cada filtro em NES e SNES
-- [x] 5. Plano em dia
+Prompt Emu 6 (velocidade, saves e states):
+- [x] 1. Avanço rápido em 2x, 3x ou Máximo, segurando ou alternando, com som abafado
+- [x] 2. Câmera lenta em 75% e 50%
+- [x] 3. Save states: 4 espaços por jogo, com miniatura
+- [x] 4. Save do cartucho ao sair, no HOME Menu, na tampa e a cada 60 s
+- [x] 5. Atalhos configuráveis, com o padrão em emu/docs/decisoes.md
+- [x] 6. Testes de state e de avanço rápido em todos os núcleos
+- [x] 7. Seção Emulador em docs/teste-final.md
+- [x] 8. Plano em dia
 
-Feito antes: Emu 1 (estudo e contrato de abertura), Emu 2 (app base com o NES), Emu 3 (sistemas leves e o menu `rh-emu`) e Emu 4 (SNES e Mega Drive, com detecção de Old e New).
-Onde parou: nada pela metade. Build 37 verde, com os oito `.cia` na rhos3ds-teste. Os filtros foram conferidos num emulador de 3DS, e não no console. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
-Próximo passo: Emu 6, com QuickNES e PicoDrive para o Old. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
+Feito antes: Emu 1 (estudo e contrato de abertura), Emu 2 (app base com o NES), Emu 3 (sistemas leves e o menu `rh-emu`), Emu 4 (SNES e Mega Drive, com detecção de Old e New) e Emu 5 (filtros de tela).
+Onde parou: código pronto. Na sessão, os oito `.cia` compilaram e os 161 testes de ROM e os de unidade passaram. **Falta o build no Actions**, que o GitHub recusa desde o build 38 por cobrança da conta: a pré-release continua a do build 37, sem o Emu 6. Com a cobrança resolvida, rode o workflow `build` no `main` e confira os oito `.cia` na rhos3ds-teste. As telas foram conferidas num emulador de 3DS, e não no console. No Old, o Mega Drive deve ficar em câmera lenta até o PicoDrive entrar, e o avanço rápido rende só o que sobrar do processador. Ver [emu/docs/desempenho.md](../emu/docs/desempenho.md).
+Próximo passo: Emu 7, com QuickNES e PicoDrive para o Old. Etapas e riscos em [emu/docs/PLANO.md](../emu/docs/PLANO.md).
 
 Para o `scan/`: o ícone de cada jogo segue [emu/docs/contrato-abertura.md](../emu/docs/contrato-abertura.md), e o `nucleos.txt` já vem no pacote. O SNES tem um title ID para o Old e outro para o New, nas duas colunas do `nucleos.txt`. Os unique IDs de `0xFF3E0` a `0xFF3EF` são do emulador; os ícones precisam de outra faixa.
 Para o `transfer/` e o `scan/`: os jogos ficam em `sdmc:/rhos-3ds/roms/<sistema>/`, com `nes`, `gb`, `gbc`, `sms`, `gg`, `pce`, `a26`, `snes` e `md`. O Atari 2600 é `a26`, e não mais `a2600`.
