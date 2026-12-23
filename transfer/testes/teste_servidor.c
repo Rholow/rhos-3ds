@@ -370,6 +370,58 @@ static void testar_recusas(void)
     CONFERIR(!existe("r/limite") && !existe("r/" GRAVADOR_PROVISORIO));
 }
 
+// O microSD do teste tem o tamanho que o teste quiser.
+static uint64_t livre;
+
+static bool espaco_do_teste(const char *onde, uint64_t *bytes)
+{
+    CONFERIR(strcmp(onde, raiz) == 0);
+    *bytes = livre;
+    return true;
+}
+
+static void testar_espaco(void)
+{
+    static char grande[PEDIDO_MAX];
+    size_t n = montar_pedido_grande(grande);
+    s->config.ambiente.espaco_livre = espaco_do_teste;
+    relogio += 60000;
+    CONFERIR(situacao().fase == ENVIO_NENHUM);
+
+    // Cabe na conta exata. Um byte a mais, não, e o 3DS avisa também.
+    livre = 32768;
+    CONFERIR(pedir("GET /pode?pasta=/e&nome=a.cia&tamanho=32768 HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));
+    CONFERIR(situacao().fase == ENVIO_NENHUM);
+    CONFERIR(pedir("GET /pode?pasta=/e&nome=a.cia&tamanho=536870912 HTTP/1.1\r\n\r\n") == 200 && tem("\"recusado\""));
+    CONFERIR(tem("Não cabe no microSD: precisa de 512,00 MB e há 0,03 MB livres"));
+    CONFERIR(situacao().fase == ENVIO_FALHOU && situacao().falhas == 1 && strcmp(situacao().nome, "a.cia") == 0);
+    CONFERIR(strstr(situacao().erro, "Não cabe no microSD") != NULL);
+    CONFERIR(strstr(registro, "Envio de a.cia falhou: Não cabe no microSD") != NULL);
+
+    // Numa fila, o que não cabe conta como falha e os outros seguem.
+    CONFERIR(pedir("GET /pode?pasta=/e&nome=b.cia&tamanho=32769&faltam=1 HTTP/1.1\r\n\r\n") == 200 && tem("\"recusado\""));
+    CONFERIR(situacao().fase == ENVIO_RECEBENDO && situacao().faltam == 1);
+    CONFERIR(enviar("pasta=/e&nome=ok&tamanho=3", "", ARQUIVO("ok")) == 200 && contem("e/ok", "abc", 3));
+    CONFERIR(situacao().fase == ENVIO_FALHOU && situacao().falhas == 1 && situacao().gravados == 1);
+
+    // Quem manda sem perguntar é recusado antes de o arquivo começar.
+    size_t corpo = http_fim(grande, n);
+    int fd = conectar();
+    CONFERIR(send(fd, grande, corpo, 0) == (ssize_t)corpo);
+    CONFERIR(trocar(fd, "", 0) == 507 && tem("Não cabe no microSD") && !existe("cia/" GRAVADOR_PROVISORIO));
+    CONFERIR(situacao().fase == ENVIO_FALHOU);
+
+    // Mentiu no tamanho: para antes de encher o cartão, sem deixar pedaço.
+    livre = 2;
+    CONFERIR(enviar("pasta=/e&tamanho=1", "", ARQUIVO("mentira")) == 507 && tem("ficou cheio"));
+    CONFERIR(!existe("e/mentira") && !existe("e/" GRAVADOR_PROVISORIO));
+
+    // Vazio cabe até no cartão cheio.
+    livre = 0;
+    CONFERIR(pedir("GET /pode?pasta=/e&nome=v&tamanho=0 HTTP/1.1\r\n\r\n") == 200 && tem("\"livre\""));
+    s->config.ambiente.espaco_livre = NULL;
+}
+
 static void testar_fila(void)
 {
     static char grande[PEDIDO_MAX];
@@ -460,6 +512,7 @@ void testar_servidor(void)
     testar_rede_local();
     testar_envios();
     testar_recusas();
+    testar_espaco();
     testar_fila();
 
     snprintf(apagar, sizeof apagar, "rm -rf '%s'", raiz);

@@ -133,3 +133,8 @@
 ### Só rede local
 - **Quem conecta de fora de 10.x, 172.16 a 172.31 e 192.168.x é desligado na hora, sem resposta.** O log ganha uma linha por IP a cada minuto, para quem insistir não encher o arquivo.
 - **Se o próprio 3DS receber um IP de fora dessas faixas**, a tela mostra "Esta rede não é local" no lugar de um QR Code que não abriria. Acontece em algumas redes de faculdade e de empresa.
+
+### Espaço no microSD
+- **A conta é feita duas vezes**: quando a página pergunta se pode enviar e quando o envio começa. Se não couber, a página e o 3DS mostram quanto precisa e quanto há, e o log também.
+- **Num arquivo repetido, o espaço do antigo não conta.** O novo é gravado inteiro antes de o antigo ser apagado. É mais seguro, mas com o cartão quase cheio é preciso apagar o antigo antes.
+- **Quem não diz o tamanho, ou mente**, é parado ao chegar no espaço que havia no começo, e o pedaço é apagado.

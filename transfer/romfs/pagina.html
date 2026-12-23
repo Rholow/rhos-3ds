@@ -254,15 +254,16 @@ function mostrar(item, bytes) {
   document.title = porcento + '% - 3ds-transfer';
 }
 
-function destinoDe(item) {
-  return item.destino === OUTRO ? 'pasta=' + encodeURIComponent(item.campo.value) : 'destino=' + encodeURIComponent(item.destino);
+function parametros(item, faltam) {
+  return (item.destino === OUTRO ? 'pasta=' + encodeURIComponent(item.campo.value) : 'destino=' + encodeURIComponent(item.destino)) +
+    '&nome=' + encodeURIComponent(item.nome) + '&tamanho=' + item.arquivo.size + '&faltam=' + faltam;
 }
 
 function mandar(item, faltam) {
   const id = Math.random().toString(36).slice(2, 12);
   return new Promise(pronto => {
     const x = pedido = new XMLHttpRequest();
-    x.open('POST', '/enviar?' + destinoDe(item) + '&tamanho=' + item.arquivo.size + '&faltam=' + faltam + '&id=' + id);
+    x.open('POST', '/enviar?' + parametros(item, faltam) + '&id=' + id);
     x.upload.onprogress = e => mostrar(item, e.loaded);
     x.onload = () => {
       try { pronto(JSON.parse(x.responseText)); } catch (e) { pronto({ok: false, texto: 'O 3DS respondeu algo inesperado.'}); }
@@ -283,11 +284,11 @@ function mandar(item, faltam) {
 }
 
 // Espera a vez, se outro aparelho estiver enviando.
-async function pedirVez(item) {
+async function pedirVez(item, faltam) {
   while (!cancelado) {
     let r;
     try {
-      r = await consultar('/pode?' + destinoDe(item) + '&tamanho=' + item.arquivo.size);
+      r = await consultar('/pode?' + parametros(item, faltam));
     } catch (e) {
       return {ok: false, caiu: true, texto: 'Sem conexão com o 3DS.'};
     }
@@ -330,7 +331,7 @@ async function enviarTudo() {
     marcar(item, 'enviando', 'Enviando...');
     mostrar(item, 0);
     atualizar();
-    const r = await pedirVez(item) || await mandar(item, fila.length - 1);
+    const r = await pedirVez(item, fila.length - 1) || await mandar(item, fila.length - 1);
     marcar(item, r.ok ? 'ok' : 'erro', r.texto);
     if (r.ok) {
       certos++;

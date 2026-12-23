@@ -5,9 +5,9 @@
 #include "ambiente.h"
 #include "conexao.h"
 #include "destinos.h"
-#include "gravador.h"
 #include "http.h"
 #include "multipart.h"
+#include "recepcao.h"
 #include "velocidade.h"
 
 // Só usa sockets e arquivos POSIX, que existem na libctru e no Linux: por isso é testado no CI.
@@ -15,10 +15,10 @@
 //
 //   GET  /          a página
 //   GET  /destinos  a lista de destinos, em JSON
-//   GET  /pode      se um envio pode começar agora (parâmetros: destino ou pasta, tamanho)
+//   GET  /pode      se um envio pode começar agora. Parâmetros: os mesmos de /enviar, menos o id
 //   GET  /situacao  como terminou o último envio
 //   POST /enviar    o arquivo, em multipart/form-data. Parâmetros: destino ou pasta, tamanho,
-//                   faltam (quantos vêm depois dele) e id (qualquer texto, volta em /situacao)
+//                   nome, faltam (quantos vêm depois dele) e id (qualquer texto, volta em /situacao)
 
 #define SERVIDOR_PORTA    8080 // primeira tentativa
 #define SERVIDOR_PORTAS   10   // 8080 a 8089
@@ -58,24 +58,6 @@ typedef struct {
     size_t cabecalho_tamanho, corpo_tamanho, enviados;
 } ServidorCliente;
 
-typedef enum {
-    ENVIO_NENHUM,
-    ENVIO_RECEBENDO,
-    ENVIO_CONCLUIDO,
-    ENVIO_FALHOU,
-} EnvioFase;
-
-// O que a tela mostra.
-typedef struct {
-    EnvioFase fase;
-    char nome[CAMINHO_NOME]; // do arquivo atual ou do último
-    uint64_t recebidos, total;
-    uint32_t bytes_por_s;
-    int faltam;              // na fila, sem contar o atual
-    int gravados, falhas;    // desta leva de arquivos
-    char erro[128];
-} EnvioSituacao;
-
 typedef struct {
     EnvioSituacao situacao;
     uint64_t fim_ms;      // do último envio
@@ -86,16 +68,13 @@ typedef struct {
     bool resultado_ok;
     int arquivos;         // gravados neste pedido
     int codigo;           // HTTP, quando dá erro
-    uint64_t inicio_ms, arquivo_inicio_ms;
     uint64_t resta;       // bytes do corpo que ainda não chegaram
-    uint32_t leituras;    // deste arquivo
-    int janela;
     Velocidade velocidade;
     Multipart multipart;
 } Envio;
 
 typedef struct {
-    Gravador gravador;
+    Recepcao recepcao;
     _Alignas(4096) uint8_t entrada[SERVIDOR_ENTRADA];
     ServidorConfig config;
     int escuta;

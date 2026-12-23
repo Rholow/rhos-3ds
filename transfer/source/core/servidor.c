@@ -7,7 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
-#include <sys/statvfs.h>
 #include <unistd.h>
 
 #define PRAZO_PEDIDO_MS     10000 // para o cabeçalho chegar, e para a resposta andar
@@ -22,7 +21,7 @@ bool servidor_abrir(Servidor *s, const ServidorConfig *config, uint32_t ip)
     memset(s, 0, sizeof *s);
     s->config = *config;
     s->escuta = -1;
-    gravador_iniciar(&s->gravador, config->ambiente.relogio_ms);
+    recepcao_iniciar(&s->recepcao, &s->config.ambiente);
     destinos_json(config->destinos, s->destinos, sizeof s->destinos);
 
     for (int i = 0; i < SERVIDOR_PORTAS && s->escuta < 0; i++) {
@@ -181,10 +180,6 @@ static int conferir_envio(const Servidor *s, const char *consulta, char pasta[CA
         *texto = "Tamanho inválido";
         return 400;
     }
-    if (*tamanho > GRAVADOR_LIMITE) {
-        *texto = "O arquivo passa de 4 GB, que é o limite do microSD (FAT32)";
-        return 413;
-    }
     return 200;
 }
 
@@ -195,62 +190,53 @@ static bool envio_falhar(Servidor *s, int codigo, const char *texto)
     return false;
 }
 
-static bool falhar_microsd(Servidor *s)
+static int codigo_da_recusa(RecusaTipo tipo)
 {
-    switch (errno) {
-    case ENOSPC: return envio_falhar(s, 507, "O microSD está cheio");
-    case EFBIG:  return envio_falhar(s, 413, "O arquivo passa de 4 GB, que é o limite do microSD (FAT32)");
-    case EISDIR: return envio_falhar(s, 400, "Já existe uma pasta com esse nome no destino");
+    switch (tipo) {
+    case RECUSA_CHEIO:   return 507;
+    case RECUSA_GRANDE:  return 413;
+    case RECUSA_NOME:    return 400;
+    case RECUSA_NENHUMA:
+    case RECUSA_MICROSD: break;
     }
-    char texto[64];
-    snprintf(texto, sizeof texto, "O microSD não aceitou a gravação (erro %d)", errno);
-    return envio_falhar(s, 500, texto);
+    return 500;
+}
+
+static bool falhar_recusa(Servidor *s, const Recusa *r)
+{
+    return envio_falhar(s, codigo_da_recusa(r->tipo), r->texto);
 }
 
 static bool arquivo_comecar(void *dono, const char *bruto)
 {
     Servidor *s = dono;
     Envio *e = &s->envio;
-    if (!caminho_nome(bruto, e->situacao.nome))
-        return envio_falhar(s, 400, "O arquivo está sem nome");
-    e->arquivo_inicio_ms = agora(s);
-    e->leituras = 0;
-    return gravador_abrir(&s->gravador, s->config.ambiente.raiz, e->pasta, e->situacao.nome) || falhar_microsd(s);
+    // O tamanho já foi conferido no começo, pelo pedido inteiro.
+    bool ok = recepcao_abrir(&s->recepcao, e->pasta, bruto, 0);
+    texto_copiar(e->situacao.nome, sizeof e->situacao.nome, s->recepcao.nome);
+    return ok || falhar_recusa(s, &s->recepcao.recusa);
 }
 
 static bool arquivo_dados(void *dono, const uint8_t *dados, size_t n)
 {
     Servidor *s = dono;
-    return gravador_dados(&s->gravador, dados, n) || falhar_microsd(s);
+    return recepcao_dados(&s->recepcao, dados, n) || falhar_recusa(s, &s->recepcao.recusa);
 }
 
 static bool arquivo_terminar(void *dono)
 {
     Servidor *s = dono;
-    Envio *e = &s->envio;
-    Gravador *g = &s->gravador;
-    if (!gravador_concluir(g))
-        return falhar_microsd(s);
-    e->arquivos++;
-    e->situacao.gravados++;
-
-    uint64_t ms = agora(s) - e->arquivo_inicio_ms;
-    char tamanho[32], velocidade[32], nome[128];
-    texto_mb(tamanho, sizeof tamanho, g->gravados);
-    texto_mb(velocidade, sizeof velocidade, velocidade_media(g->gravados, ms));
-    texto_encurtar(nome, sizeof nome, e->situacao.nome, 40);
-    ambiente_registrar(&s->config.ambiente, "Recebido: %s, %s em %lu,%lu s, %s/s", nome, tamanho, (unsigned long)(ms / 1000),
-              (unsigned long)(ms % 1000 / 100), velocidade);
-    ambiente_registrar(&s->config.ambiente, "  microSD: %lu ms no total, bloco mais lento %lu ms; rede: janela %d KB, leitura média %lu bytes",
-              (unsigned long)g->escrita_ms, (unsigned long)g->maior_escrita_ms, e->janela / 1024,
-              (unsigned long)(g->gravados / (e->leituras ? e->leituras : 1)));
+    if (!recepcao_concluir(&s->recepcao))
+        return falhar_recusa(s, &s->recepcao.recusa);
+    s->envio.arquivos++;
+    s->envio.situacao.gravados++;
     return true;
 }
 
 static void envio_encerrar(Servidor *s, bool ok, const char *resultado)
 {
     Envio *e = &s->envio;
-    gravador_cancelar(&s->gravador); // só faz algo se um arquivo ficou no meio
+    recepcao_cancelar(&s->recepcao); // só faz algo se um arquivo ficou no meio
     e->resultado_ok = ok;
     texto_copiar(e->resultado, sizeof e->resultado, resultado);
     e->fim_ms = agora(s);
@@ -285,7 +271,7 @@ static void envio_corpo(Servidor *s, ServidorCliente *c, const uint8_t *dados, s
     Envio *e = &s->envio;
     e->resta -= n;
     e->situacao.recebidos += n;
-    e->leituras++;
+    s->recepcao.leituras++;
     c->prazo_ms = agora(s) + PRAZO_ENVIO_MS;
 
     bool ok = multipart_ler(&e->multipart, dados, n);
@@ -318,7 +304,8 @@ static bool mesma_leva(const Servidor *s)
     return e->situacao.fase != ENVIO_NENHUM && e->depois > 0 && agora(s) < e->fim_ms + ESPERAR_PROXIMO_MS;
 }
 
-static void envio_comecar(Servidor *s, ServidorCliente *c)
+// Prepara um envio com os parâmetros do pedido, continuando a contagem da leva.
+static void envio_preparar(Servidor *s, const char *consulta, uint64_t total)
 {
     Envio *e = &s->envio;
     int gravados = 0, falhas = 0;
@@ -327,33 +314,38 @@ static void envio_comecar(Servidor *s, ServidorCliente *c)
         falhas = e->situacao.falhas;
     }
     memset(e, 0, sizeof *e);
-    e->situacao = (EnvioSituacao){.fase = ENVIO_RECEBENDO, .gravados = gravados, .falhas = falhas,
-                                  .total = c->pedido.tamanho};
-    e->depois = numero_curto(c->pedido.consulta, "faltam");
-    http_parametro(c->pedido.consulta, "id", e->id, sizeof e->id);
-    e->resta = c->pedido.tamanho;
-    e->inicio_ms = agora(s);
-    velocidade_iniciar(&e->velocidade, e->inicio_ms);
+    e->situacao = (EnvioSituacao){.fase = ENVIO_RECEBENDO, .gravados = gravados, .falhas = falhas, .total = total};
+    e->resta = total;
+    e->depois = numero_curto(consulta, "faltam");
+    http_parametro(consulta, "id", e->id, sizeof e->id);
+    http_parametro(consulta, "nome", e->situacao.nome, sizeof e->situacao.nome); // até chegar o de verdade
+    velocidade_iniciar(&e->velocidade, agora(s));
+}
+
+static void envio_comecar(Servidor *s, ServidorCliente *c)
+{
+    Envio *e = &s->envio;
+    envio_preparar(s, c->pedido.consulta, c->pedido.tamanho);
     multipart_iniciar(&e->multipart, c->pedido.fronteira,
                       (MultipartAvisos){arquivo_comecar, arquivo_dados, arquivo_terminar, s});
     c->estado = CLIENTE_ENVIANDO;
-    c->prazo_ms = e->inicio_ms + PRAZO_ENVIO_MS;
+    c->prazo_ms = agora(s) + PRAZO_ENVIO_MS;
 
     uint64_t tamanho;
     const char *texto;
+    Recusa recusa;
     int codigo = conferir_envio(s, c->pedido.consulta, e->pasta, &tamanho, &texto);
-    // O corpo tem o arquivo e mais uns poucos cabeçalhos.
-    if (codigo == 200 && c->pedido.tamanho > GRAVADOR_LIMITE + 4 * MULTIPART_CABECALHO) {
-        codigo = 413;
-        texto = "O arquivo passa de 4 GB, que é o limite do microSD (FAT32)";
-    }
-    if (codigo != 200) {
+    // Sem o tamanho do arquivo, vale o do pedido, que tem o arquivo e mais uns poucos cabeçalhos.
+    if (codigo != 200)
         envio_falhar(s, codigo, texto);
+    else if (!recepcao_cabe(&s->config.ambiente, tamanho ? tamanho : c->pedido.tamanho, &recusa))
+        falhar_recusa(s, &recusa);
+    if (e->codigo) {
         envio_recusar(s, c);
         return;
     }
 
-    e->janela = conexao_janela(c->fd);
+    s->recepcao.janela = conexao_janela(c->fd);
     size_t junto = c->entrada_tamanho - c->corpo;
     if (junto > e->resta)
         junto = e->resta;
@@ -411,7 +403,7 @@ static void atender_pode(Servidor *s, ServidorCliente *c)
     uint64_t tamanho;
     const char *texto = "";
     const char *situacao = "livre";
-    struct statvfs disco;
+    Recusa recusa;
     int arquivos;
 
     if (conferir_envio(s, c->pedido.consulta, pasta, &tamanho, &texto) != 200) {
@@ -419,10 +411,13 @@ static void atender_pode(Servidor *s, ServidorCliente *c)
     } else if (cliente_enviando(s) || na_fila(s, &arquivos) > 0) {
         situacao = "ocupado";
         texto = "O 3DS está recebendo outro arquivo";
-    } else if (statvfs(s->config.ambiente.raiz, &disco) == 0 &&
-               (uint64_t)disco.f_bavail * disco.f_frsize < tamanho) {
+    } else if (!recepcao_cabe(&s->config.ambiente, tamanho, &recusa)) {
         situacao = "recusado";
-        texto = "Não há espaço no microSD para esse arquivo";
+        texto = recusa.texto;
+        // A página nem vai mandar o arquivo: o 3DS também precisa avisar.
+        envio_preparar(s, c->pedido.consulta, tamanho);
+        falhar_recusa(s, &recusa);
+        envio_encerrar(s, false, texto);
     }
     responder_json(s, c, 200, "{\"situacao\":\"%s\",\"texto\":\"%s\"}", situacao, texto);
 }
