@@ -13,7 +13,7 @@ include $(DEVKITARM)/3ds_rules
 #---------------------------------------------------------------------------------
 # O app
 #---------------------------------------------------------------------------------
-VERSAO		:=	0.2.0
+VERSAO		:=	0.3.0
 TARGET		:=	3ds-transfer
 BUILD		:=	build
 # Os .o ficam todos juntos em build/: não repita nome de arquivo entre as pastas.

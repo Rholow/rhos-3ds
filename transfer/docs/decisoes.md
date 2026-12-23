@@ -105,3 +105,25 @@
 - **4 GB menos 1 byte é o limite**, conferido na página, no pedido e no que chega de fato.
 - **O tamanho do arquivo não é reservado antes.** Não há como medir na nuvem quanto isso demora no console.
 - **Só a thread de rede mexe no microSD** com o app aberto: a libctru monta os caminhos num espaço único para o app inteiro.
+
+### Progresso
+- **Na página**: barra, porcentagem, MB/s dos últimos 5 segundos e tempo que falta, do arquivo e da fila toda. O navegador conta o que entregou ao sistema dele, então pode ficar um pouco à frente do 3DS. "Concluído" só aparece quando o 3DS confirma que gravou.
+- **No 3DS**: nome, barra, MB/s dos últimos 4 segundos e quantos faltam, na tela de baixo. O QR Code continua na de cima, para outro aparelho poder entrar.
+- **"Faltam N na fila"** soma o que a página avisou que ainda vem com os envios de outros aparelhos que já estão esperando.
+- **"Concluído" fica por 15 segundos**, com o total da leva. Entre um arquivo e o seguinte a tela não pisca: espera até 5 segundos pelo próximo.
+- **START no meio de um envio** sai e cancela, e a tela avisa isso.
+- **1 MB são 1.048.576 bytes** nos dois lados e no log.
+
+### Velocidade
+- **Duas linhas no log por arquivo**: tamanho, tempo e MB/s; e, embaixo, o tempo gasto no microSD, o bloco mais lento, a janela e o tamanho médio das leituras. Dá para saber se quem segura é o Wi-Fi ou o cartão.
+- **Janela de 64 KB no socket do envio**, caindo para 32 e 16 se o sistema recusar. A 1 MB/s, ela cobre uns 60 ms de gravação sem a rede parar. O `ftpd` usa 32 KB no 3DS.
+- **Leituras de até 64 KB**, e várias seguidas quando vêm cheias, para recuperar depois de uma pausa do cartão.
+- **Wi-Fi reservado para o app** (NDM, estado de infraestrutura) com o servidor aberto: StreetPass e SpotPass não disputam a antena. O `ftpd` faz o mesmo. O bloqueio acaba quando o servidor fecha.
+- **Sem uma thread só para o microSD.** Se o log mostrar que o tempo do cartão pesa no total, esse é o próximo passo.
+- **A porta é reaberta na hora depois de uma queda** (`SO_REUSEADDR`), para o endereço e a página aberta no celular continuarem valendo.
+
+### Conferência no Azahar
+- **O `.3dsx` foi aberto na sessão no emulador Azahar**, como Old e como New 3DS, e recebeu arquivos do Chromium e do curl: página, destinos, acentos, progresso, cancelamento, saída com START e um arquivo de 610 MB, comparado byte a byte.
+- **Um erro apareceu ali**: o servidor mandava vagas vazias ao `poll`, e o emulador recusava. Agora só vão conexões abertas.
+- **A velocidade do emulador não vale para o console.** Ele não simula o Wi-Fi nem o microSD.
+- **Como repetir**: a imagem `linuxserver/azahar` numa rede Docker isolada, com `8.8.8.8` apontado para ela mesma e algo escutando na porta 53. É assim que ele descobre o próprio IP.

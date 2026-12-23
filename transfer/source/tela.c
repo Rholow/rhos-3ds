@@ -1,8 +1,10 @@
 #include "tela.h"
 #include "qr.h"
+#include "texto.h"
 
 #include <3ds.h>
 #include <citro2d.h>
+#include <stdio.h>
 #include <string.h>
 
 #define LARGURA_CIMA  400
@@ -10,6 +12,7 @@
 #define MARGEM        10
 #define QR_AREA       200 // o que sobra da altura de 240 depois do endereço
 #define QR_TOPO       4
+#define BARRA_X       20
 
 // O mesmo que C2D_Color32, mas aceito numa tabela constante.
 #define COR(r, g, b) (0xFF000000u | (b) << 16 | (g) << 8 | (r))
@@ -18,6 +21,7 @@
 #define COR_APAGADO  COR(0xA6, 0xB0, 0xC3)
 #define COR_CLARO    COR(0xFF, 0xFF, 0xFF)
 #define COR_ESCURO   COR(0x00, 0x00, 0x00)
+#define COR_TRILHO   COR(0x2E, 0x38, 0x4D)
 #define COR_VERMELHO COR(0xFF, 0x6B, 0x6B)
 #define COR_AMARELO  COR(0xFF, 0xC8, 0x57)
 #define COR_VERDE    COR(0x5B, 0xD6, 0x8A)
@@ -41,7 +45,7 @@ bool tela_iniciar(void)
 
     s_cima = C2D_CreateScreenTarget(GFX_TOP, GFX_LEFT);
     s_baixo = C2D_CreateScreenTarget(GFX_BOTTOM, GFX_LEFT);
-    s_letras = C2D_TextBufNew(256);
+    s_letras = C2D_TextBufNew(512);
     return s_cima && s_baixo && s_letras;
 }
 
@@ -72,6 +76,16 @@ static void escrever(const char *texto, int largura_tela, float y, float escala,
     if (largura > limite)
         escala *= limite / largura;
     C2D_DrawText(&t, C2D_AlignCenter | C2D_WithColor, largura_tela / 2.0f, y, 0, escala, escala, cor);
+}
+
+// Para textos longos: quebra em linhas em vez de diminuir a letra.
+static void escrever_linhas(const char *texto, int largura_tela, float y, float escala, u32 cor)
+{
+    C2D_Text t;
+    C2D_TextParse(&t, s_letras, texto);
+    C2D_TextOptimize(&t);
+    C2D_DrawText(&t, C2D_AlignCenter | C2D_WithColor | C2D_WordWrap, largura_tela / 2.0f, y, 0, escala, escala, cor,
+                 (float)(largura_tela - 2 * MARGEM));
 }
 
 static void desenhar_qr(const char *endereco)
@@ -126,24 +140,78 @@ static void desenhar_cima(const RedeSituacao *rede)
         escrever("Tentando de novo a cada 2 segundos", LARGURA_CIMA, 132, 0.65f, COR_APAGADO);
 }
 
+static void desenhar_recebendo(const EnvioSituacao *envio)
+{
+    char texto[96], recebidos[32], total[32];
+    texto_encurtar(texto, sizeof texto, envio->nome, 34);
+    escrever(texto, LARGURA_BAIXO, 58, 0.7f, COR_TEXTO);
+
+    float parte = envio->total ? (float)envio->recebidos / envio->total : 0;
+    C2D_DrawRectSolid(BARRA_X, 88, 0, LARGURA_BAIXO - 2 * BARRA_X, 22, COR_TRILHO);
+    C2D_DrawRectSolid(BARRA_X, 88, 0, (LARGURA_BAIXO - 2 * BARRA_X) * parte, 22, COR_AZUL);
+
+    texto_mb(recebidos, sizeof recebidos, envio->recebidos);
+    texto_mb(total, sizeof total, envio->total);
+    snprintf(texto, sizeof texto, "%d%%   %s de %s", (int)(parte * 100), recebidos, total);
+    escrever(texto, LARGURA_BAIXO, 116, 0.6f, COR_APAGADO);
+
+    texto_mb(recebidos, sizeof recebidos, envio->bytes_por_s);
+    snprintf(texto, sizeof texto, "%s/s", recebidos);
+    escrever(texto, LARGURA_BAIXO, 138, 0.9f, COR_TEXTO);
+
+    if (envio->faltam == 0)
+        strlcpy(texto, "Último da fila", sizeof texto);
+    else
+        snprintf(texto, sizeof texto, envio->faltam == 1 ? "Falta %d na fila" : "Faltam %d na fila", envio->faltam);
+    escrever(texto, LARGURA_BAIXO, 172, 0.65f, COR_TEXTO);
+    escrever("START para sair e cancelar", LARGURA_BAIXO, 206, 0.65f, COR_APAGADO);
+}
+
+static void desenhar_fim(const EnvioSituacao *envio)
+{
+    char texto[96];
+    snprintf(texto, sizeof texto, envio->gravados == 1 ? "%d arquivo recebido" : "%d arquivos recebidos", envio->gravados);
+    escrever(texto, LARGURA_BAIXO, 66, 0.75f, COR_TEXTO);
+    if (envio->falhas > 0) {
+        snprintf(texto, sizeof texto, "%d com falha", envio->falhas);
+        escrever(texto, LARGURA_BAIXO, 92, 0.75f, COR_VERMELHO);
+        escrever_linhas(envio->erro, LARGURA_BAIXO, 124, 0.6f, COR_APAGADO);
+    } else {
+        texto_encurtar(texto, sizeof texto, envio->nome, 34);
+        escrever(texto, LARGURA_BAIXO, 96, 0.6f, COR_APAGADO);
+    }
+}
+
 static void desenhar_baixo(const RedeSituacao *rede, bool novo_3ds, bool log_ok)
 {
     static const struct {
         const char *texto;
         u32 cor;
     } ESTADOS[] = {
-        [REDE_SEM_REDE]   = {"Sem rede", COR_VERMELHO},
-        [REDE_AGUARDANDO] = {"Aguardando", COR_AMARELO},
-        [REDE_CONECTADO]  = {"Conectado", COR_VERDE},
-        [REDE_RECEBENDO]  = {"Recebendo", COR_AZUL},
-        [REDE_CONCLUIDO]  = {"Concluído", COR_VERDE},
+        [REDE_SEM_REDE]     = {"Sem rede", COR_VERMELHO},
+        [REDE_AGUARDANDO]   = {"Aguardando", COR_AMARELO},
+        [REDE_CONECTADO]    = {"Conectado", COR_VERDE},
+        [REDE_RECEBENDO]    = {"Recebendo", COR_AZUL},
+        [REDE_CONCLUIDO]    = {"Concluído", COR_VERDE},
         [REDE_ENVIO_FALHOU] = {"O envio falhou", COR_VERMELHO},
     };
+    const char *titulo = ESTADOS[rede->estado].texto;
+    u32 cor = ESTADOS[rede->estado].cor;
+    C2D_DrawRectSolid(0, 0, 0, LARGURA_BAIXO, 6, cor);
 
-    C2D_DrawRectSolid(0, 0, 0, LARGURA_BAIXO, 6, ESTADOS[rede->estado].cor);
-    escrever(ESTADOS[rede->estado].texto, LARGURA_BAIXO, 50, 1.5f, ESTADOS[rede->estado].cor);
-    escrever(novo_3ds ? "New 3DS" : "Old 3DS", LARGURA_BAIXO, 112, 0.8f, COR_APAGADO);
-    escrever("START para sair", LARGURA_BAIXO, 170, 0.95f, COR_TEXTO);
+    if (rede->estado == REDE_RECEBENDO) {
+        escrever(titulo, LARGURA_BAIXO, 16, 1.1f, cor);
+        desenhar_recebendo(&rede->envio);
+        return;
+    }
+    if (rede->estado == REDE_CONCLUIDO || rede->estado == REDE_ENVIO_FALHOU) {
+        escrever(titulo, LARGURA_BAIXO, 20, 1.2f, cor);
+        desenhar_fim(&rede->envio);
+    } else {
+        escrever(titulo, LARGURA_BAIXO, 50, 1.5f, cor);
+        escrever(novo_3ds ? "New 3DS" : "Old 3DS", LARGURA_BAIXO, 112, 0.8f, COR_APAGADO);
+    }
+    escrever("START para sair", LARGURA_BAIXO, 176, 0.95f, COR_TEXTO);
     if (!log_ok)
         escrever("Sem acesso ao log no microSD", LARGURA_BAIXO, 212, 0.6f, COR_AMARELO);
 }

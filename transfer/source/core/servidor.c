@@ -427,16 +427,22 @@ static void envio_comecar(Servidor *s, ServidorCliente *c)
 
 static void envio_ler(Servidor *s, ServidorCliente *c)
 {
-    size_t cabe = sizeof s->entrada;
-    if (cabe > s->envio.resta)
-        cabe = s->envio.resta;
-    ssize_t n = recv(c->fd, s->entrada, cabe, 0);
-    if (n < 0 && passageiro(errno))
-        return;
-    if (n <= 0)
-        envio_cortado(s, c, "A conexão caiu ou o envio foi cancelado");
-    else
+    // Leitura cheia quer dizer que há mais esperando, como depois de uma pausa do microSD:
+    // lê de novo sem perguntar. O limite deixa a página e a saída do app responderem.
+    size_t cabe;
+    ssize_t n;
+    int vezes = 0;
+    do {
+        cabe = s->envio.resta < sizeof s->entrada ? s->envio.resta : sizeof s->entrada;
+        n = recv(c->fd, s->entrada, cabe, 0);
+        if (n < 0 && passageiro(errno))
+            return;
+        if (n <= 0) {
+            envio_cortado(s, c, "A conexão caiu ou o envio foi cancelado");
+            return;
+        }
         envio_corpo(s, c, s->entrada, n);
+    } while ((size_t)n == sizeof s->entrada && c->estado == CLIENTE_ENVIANDO && ++vezes < 8);
 }
 
 static void chamar_fila(Servidor *s)
@@ -590,23 +596,29 @@ bool servidor_passo(Servidor *s, int espera_ms)
 {
     chamar_fila(s);
 
+    // Só entram conexões abertas: nem todo sistema aceita vagas vazias no poll.
     struct pollfd fds[SERVIDOR_CLIENTES + 1];
+    int total = 0, lugar[SERVIDOR_CLIENTES];
     ServidorCliente *vaga = NULL;
     for (int i = 0; i < SERVIDOR_CLIENTES; i++) {
         ServidorCliente *c = &s->clientes[i];
-        fds[i] = (struct pollfd){.fd = c->estado == CLIENTE_LIVRE ? -1 : c->fd, .events = POLLIN};
-        if (c->estado == CLIENTE_LIVRE)
+        lugar[i] = total;
+        if (c->estado == CLIENTE_LIVRE) {
             vaga = c;
-        else if (c->estado == CLIENTE_RESPONDENDO)
-            fds[i].events = POLLOUT;
-        else if (c->estado == CLIENTE_NA_FILA)
-            fds[i].events = 0; // o corpo espera no navegador
+            continue;
+        }
+        short espera = c->estado == CLIENTE_RESPONDENDO ? POLLOUT
+                     : c->estado == CLIENTE_NA_FILA     ? 0 // o corpo espera no navegador
+                                                        : POLLIN;
+        fds[total++] = (struct pollfd){.fd = c->fd, .events = espera};
     }
     // Sem vaga, quem chega espera na fila do sistema.
-    struct pollfd *escuta = &fds[SERVIDOR_CLIENTES];
-    *escuta = (struct pollfd){.fd = vaga ? s->escuta : -1, .events = POLLIN};
+    struct pollfd *escuta = &fds[total];
+    *escuta = (struct pollfd){.fd = s->escuta, .events = POLLIN};
+    if (vaga)
+        total++;
 
-    if (poll(fds, SERVIDOR_CLIENTES + 1, espera_ms) < 0)
+    if (poll(fds, total, espera_ms) < 0)
         return errno == EINTR;
     if (escuta->revents & (POLLERR | POLLHUP | POLLNVAL))
         return false;
@@ -616,7 +628,7 @@ bool servidor_passo(Servidor *s, int espera_ms)
         if (c->estado == CLIENTE_LIVRE)
             continue;
         s->conectado_ate_ms = agora(s) + MOSTRAR_CONEXAO_MS;
-        if (fds[i].revents) {
+        if (fds[lugar[i]].revents) {
             switch (c->estado) {
             case CLIENTE_LIVRE:       break;
             case CLIENTE_LENDO:       ler_pedido(s, c); break;
