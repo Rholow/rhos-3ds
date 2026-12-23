@@ -139,7 +139,7 @@ Prompt T5 (`.cia` e fechamento):
 - [x] 6. transfer/CLAUDE.md e transfer/docs/decisoes.md revistos para o fechamento da v0.1
 - [x] 7. Plano em dia
 
-Onde parou: 3ds-transfer pronto, na versão 0.5.0. Falta só conferir o build 35 e a pré-release. Nada foi testado no console: o `.cia` foi instalado e usado no emulador Azahar, como Old e como New. O artefato do Actions depende da cota da conta (veja a pendência na seção Base).
+Onde parou: 3ds-transfer pronto, na versão 0.5.0. Builds 35 e 36 verdes: na rhos3ds-teste, o `.3dsx` e o `.cia` avulsos são iguais aos do zip. Nada foi testado no console: o `.cia` foi instalado e usado no emulador Azahar, como Old e como New. O artefato do Actions depende da cota da conta (veja a pendência na seção Base).
 
 Próximo passo: nenhum aqui até o fechamento. O resumo para a v0.1 está no fim de [transfer/docs/decisoes.md](../transfer/docs/decisoes.md).
 
