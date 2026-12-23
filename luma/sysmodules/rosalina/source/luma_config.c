@@ -33,6 +33,8 @@
 #include "ifile.h"
 #include "menus/miscellaneous.h"
 #include "menus/sysconfig.h"
+#include "menus/desempenho.h"
+#include "rh_config.h"
 #include "plugin/plgloader.h"
 
 typedef struct CfgData {
@@ -288,6 +290,8 @@ Result LumaConfig_SaveSettings(void)
     configData.formatVersionMinor = (u16)formatVersion;
     configData.config = config;
     configData.multiConfig = multiConfig;
+    if (isN3DS) // o config.ini acompanha a escolha feita na seção Desempenho
+        configData.multiConfig = (multiConfig & ~(3u << (2 * NEWCPU))) | ((rhEscolhas & RH_CFG_CPU_MASCARA) << (2 * NEWCPU));
     configData.bootConfig = bootConfig;
     configData.splashDurationMsec = splashDurationMsec;
     configData.hbldr3dsxTitleId = Luma_SharedConfig->selected_hbldr_3dsx_tid;

@@ -39,3 +39,11 @@ A árvore nova e o lugar de cada função estão em [menu-rh.md](menu-rh.md).
 
 ## Luma 4: desempenho
 - **Detecção Old/New numa função só**, `rhIsN3DS()`, em `include/rh_modelo.h`. O arm9 lê o hardware uma vez, e as outras partes recebem esse resultado. Antes eram cinco testes diferentes.
+- **Config própria em `/luma/rh/config.ini`**, lida pelo arm9 em todo boot, antes de o sistema carregar: é lá que a escolha do clock precisa estar pronta. Falta do arquivo, versão diferente, linha sem sentido ou valor inválido voltam tudo ao padrão e recriam o arquivo. Se só faltar uma opção, vale o padrão dela, e as outras escolhas ficam. O arquivo não vai no pacote, então atualizar o pacote não apaga as escolhas.
+- **O `config.ini` do Luma3DS continua no mesmo formato (3.16)**, só com um comentário a mais. Mudar o formato zeraria as opções do usuário.
+- **804 MHz + L2 pela opção `app_launch_new_3ds_cpu`**, que o Luma3DS já tem. O valor da nossa config entra no lugar do que estiver no `config.ini`, senão quem já tem um Luma3DS instalado ficaria com a opção desligada. Mudar "New 3DS CPU" na tela de configuração do boot grava nos dois arquivos.
+- **A troca do clock vale ao reiniciar**, e o menu avisa. O Luma3DS aplica essa opção num patch feito uma vez por boot. Para mudar na hora, sem gravar, existe Ferramentas > Menu do New 3DS.
+- **O clock sobe ao abrir um aplicativo.** É assim que a opção funciona: no HOME Menu, logo depois de ligar, o "Clock atual" pode mostrar 268 MHz. Jogos feitos para o New 3DS continuam pedindo o próprio clock.
+- **Risco conhecido:** o próprio Luma3DS avisa que clock + L2 pode revelar defeitos em alguns jogos. Se um jogo travar no New 3DS, a volta ao padrão de fábrica está na seção.
+- **No Old 3DS nada mexe no clock.** O valor fica guardado no arquivo, mas o arm9 e o loader só o usam no New 3DS.
+- **A escolha é gravada antes de valer.** Se o cartão falhar, aparece um aviso e nada muda.

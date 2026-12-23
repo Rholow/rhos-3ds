@@ -45,6 +45,8 @@ void RosalinaMenu_PowerOff(void);
 
 void RosalinaMenu_ShowSystemInfo();
 
+const char *getConsoleModelName(void);
+
 bool rosalinaMenuShouldShowDebugInfo(void);
 void RosalinaMenu_ShowDebugInfo(void);
 

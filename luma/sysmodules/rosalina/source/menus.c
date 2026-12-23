@@ -31,6 +31,7 @@
 #include "draw.h"
 #include "menus/process_list.h"
 #include "menus/n3ds.h"
+#include "menus/desempenho.h"
 #include "menus/debugger.h"
 #include "menus/miscellaneous.h"
 #include "menus/sysconfig.h"
@@ -48,14 +49,6 @@
 
 // Item das seções que ainda não têm função: A não faz nada
 #define ITEM_EM_BREVE { "Em breve", METHOD, .method = NULL }
-
-static Menu desempenhoMenu = {
-    "Desempenho",
-    {
-        ITEM_EM_BREVE,
-        {},
-    }
-};
 
 static Menu jogoAtualMenu = {
     "Jogo atual",
@@ -278,7 +271,7 @@ void RosalinaMenu_ShowDebugInfo(void)
     while(!(waitInput() & KEY_B) && !menuShouldExit);
 }
 
-static const char *getConsoleModelName(void)
+const char *getConsoleModelName(void)
 {
     static const struct { const char *name; bool isN3DS; } models[] = {
         [CFG_MODEL_3DS]    = { "Old 3DS",    false },

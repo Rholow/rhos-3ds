@@ -57,6 +57,8 @@ POSICOES = [
     ("screenFiltersMenu", 11, "ScreenFiltersMenu_SetTopScreenSrgbColorCurve"),  # como no original, ver NOTAS.md
 ]
 SECOES = ["Desempenho", "Jogo atual", "Rede", "Ferramentas", "Sistema"]
+# Itens sem função: A não faz nada.
+SO_TEXTO = [b"Em breve", b"Clock fixo em 268 MHz neste modelo"]
 METODO, SUBMENU = 1, 2
 # 48 letras cabem ao lado do cursor; o título divide a linha com o relógio.
 MAX_ITEM, MAX_TITULO = 48, 30
@@ -146,7 +148,7 @@ for nome, (titulo, itens) in menus.items():
         confere(set(texto) <= LETRAS, f"{nome}: letra que a fonte não tem: {texto!r}")
     for texto, tipo, alvo, _ in itens:
         confere(tipo in (METODO, SUBMENU), f"{nome}: tipo de item {tipo}")
-        confere(alvo or texto == b"Em breve", f"{nome}: item sem função: {texto!r}")
+        confere(alvo or texto in SO_TEXTO, f"{nome}: item sem função: {texto!r}")
 
 for nome, funcoes in ORIGINAIS.items():
     confere(nome in menus, f"{nome} sumiu do menu")

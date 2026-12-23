@@ -34,6 +34,7 @@
 #include "utils.h"
 #include "luma_config.h"
 #include "menus/n3ds.h"
+#include "menus/desempenho.h"
 #include "menus/cheats.h"
 #include "minisoc.h"
 #include "plugin.h"
@@ -451,6 +452,12 @@ static void menuDraw(Menu *menu, u32 selected)
 
     svcGetSystemInfo(&out, 0x10000, 0x200);
     isRelease = (bool)out;
+
+    if (menu == &desempenhoMenu)
+    {
+        DesempenhoMenu_AtualizarItens();
+        DesempenhoMenu_DesenharEstado();
+    }
 
     Draw_DrawString(10, 10, COLOR_TITLE, menu->title);
     u32 numItems = menuCountItems(menu);

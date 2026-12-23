@@ -37,6 +37,7 @@
 #include "menus/screen_filters.h"
 #include "menus/cheats.h"
 #include "menus/sysconfig.h"
+#include "menus/desempenho.h"
 #include "input_redirection.h"
 #include "minisoc.h"
 #include "draw.h"
@@ -266,6 +267,7 @@ int main(void)
     Draw_Init();
     Cheat_SeedRng(svcGetSystemTick());
     LumaConfig_LoadMcuConfig();
+    Desempenho_Iniciar();
     ScreenFiltersMenu_LoadConfig();
     MiscellaneousMenu_UpdateTemperatureUnitEntry();
 
